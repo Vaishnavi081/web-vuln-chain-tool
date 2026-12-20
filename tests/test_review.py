@@ -28,30 +28,11 @@ def test_append_notes_preserves_previous_observations(tmp_path, monkeypatch):
     assert "Evidence: [missing]" in path.read_text()
 
 
-@pytest.mark.parametrize("extra,expected", [
-    (["data/benchmark_demo/mixed.json", "--explain"], 0),
-    (["--notes", "notes.txt"], 0),
-    (["https://challenge.invalid"], 2),
-    (["--scanners", "nuclei"], 2),
-    ([], 2),
-])
-def test_offline_cli_never_connects_or_launches_tools(tmp_path, extra, expected):
-    notes = tmp_path / "notes.txt"
-    notes.write_text("Checked the welcome page manually.")
-    args = [str(notes) if arg == "notes.txt" else arg for arg in extra]
-    guard = """
-import runpy, sys
-def deny(event, args):
-    if event.startswith(('socket.', 'subprocess.', 'os.exec', 'os.spawn', 'os.posix_spawn', 'os.system')):
-        raise AssertionError('offline mode attempted ' + event)
-sys.addaudithook(deny)
-runpy.run_module('main', run_name='__main__')
-"""
-    result = subprocess.run([sys.executable, "-c", guard, "--offline", *args],
+def test_offline_flag_is_removed_from_live_cli():
+    result = subprocess.run([sys.executable, "-m", "main", "--offline"],
                             capture_output=True, text=True)
-    assert result.returncode == expected, result.stderr
-    if "--notes" in args:
-        assert "Checked the welcome page manually." in result.stdout
+    assert result.returncode == 2
+    assert "unrecognized arguments: --offline" in result.stderr
 
 
 def test_review_cli_uses_saved_evidence_only(tmp_path):

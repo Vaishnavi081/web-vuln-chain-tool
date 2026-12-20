@@ -113,7 +113,7 @@ def main(argv=None):
         from main import main as live_main
         return live_main(argv[1:])
     # A positional URL means the user wants the complete research pipeline.
-    # Keep mode flags first-class so health and offline workflows remain explicit.
+    # Keep the live pipeline and online health check as explicit entry points.
     if argv and not argv[0].startswith("-"):
         from main import main as live_main
         return live_main(argv)
@@ -121,12 +121,9 @@ def main(argv=None):
         from benchmarking.evaluate import main as benchmark
         benchmark(argv[1:], prog="exploit-chain --benchmark")
         return 0
-    if argv[:1] == ["--offline"]:
-        from benchmarking.review import main as review
-        return review(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
                                      formatter_class=argparse.RawDescriptionHelpFormatter,
-                                     usage="%(prog)s (assess [URL] ... | review REPORT ... | retrieve INVENTORY ... | bundle REPORT ... | report RUN.json ... | scan URL ... | observe URL ... | --live ... | --health URL | --offline ... | --benchmark ...)",
+                                     usage="%(prog)s (assess [URL] ... | review REPORT ... | retrieve INVENTORY ... | bundle REPORT ... | report RUN.json ... | scan URL ... | observe URL ... | --live ... | --health URL | --benchmark ...)",
                                      epilog="""Modes (place the mode first):
   assess [URL]                Review passive browser privacy metadata with Groq
   review REPORT -o FILE       Review local case packets or saved model assessments
@@ -138,7 +135,6 @@ def main(argv=None):
   observe URL -o FILE  Capture browser evidence and record human review (alias: --evidence)
                        Add --scanner-report FILE to correlate previously recorded findings
   --live TARGET_URL     Run scanners, reasoning and authorized chain validation
-  --offline --help     Review saved reports, HAR files, ZAP exports and notes
   --benchmark --help   Score saved reports against labels, compare runs or score a suite""")
     parser.add_argument("--version", action="version", version="exploit-chain 0.2.0")
     parser.add_argument("--health", "--online", required=True, metavar="URL",

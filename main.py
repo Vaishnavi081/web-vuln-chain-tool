@@ -343,8 +343,6 @@ Examples:
 
     parser.add_argument("--baseline", action="store_true",
                         help="Explicitly request an additional Nuclei comparison run.")
-    parser.add_argument("--offline", action="store_true",
-                        help="Review local files only. Use --offline --help for accepted inputs.")
     return parser
 
 
@@ -368,15 +366,10 @@ def write_private_report(path, data):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
-    if "--offline" in argv:
-        from benchmarking.review import main as review_saved_files
-        return review_saved_files([arg for arg in argv if arg != "--offline"])
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.offline:
-        parser.error("Use the full --offline flag for local review.")
     if os.getenv("SKIP_RECON", "").strip().lower() in ("true", "1", "yes"):
-        parser.error("SKIP_RECON blocks live runs. Use --offline to review local files.")
+        parser.error("SKIP_RECON blocks live runs; unset it before starting the live pipeline.")
     start = time.monotonic()
     run_id = str(uuid4())
 

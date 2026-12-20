@@ -182,13 +182,11 @@ text and inspects successful JSON requests. It deduplicates by evidence type and
 URL path, retaining up to 200 observations and 12 pairs. Hidden tabs, transient
 text, cached data, numeric identifiers and other response formats may yield no pair.
 
-The installed command also supports health checks, offline review and benchmark
-evaluation. A bare positional target dispatches to the separate legacy research
-pipeline. Use the explicit `observe` command for passive browser evidence.
+The installed command supports the live pipeline and online health checks. A bare
+positional target dispatches to the complete live research pipeline.
 
     exploit-chain --online http://localhost:8000/health -o first.json
     exploit-chain --health http://localhost:8000/health --compare first.json -o second.json
-    exploit-chain --offline --help
     exploit-chain --benchmark report.json labels.json
     exploit-chain --benchmark report.json labels.json --compare second-report.json
     exploit-chain --benchmark report.json labels.json --review grades.json
@@ -646,12 +644,12 @@ scanners, not a whole-run deadline;
 a serial full scan can therefore run longer than 120 seconds. These limits reduce the
 selected scanner workload but do not guarantee completion before the per-scanner cap.
 
-`SKIP_RECON=true` now blocks the live CLI before preflight. Use `--offline` for local files.
+`SKIP_RECON=true` now blocks the live CLI before preflight; unset it before a live run.
 Empty and unknown scanner selections are rejected. Excluding Katana skips the entire
 authenticated second pass. A separate Nuclei comparison requires explicit `--baseline`
 and Nuclei in the scanner selection. Reports record its status as disabled, completed,
-failed or skipped_backpressure. Live mode can still send many requests. Use offline mode for events
-prohibiting automated scans.
+failed or skipped_backpressure. Live mode can still send many requests, so run it only against
+an explicitly authorized target.
 
 At the end of validation the CLI counts recorded HTTP responses, 429s, 5xx responses
 (including 503s), and transport errors. These counts exclude external scanner traffic,
@@ -693,16 +691,9 @@ does not follow redirects, and stops on an initial redirect to a different schem
 or port. This guard applies to the initial check only. Each scanner handles its own
 subsequent connections.
 
-When an event prohibits automated scanners, use the explicit offline mode:
-
-    .venv/bin/python main.py --offline --notes challenge-notes.txt
-    .venv/bin/python main.py --offline data/benchmark_demo/mixed.json --explain
-
-The offline parser accepts local project reports, saved ZAP reports (`--zap FILE`),
-and manually written UTF-8 notes. It prints the files you select to your terminal.
-It bypasses target lookup, preflight, scanners, validation, model providers and the
-baseline. Invalid files or live scan options cause a local error. Use
-`--offline --help` for the supported combinations.
+The complete pipeline has no `--offline` activation path. Use the live target
+command for an authorized assessment; saved-evidence modules remain internal to
+the research and test harnesses.
 
 During a CTF, review a saved report without an answer key:
 
@@ -781,21 +772,6 @@ The tool is a working workflow prototype, but several areas need further work fo
 - benchmark recall depends on target-specific ground truth. The label_coverage field counts labelled families with and without proposals.
 - browser-only behavior such as stored XSS is outside the HTTP executor
 - the tool does not yet provide an interactive request editor or replay shell
-
-### Offline review during a CTF
-
-    .venv/bin/python main.py --offline --har browser.har
-    .venv/bin/python main.py --offline --notes challenge.md --add-note
-    .venv/bin/python main.py --offline --notes challenge.md --har browser.har
-
-The HAR summary counts recorded request body formats and HTTP response classes.
-It omits URLs, cookies, field names and payloads. A missing body in the archive
-can reflect incomplete capture. A browser archive alone cannot establish script execution.
-
-The notes prompt appends a UTC timestamp, your action, observation and evidence
-reference to a local Markdown or text file. Blank references appear as `[missing]`.
-References are plain text and the tool does not check whether screenshots exist.
-Use `--explain` with a saved project report for the limits of probe evidence.
 
 ## 11. Further scope
 
