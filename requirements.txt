@@ -6,4 +6,5 @@ python-dotenv>=1.0.0
 pytest>=8.0.0
 matplotlib>=3.8.0
 arjun>=2.2.0
-scikit-learn>=1.4.0   # TF-IDF retrieval for RAG reasoning layer
+# TF-IDF retrieval for RAG reasoning layer
+scikit-learn>=1.4.0

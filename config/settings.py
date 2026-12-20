@@ -23,11 +23,11 @@ OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL")
 # misconfiguration in the original logic.
 
 # ── Agentic / RAG toggle ────────────────────────────────────────
-# When True, the reasoning stage will build an in-memory TF-IDF retriever and
-# use it to select findings before the LLM call (RAG). No persistent vector
-# database is used by the live pipeline.
-# When False (default), it falls back to the pure LLM generate_hypotheses implementation.
-AGENTIC_RAG_ENABLED = os.getenv("AGENTIC_RAG_ENABLED", "false").lower() in ("1", "true", "yes")
+# The live pipeline uses an in-memory TF-IDF retriever before the LLM by
+# default. Set AGENTIC_RAG_ENABLED=false or pass --no-rag only when a
+# deterministic non-retrieval run is explicitly desired. No persistent
+# vector database is used by the live pipeline.
+AGENTIC_RAG_ENABLED = os.getenv("AGENTIC_RAG_ENABLED", "true").lower() in ("1", "true", "yes")
 
 if os.getenv("LLM_PROVIDER"):
     default_provider = os.getenv("LLM_PROVIDER").strip().lower()

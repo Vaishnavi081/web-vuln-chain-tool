@@ -336,16 +336,30 @@ def _assertion_records(response: requests.Response, step: dict,
             passed = all(_dig(body, path) is not None and type(_dig(body, path)) is type(value)
                          and _dig(body, path) == value for path, value in expected.items())
         elif name == "header_has":
-            passed = all(_get_header_ci(response.headers, key) is not None for key in expected)
+            passed = all(
+                actual is not None
+                if value is True or value == "*"
+                else actual is not None and str(value).casefold() in actual.casefold()
+                for key, value in expected.items()
+                for actual in [_get_header_ci(response.headers, key)]
+            )
         elif name == "header_does_not_contain":
             passed = all(_get_header_ci(response.headers, key) is None or
                          all(str(value).casefold() not in str(_get_header_ci(response.headers, key)).casefold()
                              for value in (values if isinstance(values, (list, tuple, set)) else [values]))
                          for key, values in expected.items())
         elif name == "header_matches":
-            passed = all(_get_header_ci(response.headers, key) is not None and
-                         re.search(str(pattern), str(_get_header_ci(response.headers, key))) is not None
-                         for key, pattern in expected.items())
+            try:
+                passed = all(
+                    _get_header_ci(response.headers, key) is not None
+                    and re.search(
+                        str(pattern),
+                        str(_get_header_ci(response.headers, key)),
+                    ) is not None
+                    for key, pattern in expected.items()
+                )
+            except re.error:
+                passed = False
         else:
             continue
         records.append({"name": name, "passed": bool(passed),

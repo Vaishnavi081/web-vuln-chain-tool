@@ -6,7 +6,7 @@ it never turns a route name into proof of a vulnerability.
 """
 from __future__ import annotations
 
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 
 FINDING_CLASSES = (
@@ -126,6 +126,119 @@ CLASS_GUIDANCE = {
          "Compare the setting with the application's intended security policy."),
     ),
 }
+
+
+def _safe_route_template(value: object) -> str:
+    """Return a replayable route while replacing query values with a canary.
+
+    Scanner values can contain credentials, tokens, or long response-derived
+    strings.  The CLI needs a useful route for a human replay, but it must not
+    echo those values into a validation recipe.  Keep parameter names and use a
+    deterministic benign marker for every value.
+    """
+    text = str(value or "")
+    try:
+        parsed = urlsplit(text)
+    except ValueError:
+        return "/"
+    path = parsed.path or "/"
+    if not path.startswith("/"):
+        path = "/" + path
+    if parsed.query:
+        try:
+            names = [name for name, _ in parse_qsl(parsed.query, keep_blank_values=True)]
+        except ValueError:
+            names = []
+        if not names:
+            names = [part.split("=", 1)[0] for part in parsed.query.split("&") if part]
+        if names:
+            path += "?" + "&".join(f"{name}=BENIGN_CANARY" for name in names if name)
+    return path
+
+
+def _validation_steps(item: dict, primary_class: str) -> list[dict]:
+    """Build a bounded, reproducible human validation recipe for a finding.
+
+    These are read-only replay/comparison instructions.  They do not assert
+    that a finding is exploitable and they never include discovered values.
+    The terminal renderer turns each route into a copy/paste curl command.
+    """
+    route = _safe_route_template(item.get("value"))
+    detail = item.get("detail") if isinstance(item.get("detail"), dict) else {}
+    observed_method = str(detail.get("method", "GET")).upper()
+    method = observed_method if observed_method in {"GET", "HEAD"} else "GET"
+    replay = {
+        "title": "Replay the recorded observation",
+        "method": method,
+        "path": route,
+        "headers": {},
+        "expected": "The same route and response shape should be observable; this confirms reachability only.",
+    }
+    recipes = {
+        "exposure": [
+            replay,
+            {"title": "Compare access with a known test session",
+             "method": "GET", "path": route,
+             "headers": {"Cookie": "<AUTHORIZED_TEST_COOKIE>"},
+             "expected": "Record whether the resource differs between unauthenticated and authorized test sessions; do not copy secret values."},
+        ],
+        "authn": [
+            replay,
+            {"title": "Compare the login boundary with a controlled invalid account",
+             "method": "GET", "path": route, "headers": {},
+             "expected": "A login form or rejection remains an authentication surface; a new session/token is required before calling a bypass."},
+        ],
+        "authz": [
+            replay,
+            {"title": "Compare two authorized test objects",
+             "method": "GET", "path": route.replace("BENIGN_CANARY", "OWNER_TEST_ID"), "headers": {},
+             "expected": "The owner object may be readable; a different test account/object must be denied or filtered."},
+            {"title": "Repeat with the second test object",
+             "method": "GET", "path": route.replace("BENIGN_CANARY", "OTHER_TEST_ID"), "headers": {},
+             "expected": "Different-user data access is evidence only when the response contains the other test object's data."},
+        ],
+        "session": [
+            replay,
+            {"title": "Repeat with a controlled Origin header",
+             "method": "GET", "path": route,
+             "headers": {"Origin": "https://authorized-test-origin.invalid"},
+             "expected": "Record cookie/token and cross-origin response headers; a policy header alone does not prove data theft."},
+        ],
+        "client_policy": [
+            replay,
+            {"title": "Compare a controlled Origin response",
+             "method": "GET", "path": route,
+             "headers": {"Origin": "https://authorized-test-origin.invalid"},
+             "expected": "Check whether the origin is reflected and whether credentials are allowed together; both are needed for a stronger claim."},
+        ],
+        "injection": [
+            replay,
+            {"title": "Change one input to a benign canary",
+             "method": "GET", "path": route,
+             "headers": {},
+             "expected": "Compare status, response shape, and error handling against the replay; a difference alone does not prove code execution or data access."},
+        ],
+        "data_flow": [
+            replay,
+            {"title": "Trace a benign marker through the response",
+             "method": "GET", "path": route,
+             "headers": {},
+             "expected": "Confirm the marker reaches only the intended same-origin component; do not request internal or unrelated resources."},
+        ],
+        "availability": [
+            replay,
+            {"title": "Repeat one request after the baseline",
+             "method": "GET", "path": route, "headers": {},
+             "expected": "Compare latency and status for a single request; no concurrency or load test is part of this recipe."},
+        ],
+        "configuration": [
+            replay,
+            {"title": "Inspect the relevant response headers",
+             "method": "GET", "path": route, "headers": {},
+             "expected": "Confirm the same header, form, or route observation on a fresh response; configuration evidence is not exploit proof."},
+        ],
+    }
+    return recipes.get(primary_class, [replay])
 
 
 def _tokens(item: dict) -> str:
@@ -251,6 +364,7 @@ def interpret_finding(item: dict, *, finding_id: str | None = None) -> dict:
             for family in candidate_families
         ],
         "suggested_manual_tests": list(manual_tests),
+        "validation_steps": _validation_steps(item, primary_class),
     }
     if finding_id:
         result["finding_id"] = finding_id
@@ -282,7 +396,10 @@ def hypothesis_outcome(hypothesis: dict) -> str:
         return "confirmed"
     # A passed intermediate assertion plus a failed final assertion is useful
     # partial evidence even when older validators label the hypothesis observed.
-    if any(item.get("ok") is True for item in evidence) and status not in {"inconclusive", "pending"}:
+    if any(
+        item.get("ok") is True and not item.get("baseline")
+        for item in evidence
+    ) and status not in {"inconclusive", "pending"}:
         return "partial"
     if status in {"observed", "suspected"}:
         return "observed"
@@ -309,7 +426,10 @@ def promote_partial_findings(findings: list[dict], hypotheses: list[dict]) -> li
             continue
         family = str(hypothesis.get("chain_type", "unknown"))
         evidence = hypothesis.get("evidence") or []
-        passed = [item for item in evidence if item.get("ok") is True]
+        passed = [
+            item for item in evidence
+            if item.get("ok") is True and not item.get("baseline")
+        ]
         if not passed:
             continue
         strongest = passed[-1]

@@ -285,12 +285,32 @@ def test_expect_header_has():
     assert ok is False
 
 
+def test_header_has_assertion_record_matches_expected_substring():
+    from validation.validator import _assertion_records
+
+    response = _FakeResponse(200, headers={"Location": "https://legit.com/"})
+    records = _assertion_records(
+        response, {"expect": {"header_has": {"Location": "attacker.com"}}}
+    )
+    assert records[0]["passed"] is False
+
+
 def test_expect_header_matches():
     r = _FakeResponse(302, headers={"Location": "https://attacker.com/callback?code=123"})
     ok, _ = _check_expect(r, {"expect": {"header_matches": {"Location": r"^https://attacker\.com/.*"}}})
     assert ok is True
     ok, _ = _check_expect(r, {"expect": {"header_matches": {"Location": r"^https://legit\.com/.*"}}})
     assert ok is False
+
+
+def test_invalid_header_matches_regex_is_recorded_as_failed_assertion():
+    from validation.validator import _assertion_records
+
+    response = _FakeResponse(302, headers={"Location": "https://attacker.com/"})
+    records = _assertion_records(
+        response, {"expect": {"header_matches": {"Location": "["}}}
+    )
+    assert records[0]["passed"] is False
 
 
 def test_expect_body_does_not_contain():

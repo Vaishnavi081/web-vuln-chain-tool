@@ -4,8 +4,10 @@ This module only formats recorded data. It does not make requests or upgrade
 the pipeline's validation status.
 """
 from collections import Counter
+import json
 import re
-from urllib.parse import unquote, urlsplit
+import shlex
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 
 STATUSES = {"confirmed", "observed", "suspected", "inconclusive", "failed", "pending"}
@@ -88,6 +90,74 @@ def _step_label(step, index):
     return label
 
 
+_SECRET_FIELDS = ("password", "passwd", "token", "secret", "cookie", "authorization",
+                  "api_key", "apikey", "credential", "session")
+
+
+def _safe_request_path(value):
+    """Keep a request path/query shape while replacing query values."""
+    text = str(value or "")
+    try:
+        parsed = urlsplit(text)
+    except ValueError:
+        return "/"
+    path = parsed.path or "/"
+    if not path.startswith("/"):
+        path = "/" + path
+    if parsed.query:
+        try:
+            names = [name for name, _ in parse_qsl(parsed.query, keep_blank_values=True)]
+        except ValueError:
+            names = []
+        if not names:
+            names = [part.split("=", 1)[0] for part in parsed.query.split("&") if part]
+        if names:
+            path += "?" + "&".join(f"{name}=BENIGN_CANARY" for name in names if name)
+    return path
+
+
+def _target_url(target, path):
+    parsed = urlsplit(str(target or ""))
+    origin = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc else "<TARGET_ORIGIN>"
+    safe_path = _safe_request_path(path)
+    return origin + safe_path
+
+
+def _redact_payload(value, key=""):
+    if any(term in str(key).casefold() for term in _SECRET_FIELDS):
+        return "<AUTHORIZED_TEST_VALUE>"
+    if isinstance(value, dict):
+        return {str(k): _redact_payload(v, str(k)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_redact_payload(v, key) for v in value]
+    return value
+
+
+def _curl_command(step, target, *, safe=True):
+    """Render a copy/paste request without echoing captured credentials."""
+    if not isinstance(step, dict):
+        return "# Request details unavailable"
+    if step.get("action") == "forge_jwt":
+        return "# Local action: forge the candidate token, then bind it to the next step"
+    method = str(step.get("method", "GET")).upper()
+    url = _target_url(target, step.get("path") or step.get("url") or "/")
+    parts = ["curl -sS -i", "-X", shlex.quote(method), shlex.quote(url)]
+    headers = step.get("headers") if isinstance(step.get("headers"), dict) else {}
+    for key, value in headers.items():
+        rendered = ("<CAPTURED_SESSION>" if safe and any(term in str(key).casefold()
+                    for term in _SECRET_FIELDS) else str(value))
+        parts.extend(["-H", shlex.quote(f"{key}: {rendered}")])
+    body = _redact_payload(step.get("body")) if safe else step.get("body")
+    if body is not None:
+        if isinstance(body, (dict, list)):
+            if not any(str(key).casefold() == "content-type" for key in headers):
+                parts.extend(["-H", shlex.quote("Content-Type: application/json")])
+            parts.extend(["--data", shlex.quote(json.dumps(body, sort_keys=True))])
+        else:
+            parts.extend(["--data", shlex.quote(str(body))])
+    return " ".join(parts)
+
+
 def _event_label(event, index):
     if not isinstance(event, dict):
         return f"Observation {index}: details unavailable"
@@ -129,6 +199,12 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
         for name, status in sorted((scanner_status or {}).items())
     ) or "status unavailable"))
     lines.append(f"Scanner completion: {metrics.get('scanner_completion', 'unknown')}")
+    rag_enabled = metrics.get("rag_enabled")
+    llm_enabled = metrics.get("llm_enabled")
+    if rag_enabled is not None or llm_enabled is not None:
+        rag_label = "TF-IDF RAG enabled" if rag_enabled else "TF-IDF RAG disabled"
+        llm_label = "LLM enabled" if llm_enabled else "LLM disabled"
+        lines.append(f"Reasoning: {rag_label}; {llm_label}; mode={_clean(metrics.get('reasoning_mode', 'unknown'), 24)}")
     planner = planner_report if isinstance(planner_report, dict) else {}
     comparison = planner.get("comparison") if isinstance(planner, dict) else None
     if isinstance(comparison, dict):
@@ -250,6 +326,16 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                     lines.append(f"    Recorded response: HTTP {code}; this is observation metadata, not proof of impact.")
                 if finding.get("evidence_status"):
                     lines.append("    Finding evidence status: " + _clean(finding["evidence_status"], 48))
+                validation_steps = finding.get("validation_steps") or []
+                if validation_steps:
+                    lines.append("    Reproducible validation steps (safe replay/comparison):")
+                    for step_index, validation_step in enumerate(validation_steps, 1):
+                        if not isinstance(validation_step, dict):
+                            continue
+                        command = _curl_command(validation_step, target)
+                        lines.append(f"      {step_index}. {_clean(validation_step.get('title', 'Check'), 120)}")
+                        lines.append(f"         Run: {command}")
+                        lines.append(f"         Check: {_clean(validation_step.get('expected', 'Compare the recorded response.'), 240)}")
         else:
             lines.append("  No normalized findings were recorded.")
 
@@ -271,11 +357,31 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                     status_label += f" | confidence: {confidence:.2f}"
                 lines.append("    " + _bold(status_label, color))
                 lines.append(f"    Proposed by: {source} (proposal, not evidence)")
+                rag_context = details.get("rag_context") if isinstance(details, dict) else {}
+                if isinstance(rag_context, dict) and rag_context.get("enabled"):
+                    retrieved_ids = rag_context.get("retrieved_finding_ids") or []
+                    lines.append(
+                        "    RAG context: "
+                        f"retrieved {rag_context.get('retrieved_count', len(retrieved_ids))}/"
+                        f"{rag_context.get('candidate_count', '?')} findings"
+                        + (f" ({', '.join(_clean(item, 32) for item in retrieved_ids[:8])}"
+                           + (", …" if len(retrieved_ids) > 8 else "") + ")" if retrieved_ids else "")
+                    )
                 steps = _field(hypothesis, "steps", []) or []
                 if steps:
                     lines.append("    Planned chain:")
                     lines.extend("      " + _step_label(step, step_index)
                                  for step_index, step in enumerate(steps, 1))
+                    lines.append("    Reproducible chain validation (captured values are redacted):")
+                    for step_index, step in enumerate(steps, 1):
+                        observed = evidence[step_index - 1] if step_index <= len(evidence) else {}
+                        result = ("passed" if isinstance(observed, dict) and observed.get("ok") is True
+                                  else "failed" if isinstance(observed, dict) and observed.get("ok") is False
+                                  else "not reached")
+                        lines.append(f"      {step_index}. {result}: {_curl_command(step, target)}")
+                        expectation = step.get("expect") if isinstance(step, dict) else None
+                        if expectation:
+                            lines.append(f"         Expected: {_clean(expectation, 220)}")
                 elif not evidence:
                     lines.append("    No executable steps or validation observations were recorded.")
                 if evidence:
@@ -335,6 +441,10 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                         lines.append("    " + _bold("Reported confirmed; not independently verified.", color))
         else:
             lines.append("  No chain hypotheses were proposed.")
+            lines.append("  Chain result: no chain was proposed from the recorded evidence; review and validate each individual finding above.")
+
+        if hypotheses and not any(_field(item, "status", "") == "confirmed" for item in hypotheses):
+            lines.append("  Chain result: no chain reached pipeline status confirmed; individual findings remain separate observations and must be validated with their recipes.")
 
     lines.append("\nProposals and scanner observations are not proof of exploitability. "
                  "Missing findings or incomplete scans do not establish that the target is secure.")

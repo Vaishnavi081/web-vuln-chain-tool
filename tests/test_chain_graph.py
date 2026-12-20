@@ -33,6 +33,13 @@ def test_candidate_chain_is_explicitly_unverified():
     assert len(result["chains"][0]["verification_required"]) == 2
 
 
+def test_propose_chains_rejects_unsupported_objective():
+    import pytest
+
+    with pytest.raises(ValueError, match="Unsupported planning objective"):
+        propose_chains({"nodes": [], "edges": []}, objective="admin-acess")
+
+
 def test_reviewed_capability_precondition_match_adds_selective_edge():
     findings = [
         {"finding_id": "F-001", "primary_class": "exposure",

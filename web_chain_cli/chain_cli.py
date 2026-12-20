@@ -4,6 +4,7 @@ from pathlib import Path
 from .chain_graph import build_graph, normalize_exports, propose_chains
 
 TOOLS = ("nuclei", "ffuf", "arjun", "katana")
+OBJECTIVES = ("admin-access", "data-access", "security-impact")
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="exploit-chain chain")
@@ -13,7 +14,7 @@ def main(argv=None):
     for p in (build,):
         for tool in TOOLS: p.add_argument(f"--{tool}-report", type=Path, action="append", default=[])
         p.add_argument("-o", "--output", type=Path, required=True)
-    propose.add_argument("--graph", type=Path, required=True); propose.add_argument("--objective", default="security-impact")
+    propose.add_argument("--graph", type=Path, required=True); propose.add_argument("--objective", choices=OBJECTIVES, default="security-impact")
     propose.add_argument("--max-depth", type=int, default=3); propose.add_argument("-o", "--output", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "build":

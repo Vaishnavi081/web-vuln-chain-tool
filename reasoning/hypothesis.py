@@ -29,6 +29,9 @@ class Hypothesis:
     validation_reason: str = ""
     evidence: list[dict] = field(default_factory=list)
     oracle_evidence: list[dict] = field(default_factory=list)
+    # Explain which observations the in-memory RAG retriever supplied to the
+    # model.  This is provenance, not evidence and never contains raw bodies.
+    rag_context: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         """Serialise to a plain dict for JSON export / logging."""
@@ -62,4 +65,5 @@ class Hypothesis:
             "evidence_grade": assessment["grade"],
             "verification_state": assessment["verification_state"],
             "evidence_review_requirements": assessment["review_requirements"],
+            "rag_context": self.rag_context,
         }

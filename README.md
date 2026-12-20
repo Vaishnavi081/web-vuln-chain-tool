@@ -256,6 +256,28 @@ The current version can:
 
 ## 3. Main idea in one example
 
+### One-command live run
+
+The complete live pipeline is activated by one command:
+
+    exploit-chain https://authorized-target.example -y
+
+The positional URL selects the live pipeline; `-y` records the required
+authorization acknowledgement for a non-interactive run. The command runs
+reconnaissance, normalization, in-memory TF-IDF RAG retrieval, LLM/fallback
+chain hypothesis generation, adaptive HTTP validation, evidence grading, and
+the final summary in the terminal. RAG is enabled by default and can be
+disabled only explicitly with `--no-rag`.
+
+The terminal summary is the primary user-facing result. It always keeps
+standalone findings visible even when no chain is proposed or no chain is
+confirmed. Each finding includes plain-language meaning, what remains
+unvalidated, and a bounded replay/comparison recipe. Each chain hypothesis
+includes its retrieved RAG finding IDs, observed step results, and copy/paste
+curl-style validation steps with captured credentials redacted. JSON export via
+`-o` is optional and is for machine review; a separate Markdown report is not
+required for understanding a run.
+
 Suppose reconnaissance discovers these routes:
 
     /login
@@ -518,7 +540,7 @@ Important settings can be placed in the environment file.
     LLM_TIMEOUT=120
     LLM_MAX_TOKENS=2048
     LLM_CONFIDENCE_THRESHOLD=0.5
-    AGENTIC_RAG_ENABLED=false
+    AGENTIC_RAG_ENABLED=true
     FFUF_WORDLIST=/path/to/wordlist.txt
     REQUESTS_VERIFY=true
 

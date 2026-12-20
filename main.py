@@ -774,6 +774,12 @@ def main(argv=None):
     metrics["scope"] = scope.summary()
     metrics["lab_oracle_enabled"] = lab_oracle is not None
     metrics["planner"] = planner_report["comparison"]
+    # Keep the reasoning path visible in the terminal summary and JSON
+    # metadata.  A reader can now tell whether a run used retrieval, an LLM,
+    # or the deterministic fallback without inferring it from log lines.
+    metrics["rag_enabled"] = use_rag
+    metrics["llm_enabled"] = use_llm
+    metrics["reasoning_mode"] = args.reasoning_mode
     if lab_oracle is not None:
         metrics["lab_oracle_target_id"] = lab_oracle.target_id
     from cascade.L2_belief import build_belief_state

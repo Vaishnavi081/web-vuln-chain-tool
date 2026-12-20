@@ -187,6 +187,21 @@ def _tfidf_retrieve(
         return findings[:top_k]
 
 
+def _retrieval_context(chain_type: str, findings: list[dict], retrieved: list[dict],
+                       *, enabled: bool = True) -> dict:
+    """Return small, report-safe RAG provenance for a hypothesis."""
+    def finding_id(item):
+        return str(item.get("finding_id") or item.get("id") or "unknown")
+    return {
+        "enabled": bool(enabled),
+        "method": "tfidf_cosine_plus_token_overlap" if enabled else "none",
+        "chain_type": chain_type,
+        "candidate_count": len(findings),
+        "retrieved_count": len(retrieved),
+        "retrieved_finding_ids": [finding_id(item) for item in retrieved[:25]],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
@@ -232,10 +247,14 @@ def generate_hypotheses(
     # Step 1 — build the curated fallback map once (derived from discovered endpoints).
     fallback_by_type = _get_fallback_hypotheses(findings, profile=profile)
     if not use_llm:
-        return [fallback_by_type[chain] for chain in active_chains
-                if chain in fallback_by_type and
-                _fallback_is_route_bound(fallback_by_type[chain], findings) and
-                _chain_is_supported(chain, findings, profile)]
+        output = []
+        for chain in active_chains:
+            hypothesis = fallback_by_type.get(chain)
+            if (hypothesis and _fallback_is_route_bound(hypothesis, findings)
+                    and _chain_is_supported(chain, findings, profile)):
+                hypothesis.rag_context = _retrieval_context(chain, findings, [], enabled=False)
+                output.append(hypothesis)
+        return output
     vectorizer, doc_matrix = _fit_tfidf_model(findings)
 
     hypotheses: List[Hypothesis] = []
@@ -249,6 +268,7 @@ def generate_hypotheses(
         if chain_type in {"nosql_injection_login", "credential_login", "python_eval_to_rce"}:
             bounded = fallback_by_type.get(chain_type)
             if bounded and _fallback_is_route_bound(bounded, findings):
+                bounded.rag_context = _retrieval_context(chain_type, findings, findings[:25])
                 hypotheses.append(bounded)
                 print(f"[agentic_loop] {chain_type}: using bounded evidence-bound template")
             else:
@@ -363,6 +383,7 @@ def generate_hypotheses(
                 confidence=llm_confidence,
                 source=primary_source,
                 fallback_steps=backup_steps,  # ← restored: validator's backup mechanism works
+                rag_context=_retrieval_context(chain_type, findings, relevant_findings),
             )
             hypotheses.append(h)
 
@@ -373,9 +394,12 @@ def generate_hypotheses(
     # Final safety net: should never be needed given the logic above.
     if not hypotheses:
         print("[agentic_loop] No executable hypotheses generated — all fallback routes were unbound.")
-        hypotheses = [fallback_by_type[c] for c in active_chains
-                      if c in fallback_by_type and
-                      _fallback_is_route_bound(fallback_by_type[c], findings) and
-                      _chain_is_supported(c, findings, profile)]
+        hypotheses = []
+        for chain in active_chains:
+            hypothesis = fallback_by_type.get(chain)
+            if (hypothesis and _fallback_is_route_bound(hypothesis, findings)
+                    and _chain_is_supported(chain, findings, profile)):
+                hypothesis.rag_context = _retrieval_context(chain, findings, findings[:25], enabled=rag_active)
+                hypotheses.append(hypothesis)
 
     return hypotheses

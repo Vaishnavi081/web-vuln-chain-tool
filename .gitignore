@@ -19,3 +19,4 @@ reports/*
 nuclei_raw*
 ffuf_raw*
 .DS_Store
+.code0/

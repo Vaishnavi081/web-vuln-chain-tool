@@ -39,6 +39,25 @@ def test_verified_intermediate_effect_is_promoted_as_partial_finding():
     assert "code execution" in promoted[0]["what_this_does_not_establish"]
 
 
+def test_unauthenticated_baseline_does_not_count_as_partial_effect():
+    hypothesis = {
+        "chain_type": "file_upload_to_rce",
+        "status": "failed",
+        "steps": [{"action": "upload_variants", "path": "/upload"}],
+        "evidence": [
+            {
+                "ok": True,
+                "baseline": True,
+                "reason": "unauthenticated same-resource baseline",
+                "url": "https://target.test/upload",
+            },
+            {"ok": False, "reason": "authenticated step assertion failed"},
+        ],
+    }
+
+    assert promote_partial_findings([], [hypothesis]) == []
+
+
 def test_login_form_password_field_is_not_classified_as_exposure():
     assert classify_primary({
         "type": "discovered_endpoint",
@@ -71,3 +90,12 @@ def test_secret_named_parameter_is_still_a_surface_observation():
         "type": "parameter", "value": "https://app.test/search?secret=1",
         "detail": "param=secret",
     }) == "injection"
+
+
+def test_annotation_adds_safe_replay_steps_without_query_values():
+    finding = annotate_findings([{
+        "type": "parameter", "value": "https://app.test/search?q=private-token",
+        "source": "arjun", "detail": "param=q",
+    }])[0]
+    assert finding["validation_steps"][0]["path"] == "/search?q=BENIGN_CANARY"
+    assert all("private-token" not in str(step) for step in finding["validation_steps"])

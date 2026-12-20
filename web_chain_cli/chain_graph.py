@@ -169,6 +169,14 @@ def _dedupe(edges):
 
 
 def propose_chains(graph, max_depth=3, objective="security-impact"):
+    goals_by_objective = {
+        "admin-access": {"authz", "session"},
+        "data-access": {"data_flow", "session"},
+        "security-impact": {"authz", "session", "data_flow"},
+    }
+    if objective not in goals_by_objective:
+        raise ValueError(f"Unsupported planning objective: {objective}")
+
     adjacency = defaultdict(list)
     for edge in graph["edges"]:
         adjacency[edge["from"]].append(edge)
@@ -176,7 +184,7 @@ def propose_chains(graph, max_depth=3, objective="security-impact"):
             adjacency[edge["to"]].append({**edge, "from": edge["to"], "to": edge["from"]})
     nodes = {item["finding_id"]: item for item in graph["nodes"]}
     starts = [n for n in nodes.values() if n["primary_class"] in {"exposure", "injection", "authn", "session"}]
-    goals = {"admin-access": {"authz", "session"}, "data-access": {"data_flow", "session"}, "security-impact": {"authz", "session", "data_flow"}}.get(objective, set())
+    goals = goals_by_objective[objective]
     chains = []
     def walk(path):
         if len(path) > max_depth: return
