@@ -1,0 +1,444 @@
+"""Declarative scope checks and content-free audit events for live runs.
+
+HTTP request budgets and per-request enforcement cover Python clients in this
+process. External scanner subprocesses are constrained to the allowlisted base
+origin and stage lifecycle, but their internal request counts are not visible.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+import hashlib
+import hmac
+import json
+import os
+from pathlib import Path
+import posixpath
+import re
+import secrets
+import signal
+import subprocess
+import threading
+import time
+from urllib.parse import unquote, urlsplit
+
+import yaml
+from requests.adapters import HTTPAdapter
+from requests import Session
+from requests.exceptions import RequestException
+
+
+SUPPORTED_SCANNERS = {"katana", "ffuf", "nuclei", "arjun"}
+DEFAULT_SCANNER_RATES = {"katana": 5, "ffuf": 5, "nuclei": 20, "arjun": 5}
+
+
+class ScopeViolation(RequestException):
+    """A request or scanner selection violates the active run scope."""
+
+
+def _origin(url: str) -> str:
+    parsed = urlsplit(str(url))
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("Scope URLs must use HTTP or HTTPS and include a hostname")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("Credentials in target URLs are not allowed in scope contracts")
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Scope URL contains an invalid port") from exc
+    default_port = 443 if parsed.scheme == "https" else 80
+    port = default_port if port is None else port
+    host = parsed.hostname.encode("idna").decode("ascii").lower()
+    if ":" in host:
+        host = f"[{host}]"
+    return f"{parsed.scheme.lower()}://{host}:{port}"
+
+
+def _path(url: str) -> str:
+    raw = urlsplit(url).path or "/"
+    for _ in range(4):
+        decoded = unquote(raw)
+        if decoded == raw:
+            break
+        raw = decoded
+    raw = raw.replace("\\", "/")
+    normalized = posixpath.normpath("/" + raw.lstrip("/"))
+    return normalized if normalized.startswith("/") else f"/{normalized}"
+
+
+@dataclass
+class ScopeContract:
+    allowed_origins: frozenset[str]
+    denied_paths: tuple[str, ...] = ()
+    allowed_scanners: frozenset[str] | None = None
+    scanner_rates: dict[str, int] = field(default_factory=lambda: dict(DEFAULT_SCANNER_RATES))
+    max_python_http_requests: int | None = None
+    python_requests_per_second: float | None = None
+    kill_switch_file: Path | None = None
+    audit_log_file: Path | None = None
+    _request_count: int = 0
+    _next_request_at: float = 0.0
+    _previous_hash: str = "0" * 64
+    _audit_salt: bytes = field(default_factory=secrets.token_bytes, repr=False)
+    _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
+
+    @classmethod
+    def for_target(cls, target: str) -> "ScopeContract":
+        """Create a default contract allowing exactly the CLI target origin."""
+        return cls(allowed_origins=frozenset({_origin(target)}))
+
+    @classmethod
+    def load(cls, filename: str | os.PathLike) -> "ScopeContract":
+        path = Path(filename).expanduser().resolve()
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError) as exc:
+            raise ValueError(f"Could not read scope contract: {type(exc).__name__}") from None
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("Scope contract must be a mapping with version: 1")
+        origins = data.get("allowed_origins")
+        if not isinstance(origins, list) or not origins or any(not isinstance(item, str) for item in origins):
+            raise ValueError("Scope contract requires a nonempty allowed_origins list")
+        for item in origins:
+            parsed = urlsplit(item)
+            if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+                raise ValueError("allowed_origins entries must be origins without paths or queries")
+        allowed = frozenset(_origin(item) for item in origins)
+        denied = data.get("denied_paths", [])
+        if not isinstance(denied, list) or any(not isinstance(item, str) or not item.startswith("/")
+                                               for item in denied):
+            raise ValueError("denied_paths must be a list of absolute URL paths")
+        for item in denied:
+            parsed = urlsplit(f"http://scope.invalid{item}")
+            if parsed.query or parsed.fragment:
+                raise ValueError("denied_paths entries must not contain a query or fragment")
+        scanners = data.get("allowed_scanners")
+        if scanners is not None and (not isinstance(scanners, list)
+                                     or any(not isinstance(item, str)
+                                            or item not in SUPPORTED_SCANNERS for item in scanners)):
+            raise ValueError("allowed_scanners contains an unsupported scanner")
+        scanner_limits = data.get("scanner_limits", {})
+        if not isinstance(scanner_limits, dict) or set(scanner_limits) - SUPPORTED_SCANNERS:
+            raise ValueError("scanner_limits must map supported scanner names to limits")
+        scanner_rates = dict(DEFAULT_SCANNER_RATES)
+        for scanner, values in scanner_limits.items():
+            if not isinstance(values, dict) or set(values) - {"requests_per_second"}:
+                raise ValueError(f"scanner_limits.{scanner} supports only requests_per_second")
+            rate = values.get("requests_per_second")
+            if rate is not None and (type(rate) is not int or not 1 <= rate <= 1000):
+                raise ValueError(f"scanner_limits.{scanner}.requests_per_second must be 1..1000")
+            if rate is not None:
+                scanner_rates[scanner] = rate
+        limits = data.get("limits", {})
+        if not isinstance(limits, dict):
+            raise ValueError("limits must be a mapping")
+        budget = limits.get("python_http_requests")
+        rate = limits.get("python_requests_per_second")
+        if budget is not None and (type(budget) is not int or budget < 1):
+            raise ValueError("limits.python_http_requests must be a positive integer")
+        if rate is not None and (type(rate) not in (float, int) or not 0 < rate <= 100):
+            raise ValueError("limits.python_requests_per_second must be between 0 and 100")
+        kill_value = data.get("kill_switch_file")
+        audit_value = data.get("audit_log_file")
+        if kill_value is not None and (not isinstance(kill_value, str) or not kill_value.strip()):
+            raise ValueError("kill_switch_file must be a nonempty path")
+        if audit_value is not None and (not isinstance(audit_value, str) or not audit_value.strip()):
+            raise ValueError("audit_log_file must be a nonempty path")
+        base = path.parent
+        kill_path = (base / kill_value).resolve() if isinstance(kill_value, str) else None
+        audit_path = (base / audit_value).resolve() if isinstance(audit_value, str) else None
+        if kill_path == path or audit_path == path or (kill_path and kill_path == audit_path):
+            raise ValueError("Scope, audit, and kill-switch files must be distinct paths")
+        contract = cls(
+            allowed_origins=allowed,
+            denied_paths=tuple(_path(f"http://scope.invalid{item}") for item in denied),
+            allowed_scanners=frozenset(scanners) if scanners is not None else None,
+            scanner_rates=scanner_rates,
+            max_python_http_requests=budget,
+            python_requests_per_second=float(rate) if rate is not None else None,
+            kill_switch_file=kill_path,
+            audit_log_file=audit_path,
+        )
+        contract._load_audit_head()
+        return contract
+
+    def _load_audit_head(self):
+        if self.audit_log_file is None or not self.audit_log_file.exists():
+            return
+        try:
+            rows = [json.loads(line) for line in self.audit_log_file.read_text(encoding="utf-8").splitlines()]
+        except (OSError, json.JSONDecodeError):
+            raise ValueError("Existing scope audit log is unreadable") from None
+        previous = "0" * 64
+        for row in rows:
+            stored = row.get("event_hash") if isinstance(row, dict) else None
+            payload = {key: value for key, value in row.items() if key != "event_hash"} if isinstance(row, dict) else None
+            if not isinstance(payload, dict) or row.get("previous_hash") != previous:
+                raise ValueError("Existing scope audit log has a broken hash chain")
+            digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            if stored != digest:
+                raise ValueError("Existing scope audit log has a broken hash chain")
+            previous = digest
+        self._previous_hash = previous
+
+    def _audit(self, event: str, **fields):
+        if self.audit_log_file is None:
+            return
+        with self._lock:
+            payload = {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "event": event,
+                **fields,
+                "previous_hash": self._previous_hash,
+            }
+            digest = hashlib.sha256(json.dumps(payload, sort_keys=True,
+                                               separators=(",", ":")).encode()).hexdigest()
+            row = {**payload, "event_hash": digest}
+            self.audit_log_file.parent.mkdir(parents=True, exist_ok=True)
+            descriptor = os.open(self.audit_log_file, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+            os.fchmod(descriptor, 0o600)
+            with os.fdopen(descriptor, "a", encoding="utf-8") as stream:
+                stream.write(json.dumps(row, sort_keys=True) + "\n")
+            self._previous_hash = digest
+
+    @staticmethod
+    def _path_id(url: str, salt: bytes) -> str:
+        """Per-run opaque path reference for private audit events."""
+        return hmac.new(salt, _path(url).encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+
+    def check_url(self, url: str) -> None:
+        origin = _origin(url)
+        if origin not in self.allowed_origins:
+            self._audit("scope_denied", origin=origin,
+                        path_id=self._path_id(url, self._audit_salt), reason="origin")
+            raise ScopeViolation("Request origin is outside the configured scope")
+        path = _path(url)
+        if any(denied == "/" or path == denied or path.startswith(denied.rstrip("/") + "/")
+               for denied in self.denied_paths):
+            self._audit("scope_denied", origin=origin,
+                        path_id=self._path_id(url, self._audit_salt), reason="denied_path")
+            raise ScopeViolation("Request path is denied by the configured scope")
+
+    def check_scanners(self, scanners: list[str]) -> None:
+        if self.allowed_scanners is not None and not set(scanners).issubset(self.allowed_scanners):
+            raise ValueError("Selected scanners exceed the configured scanner allowlist")
+        if self.denied_paths and set(scanners) - {"katana"}:
+            raise ValueError(
+                "Denied paths are enforced for Python HTTP and Katana only; "
+                "select Katana alone or remove denied_paths"
+            )
+
+    @property
+    def kill_switch_active(self) -> bool:
+        return self.kill_switch_file is not None and self.kill_switch_file.exists()
+
+    def check_active(self) -> None:
+        if self.kill_switch_active:
+            self._audit("kill_switch", component="pipeline")
+            raise ScopeViolation("Scope kill switch is active")
+
+    @staticmethod
+    def _origin_pattern(origin: str) -> str:
+        parsed = urlsplit(origin)
+        default_port = 443 if parsed.scheme == "https" else 80
+        host = parsed.hostname or ""
+        if ":" in host:
+            host = f"[{host}]"
+        port = parsed.port
+        host_part = re.escape(f"{parsed.scheme}://{host}")
+        if port == default_port:
+            host_part += f"(:{default_port})?"
+        else:
+            host_part += re.escape(f":{port}")
+        return host_part + r"(/|$)"
+
+    @staticmethod
+    def _denied_path_pattern(path: str) -> str:
+        fragments = []
+        for char in path.rstrip("/"):
+            if char == "/":
+                fragments.append(r"(/|\\|%2f|%252f|%5c|%255c)")
+                continue
+            encoded = "".join(f"%{byte:02x}" for byte in char.encode("utf-8"))
+            doubly_encoded = encoded.replace("%", "%25")
+            if char.isspace():
+                fragments.append(f"({encoded}|{doubly_encoded})")
+            else:
+                fragments.append(f"({re.escape(char)}|{encoded}|{doubly_encoded})")
+        return "".join(fragments)
+
+    def _denied_patterns(self) -> list[str]:
+        return [
+            (r"(?i)^" + self._origin_pattern(origin)[:-len(r"(/|$)")]
+             + (r"(/.*|$)" if path == "/" else
+                self._denied_path_pattern(path) + r"(/|\\|%2f|%252f|%5c|%255c|$)"))
+            for origin in sorted(self.allowed_origins)
+            for path in self.denied_paths
+        ]
+
+    def scanner_args(self, scanner: str, target: str) -> list[str]:
+        """Return installed-tool flags for rate and URL-scope enforcement."""
+        self.check_url(target)
+        if scanner not in SUPPORTED_SCANNERS:
+            raise ValueError(f"Unsupported scanner: {scanner}")
+        args = []
+        rate = self.scanner_rates.get(scanner)
+        if rate is not None:
+            rate_flag = {"katana": "-rl", "ffuf": "-rate",
+                         "nuclei": "-rate-limit", "arjun": "--rate-limit"}[scanner]
+            args.extend([rate_flag, str(rate)])
+        if scanner == "katana":
+            args.extend(["-duc", "-dr", "-ns"])
+            args.extend([item for origin in sorted(self.allowed_origins)
+                         for item in ("-cs", self._origin_pattern(origin))])
+            args.extend([item for pattern in self._denied_patterns()
+                         for item in ("-cos", pattern)])
+        elif scanner == "nuclei":
+            # The default template runner does not crawl. Keep redirect following off.
+            args.extend([
+                "-dr", "-duc",
+                # Keep the default pass bounded to high-signal families that
+                # have corresponding chain logic.  The previous broad tag
+                # union selected nearly the entire catalog and routinely hit
+                # RECON_TIMEOUT before producing useful results.
+                "-severity", "critical,high",
+                "-tags", "sqli,ssrf,xxe,idor,bola,authz,cors,csrf,jwt,redirect,auth,bypass,exposure,ssti,upload",
+            ])
+        elif scanner == "arjun":
+            args.append("--disable-redirects")
+        return args
+
+    def run_scanner_process(self, command: list[str], *, scanner: str, target: str,
+                            timeout: float | None, check: bool = True):
+        """Run a child scanner while polling the kill switch and wall timeout."""
+        self.scanner_event("scanner_process_started", scanner, target)
+        process = subprocess.Popen(command, start_new_session=(os.name == "posix"))
+
+        def stop_process():
+            try:
+                if os.name == "posix":
+                    os.killpg(process.pid, signal.SIGTERM)
+                else:
+                    process.terminate()
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                if os.name == "posix":
+                    os.killpg(process.pid, signal.SIGKILL)
+                else:
+                    process.kill()
+                process.wait()
+            except ProcessLookupError:
+                pass
+
+        started = time.monotonic()
+        try:
+            while process.poll() is None:
+                if self.kill_switch_active:
+                    self._audit("scanner_terminated", scanner=scanner, reason="kill_switch")
+                    stop_process()
+                    raise ScopeViolation("Scope kill switch terminated the active scanner")
+                if timeout is not None and time.monotonic() - started >= timeout:
+                    stop_process()
+                    raise subprocess.TimeoutExpired(command, timeout)
+                time.sleep(0.2)
+        except Exception as exc:
+            self._audit("scanner_process_finished", scanner=scanner,
+                        outcome=type(exc).__name__)
+            raise
+        finally:
+            return_code = process.poll()
+            if return_code is None:
+                stop_process()
+
+        result = subprocess.CompletedProcess(command, process.returncode)
+        self._audit("scanner_process_finished", scanner=scanner,
+                    outcome="completed" if not result.returncode else "exit_nonzero",
+                    return_code=result.returncode)
+        if check and result.returncode:
+            raise subprocess.CalledProcessError(result.returncode, command)
+        return result
+
+    def _before_request(self, method: str, url: str, component: str):
+        self.check_url(url)
+        with self._lock:
+            if self.kill_switch_active:
+                self._audit("kill_switch", component=component)
+                raise ScopeViolation("Scope kill switch is active")
+            if (self.max_python_http_requests is not None
+                    and self._request_count >= self.max_python_http_requests):
+                self._audit("budget_exhausted", component=component)
+                raise ScopeViolation("Configured Python HTTP request budget is exhausted")
+            now = time.monotonic()
+            interval = (1.0 / self.python_requests_per_second
+                        if self.python_requests_per_second else 0.0)
+            delay = max(0.0, self._next_request_at - now)
+            self._next_request_at = max(now, self._next_request_at) + interval
+            self._request_count += 1
+        if delay:
+            time.sleep(delay)
+        if self.kill_switch_active:
+            raise ScopeViolation("Scope kill switch is active")
+        origin = _origin(url)
+        self._audit("request_started", component=component, method=method.upper(),
+                    origin=origin, path_id=self._path_id(url, self._audit_salt),
+                    request_number=self._request_count)
+
+    def _after_request(self, component: str, url: str, status_code: int | None = None,
+                       error: str | None = None):
+        fields = {"component": component, "origin": _origin(url),
+                  "path_id": self._path_id(url, self._audit_salt)}
+        if status_code is not None:
+            fields["status_code"] = status_code
+        if error is not None:
+            fields["error"] = error
+        self._audit("request_finished", **fields)
+
+    def scanner_event(self, event: str, scanner: str, target: str, outcome: str | None = None):
+        self.check_url(target)
+        if event.endswith("started") and self.kill_switch_active:
+            raise ScopeViolation("Scope kill switch is active")
+        fields = {"scanner": scanner, "origin": _origin(target),
+                  "path_id": self._path_id(target, self._audit_salt)}
+        if outcome is not None:
+            fields["outcome"] = outcome
+        self._audit(event, **fields)
+
+    def summary(self) -> dict:
+        return {
+            "allowed_origin_count": len(self.allowed_origins),
+            "denied_path_count": len(self.denied_paths),
+            "allowed_scanners": sorted(self.allowed_scanners) if self.allowed_scanners is not None else "all selected",
+            "scanner_requests_per_second": dict(sorted(self.scanner_rates.items())),
+            "python_http_requests": self._request_count,
+            "python_http_request_budget": self.max_python_http_requests,
+            "python_requests_per_second": self.python_requests_per_second,
+            "audit_log_enabled": self.audit_log_file is not None,
+            "kill_switch_enabled": self.kill_switch_file is not None,
+            "kill_switch_active": self.kill_switch_active,
+            "scanner_request_counts": "not instrumented by child scanner tools",
+        }
+
+
+class _ScopedAdapter(HTTPAdapter):
+    def __init__(self, policy: ScopeContract, component: str):
+        super().__init__(max_retries=0)
+        self.policy = policy
+        self.component = component
+
+    def send(self, request, **kwargs):
+        self.policy._before_request(request.method, request.url, self.component)
+        try:
+            response = super().send(request, **kwargs)
+        except RequestException as exc:
+            self.policy._after_request(self.component, request.url, error=type(exc).__name__)
+            raise
+        self.policy._after_request(self.component, request.url, status_code=response.status_code)
+        return response
+
+
+def scoped_session(policy: ScopeContract, component: str) -> Session:
+    session = Session()
+    adapter = _ScopedAdapter(policy, component)
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    return session

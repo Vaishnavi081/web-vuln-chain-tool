@@ -1,0 +1,58 @@
+{
+  "har_index": 851,
+  "method": "POST",
+  "status": 204,
+  "event": "drug-select",
+  "documented_field_present": true,
+  "origin_in_referer": true,
+  "wrapper_value_matches": 1,
+  "model_calls": 1,
+  "results": [
+    {
+      "pair": [
+        "E12",
+        "E18"
+      ],
+      "status": "no_relevant_scanner_evidence",
+      "links": [
+        {
+          "evidence": [
+            "E12",
+            "E18"
+          ],
+          "status": "observed_match",
+          "support": "Value 7f90c8be7185 in E12 (space-joined fields of one configured API record) matched the query ep.value of a later POST request to https://www.google-analytics.com:443. Browser response status: 204.",
+          "verify": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+        }
+      ]
+    },
+    {
+      "pair": [
+        "E19",
+        "E20"
+      ],
+      "status": "pending_review",
+      "links": [
+        {
+          "evidence": [
+            "S5",
+            "E19",
+            "E20"
+          ],
+          "status": "corroborated_configuration",
+          "support": "Both observations record missing referrer-policy. Referrer-policy directly governs the outbound Referer header, matching the observed initiating origin disclosure.",
+          "verify": "Confirm applicability to this response and audience. The match does not establish impact."
+        },
+        {
+          "evidence": [
+            "E19",
+            "E20"
+          ],
+          "status": "observed_match",
+          "support": "POST to https://www.google-analytics.com:443: outgoing Referer contains initiating origin.",
+          "verify": "Check whether sharing the document origin with this recipient is intended. Document headers alone do not establish the effective request policy."
+        }
+      ]
+    }
+  ]
+}

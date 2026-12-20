@@ -1,0 +1,6 @@
+{
+  "method": "GET",
+  "url": "http://127.0.0.1:58142/api/v3/pet/findByStatus?status=available",
+  "status": 200,
+  "source": "http://127.0.0.1:58141"
+}

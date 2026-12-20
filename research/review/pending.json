@@ -1,0 +1,74 @@
+{
+  "review_case": {
+    "evidence": {
+      "E1": "The sample policy allows images from another origin but disallows Set-Cookie on those responses.",
+      "E2": "The demo browser recorded one other-origin image response with Set-Cookie.",
+      "E3": "The demo browser recorded one same-origin document response without Set-Cookie."
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "claim": "The image request category was expected.",
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "limits": "The category does not identify the operator."
+      },
+      {
+        "id": "F2",
+        "claim": "The image response attempted to set a cookie.",
+        "citations": [
+          "E2"
+        ],
+        "limits": "Storage was not measured."
+      },
+      {
+        "id": "F3",
+        "claim": "The document response had no observed cookie-setting header.",
+        "citations": [
+          "E3"
+        ],
+        "limits": "This covers only one response."
+      }
+    ],
+    "hypotheses": [
+      {
+        "id": "H1",
+        "findings": [
+          "F1",
+          "F2"
+        ],
+        "claim": "The expected image response conflicted with the supplied cookie rule.",
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "limits": "Confirm that the sample rule actually applied. Cookie storage and tracking are unproven."
+      }
+    ]
+  },
+  "review_rounds": [
+    {
+      "input_sha256": "83e0841bd62a0e8e03e57f496cc092007218bad00a2c478fdb33b9bb2deae5ea",
+      "case_sha256": "a0062a09ff93acc6a233881683d8288bf9dc5b35a843d8ccbd29cd7061c0185b",
+      "reviewer": "anonymous",
+      "recorded_at": "2026-12-17T14:16:22.738952+00:00",
+      "decisions": [],
+      "interrupted": true
+    }
+  ],
+  "review_counts": {
+    "pending": 4
+  },
+  "review_summary": {
+    "findings": {
+      "F1": "pending",
+      "F2": "pending",
+      "F3": "pending"
+    },
+    "hypotheses": {
+      "H1": "pending"
+    }
+  }
+}

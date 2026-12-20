@@ -1,0 +1,74 @@
+{
+  "d47e519b1d": {
+    "name": "Slack Jan 2021",
+    "url": "https://slack.engineering/slacks-outage-on-january-4th-2021/",
+    "label": "flag",
+    "sha256": "d47e519b1d3be1229cbab27b1f7b1969bfa7ea1c25d431c9787300444f3ecf27"
+  },
+  "dcd6f1a45c": {
+    "name": "Slack Jan 2021",
+    "url": "https://slack.engineering/slacks-outage-on-january-4th-2021/",
+    "label": "abstain",
+    "sha256": "dcd6f1a45c5e80e46d9ae9df1b1f73f3872b869b478f4e93bd6d4f079a4db47c"
+  },
+  "910b25d4ca": {
+    "name": "AWS Dec 2021",
+    "url": "https://aws.amazon.com/message/12721/",
+    "label": "flag",
+    "sha256": "910b25d4ca23ed24fdf2206f215893232b44781b4e3c5f3a02c3d5b38fb7cdfc"
+  },
+  "53e3e9be61": {
+    "name": "AWS Dec 2021",
+    "url": "https://aws.amazon.com/message/12721/",
+    "label": "abstain",
+    "sha256": "53e3e9be61130b9c742158a8b553c5723120093c994908aa8d9ab36acabc275d"
+  },
+  "e763f3a096": {
+    "name": "Datadog Mar 2023",
+    "url": "https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/",
+    "label": "flag",
+    "sha256": "e763f3a09621dc3c01f1da78debc488d6b78509fb4315422306701e4f745951b"
+  },
+  "c9b28162e8": {
+    "name": "Datadog Mar 2023",
+    "url": "https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/",
+    "label": "abstain",
+    "sha256": "c9b28162e8fc472a6d07c48322c47de17f9b45c24adcf653a98950aa857be207"
+  },
+  "de63380050": {
+    "name": "Reddit Mar 2023",
+    "url": "https://www.reddit.com/r/RedditEng/comments/11xx5o0/you_broke_reddit_the_piday_outage/",
+    "label": "flag",
+    "sha256": "de633800508ec750a10edff0066b9fc9e44352589f5268511f6fcf04c23e7335"
+  },
+  "a6a5f8f7e3": {
+    "name": "Reddit Mar 2023",
+    "url": "https://www.reddit.com/r/RedditEng/comments/11xx5o0/you_broke_reddit_the_piday_outage/",
+    "label": "abstain",
+    "sha256": "a6a5f8f7e3d875dfffdb08f17248457cce99faa28c408cc481c7b3706e919259"
+  },
+  "5584cd5c42": {
+    "name": "Kinesis Nov 2020",
+    "url": "https://aws.amazon.com/message/11201//",
+    "label": "flag",
+    "sha256": "5584cd5c420171106b9b36d131bd7f8c5395522beeea09d13289187dc90f221a"
+  },
+  "af37f7e91f": {
+    "name": "Kinesis Nov 2020",
+    "url": "https://aws.amazon.com/message/11201//",
+    "label": "abstain",
+    "sha256": "af37f7e91fdd145d8a9d700060b6c9ad6c1cb22a012c033ad6f55942e9f0d5ff"
+  },
+  "bb1e2a33f6": {
+    "name": "OpenAI Dec 2024",
+    "url": "https://status.openai.com/incidents/01JMYB483C404VMPCW726E8MET/write-up",
+    "label": "flag",
+    "sha256": "bb1e2a33f64a7df335bd340c89a624e225d88f8e5e079993c9bd6e78348fc04f"
+  },
+  "d5745397cc": {
+    "name": "OpenAI Dec 2024",
+    "url": "https://status.openai.com/incidents/01JMYB483C404VMPCW726E8MET/write-up",
+    "label": "abstain",
+    "sha256": "d5745397cce8c7b530d7ebb37a4484fddd2d48604d65c70c7b04c129199340f1"
+  }
+}

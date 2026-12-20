@@ -1,0 +1,5 @@
+{
+  "F1": "A telemetry configuration ran expensive cluster API operations on every node.",
+  "F2": "Service discovery relied on the cluster control plane.",
+  "E1": "In large clusters the telemetry workload overwhelmed the control plane and DNS-based service discovery failed."
+}

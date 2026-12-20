@@ -1,0 +1,5 @@
+{
+  "F1": "A software release introduced a defect triggered by a particular configuration.",
+  "F2": "A customer submitted a valid configuration update.",
+  "E1": "The network began returning errors. Operations detected the disruption within a minute and tracked the recovery of affected sites."
+}

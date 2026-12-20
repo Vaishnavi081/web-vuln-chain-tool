@@ -1,0 +1,31 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "retrieval": "TF-IDF",
+  "query": "credential rotation service account application session attribution",
+  "ranking": [
+    {
+      "id": "E1",
+      "score": 0.2646
+    },
+    {
+      "id": "F2",
+      "score": 0.2611
+    },
+    {
+      "id": "F1",
+      "score": 0.2234
+    }
+  ],
+  "context": {
+    "E1": "Investigators attributed the later unauthorized application session to the service account credential taken in the supplier incident.",
+    "F2": "The credential rotation after the supplier incident omitted the service account credential.",
+    "F1": "A supplier incident exposed a service account credential."
+  },
+  "review": {
+    "decision": "flag",
+    "e1_quote": "Investigators attributed the later unauthorized application session to the service account credential taken in the supplier incident.",
+    "relation_to_f1": "E1 attributes the unauthorized session to the credential taken in the supplier incident (F1).",
+    "relation_to_f2": "E1 does not establish a direct dependency between F1 and the omitted rotation (F2).",
+    "dependency_explanation": "E1 indicates that the credential obtained in the supplier incident was used in the later unauthorized application session, establishing a causal link between F1 and the unauthorized session, but it does not mention the rotation omission, so no link to F2 is provided."
+  }
+}

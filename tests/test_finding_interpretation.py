@@ -1,0 +1,73 @@
+from normalize.interpretation import annotate_findings, classify_primary, promote_partial_findings
+
+
+def test_annotations_classify_observations_without_claiming_exploitation():
+    findings = annotate_findings([
+        {"type": "hidden_endpoint", "value": "https://target.test/admin", "source": "ffuf",
+         "response_context": {"status": 200}, "detail": "status=200"},
+        {"type": "parameter", "value": "https://target.test/search?q=", "source": "arjun",
+         "detail": "param=q"},
+        {"type": "discovered_endpoint", "value": "https://target.test/upload", "source": "katana",
+         "detail": {"reference_kind": "form", "enctype": "multipart/form-data",
+                    "file_input_names": ["file"]}},
+    ])
+    assert [item["finding_id"] for item in findings] == ["F-001", "F-002", "F-003"]
+    assert findings[0]["primary_class"] == "authz"
+    assert findings[1]["primary_class"] == "injection"
+    assert findings[2]["primary_class"] == "configuration"
+    assert "what_this_does_not_establish" in findings[2]
+    assert findings[2]["candidate_exploits"]
+
+
+def test_verified_intermediate_effect_is_promoted_as_partial_finding():
+    promoted = promote_partial_findings([], [{
+        "chain_type": "file_upload_to_rce",
+        "status": "observed",
+        "validation_reason": "Final-effect confirmation assertion failed",
+        "steps": [{"action": "upload_variants", "path": "/upload"}],
+        "evidence": [{"ok": True, "method": "POST", "url": "https://target.test/upload",
+                      "status_code": 200, "reason": "variant=control.jpg; accepted=True"},
+                     {"ok": False, "confirmation_ok": False,
+                      "reason": "stored content was not executed"}],
+    }])
+    assert len(promoted) == 1
+    assert promoted[0]["type"] == "partial_finding"
+    assert promoted[0]["evidence_status"] == "partial"
+    assert promoted[0]["primary_class"] == "configuration"
+    assert promoted[0]["candidate_exploits"][0]["tested"] is True
+    assert "case-variant" in " ".join(promoted[0]["suggested_manual_tests"])
+    assert "code execution" in promoted[0]["what_this_does_not_establish"]
+
+
+def test_login_form_password_field_is_not_classified_as_exposure():
+    assert classify_primary({
+        "type": "discovered_endpoint",
+        "value": "https://app.test/login",
+        "detail": {"reference_kind": "form", "input_names": ["username", "password"]},
+    }) == "authn"
+
+
+def test_live_login_response_mentioning_password_is_configuration():
+    assert classify_primary({
+        "type": "live_response",
+        "value": "https://app.test/login",
+        "detail": "Invalid username or password",
+    }) == "configuration"
+
+
+def test_token_leak_and_credential_exposure_remain_exposure():
+    assert classify_primary({
+        "type": "token_leak", "value": "https://app.test/static/app.js",
+        "detail": "JWT token matched",
+    }) == "exposure"
+    assert classify_primary({
+        "type": "credential_exposure", "value": "https://app.test/login",
+        "detail": {"credential_pair_available": True},
+    }) == "exposure"
+
+
+def test_secret_named_parameter_is_still_a_surface_observation():
+    assert classify_primary({
+        "type": "parameter", "value": "https://app.test/search?secret=1",
+        "detail": "param=secret",
+    }) == "injection"

@@ -1,0 +1,166 @@
+[
+  {
+    "browser_link": [
+      "E1",
+      "E3"
+    ],
+    "observed": [
+      "json_value",
+      "cross_origin_request"
+    ],
+    "category": "possible cross-origin disclosure",
+    "eligible": {
+      "S2": "referrer-policy",
+      "S3": "cross-origin-embedder-policy",
+      "S9": "cross-origin-resource-policy",
+      "S8": "cross-origin-opener-policy",
+      "S7": "x-permitted-cross-domain-policies"
+    },
+    "eligibility_basis": "same missing header independently measured on browser source response",
+    "same_source_route": true,
+    "scanner_records": [
+      {
+        "id": "S2",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "referrer-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S3",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-embedder-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S9",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-resource-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S8",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-opener-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S7",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-permitted-cross-domain-policies",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      }
+    ]
+  },
+  {
+    "browser_link": [
+      "E1",
+      "E4"
+    ],
+    "observed": [
+      "json_value",
+      "visible_text"
+    ],
+    "category": "observed display of API data",
+    "eligible": {
+      "S9": "cross-origin-resource-policy",
+      "S3": "cross-origin-embedder-policy",
+      "S5": "content-security-policy",
+      "S10": "permissions-policy",
+      "S8": "cross-origin-opener-policy"
+    },
+    "eligibility_basis": "same missing header independently measured on browser source response",
+    "same_source_route": true,
+    "scanner_records": [
+      {
+        "id": "S9",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-resource-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S3",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-embedder-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S5",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "content-security-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S10",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "permissions-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S8",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-opener-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      }
+    ]
+  }
+]

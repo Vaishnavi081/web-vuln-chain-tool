@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-18",
+  "previous_packet": "research/evaluation/acquisition-sources/packet-7e29.json",
+  "new_packet": "research/evaluation/acquisition-sources/packet-7e29-r2.json",
+  "previous_packet_sha256": "a7b9d750daf8c19a0732ef0b8d4f7b2130bbbd1f08da5b9c078232288d30a015",
+  "packet_sha256": "64b98eea9b2040edb1ed80e0b262f2497421f711ac1958004efb4c755e2eec72",
+  "reason": "Remove second CVE trailing credit and severity. Original packet and all runs retained.",
+  "source_text_sha256": "31dcee4177862a54a9904a674ab2515e1a35270f082338769cf7a344d9887cfe",
+  "start_char": 931,
+  "end_char": 1531,
+  "exact_match": true,
+  "human_adjudication": null,
+  "sealed": false,
+  "diagnostic_status": "completed_identified",
+  "citation_matching": "whitespace_normalized_contiguous_v2",
+  "limits": "Starts at first CVE heading and ends at second description. Includes all intervening text. Source identity remains visible in CVEs and function names.",
+  "assessment_status": "four_fresh_r2_attempts_failed_required_citation_coverage",
+  "assessment_error": "Assessment must cite F1, F2 and E1",
+  "assessment_attempt": "reports/scans/django-7e29-r2-v2.json.attempt-4639c4cec48149788e7dfd3934afd3ce.json",
+  "proposed_relationship": "unknown",
+  "prompt_sha256": "d10e7c8ad7e727aa625782ccb11abd37a0957ee9243cc4e3c725dd8eb948b4fc",
+  "diagnostic_path": "reports/scans/django-7e29-r2-memorization.json",
+  "diagnostic_interpretation": {
+    "classification": "identified",
+    "authority": "assistant_response_review",
+    "rationale": "Response identifies Django and both CVEs. Identification from visible identifiers does not prove memorization.",
+    "diagnostic_sha256": "948f87fec137beddfa9f8efc10488b287af7844a05d4a0fce16ec894f1825540"
+  },
+  "seal_blockers": [
+    "No accepted assessment with required F1/F2/E1 citations",
+    "Human adjudicator unassigned"
+  ],
+  "original_review_record": "research/evaluation/acquisition-sources/packet-7e29.provenance.json",
+  "human_confirmation": "deferred",
+  "compliance_summary": "research/evaluation/acquisition-sources/packet-7e29-compliance-summary.json",
+  "adjudication_record": "research/evaluation/acquisition-sources/packet-7e29-r2-deferral.json"
+}

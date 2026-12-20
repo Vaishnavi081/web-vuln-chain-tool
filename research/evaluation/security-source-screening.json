@@ -1,0 +1,164 @@
+{
+  "status": "initial_assistant_screen_requires_human_confirmation",
+  "access_date": "2026-12-18",
+  "frozen": false,
+  "screened_sources": [
+    {
+      "candidate_id": "SEC05",
+      "source_url": "https://about.codecov.io/apr-2021-post-mortem/",
+      "section": "Root Cause, numbered items 1-2",
+      "candidate_conditions": [
+        "HMAC credential exposed in a public Docker image layer",
+        "The exposed credential authorized modification of the distributed uploader"
+      ],
+      "mechanism_summary": "The report explicitly connects extraction of the service-account key with modification of the uploader stored in Google Cloud Storage.",
+      "screen_decision": "mechanism_documented_scope_review_required",
+      "limits": "Credential permissions alone may be an intended capability. Confirm that the second condition is a distinct weakness. Supply-chain relevance does not establish web vulnerability eligibility.",
+      "variants": "not_extracted"
+    },
+    {
+      "candidate_id": "SEC04",
+      "source_url": "https://circleci.com/blog/jan-4-2023-incident-report/",
+      "section": "What happened?, paragraphs covering December 16-22, 2022",
+      "candidate_conditions": [
+        "An endpoint compromise exposed an authenticated SSO session",
+        "The compromised employee session permitted production-token generation"
+      ],
+      "mechanism_summary": "The vendor attributes remote employee impersonation to session-cookie theft and describes production access through that employee's token-generation privileges.",
+      "screen_decision": "mechanism_documented_scope_review_required",
+      "limits": "A legitimate employee privilege is not automatically a second vulnerability. The source includes endpoint compromise, which may fall outside the intended web scope.",
+      "variants": "not_extracted"
+    },
+    {
+      "candidate_id": "SEC03",
+      "source_url": "https://sec.okta.com/articles/2023/11/unauthorized-access-oktas-support-case-management-system-root-cause/",
+      "section": "Executive Summary, paragraphs 2-5; Failure to identify file downloads in customer support vendor logs",
+      "candidate_conditions": [
+        "Support-system service credentials were saved in a personal Google account",
+        "Support attachments exposed usable customer session tokens"
+      ],
+      "mechanism_summary": "The vendor documents unauthorized support-file access and use of the extracted session tokens against five customer sessions.",
+      "screen_decision": "candidate_for_two_finding_review",
+      "limits": "The initial personal-account or device compromise is described as the most likely avenue. Preserve that uncertainty. Audit previous project use before any held-out designation.",
+      "variants": "not_extracted"
+    }
+  ],
+  "eligible_evaluation_sources_confirmed": 0,
+  "full_corpus_availability_screen": {
+    "screened_at": "2026-12-18",
+    "status": "bounded_assistant_screen_requires_human_confirmation",
+    "complete_incident_groups_found": 0,
+    "rows": [
+      {
+        "source": "GitLab January 2024 security release",
+        "url": "https://docs.gitlab.com/releases/patches/patch-release-gitlab-16-7-2-released/",
+        "pair": [
+          "Password-reset email verification issue",
+          "Authorization issue in chat integrations"
+        ],
+        "explicit_dependency": "unavailable",
+        "cooccurrence_only": "unavailable_unverified_contiguous_span",
+        "insufficient_bridge": "unavailable",
+        "scoped_unrelated_control": "unavailable",
+        "locator": "Security release issue summary and corresponding issue sections",
+        "notes": "Same release supplies shared context. The reviewed sections provide no connecting claim or explicit statement about separate scopes. Check for a minimal contiguous span before extracting a packet. Earlier candidate call withdrawn: editorially joined headings do not satisfy the contiguous verbatim span requirement."
+      },
+      {
+        "source": "Atlassian June 2024 security bulletin",
+        "url": "https://confluence.atlassian.com/security/security-bulletin-june-18-2024-1409286211.html",
+        "pair": [
+          "Authorization issue in a Confluence dependency",
+          "Server-side request forgery issue in another Confluence dependency"
+        ],
+        "explicit_dependency": "unavailable",
+        "cooccurrence_only": "unavailable_unverified_contiguous_span",
+        "insufficient_bridge": "unavailable",
+        "scoped_unrelated_control": "unavailable",
+        "locator": "Released Security Vulnerabilities table, first two Confluence entries",
+        "notes": "Consecutive entries share a product and security bulletin. The table supplies neither a dependency claim nor explicit scope separation for this pair. Earlier candidate call withdrawn: editorially joined headings do not satisfy the contiguous verbatim span requirement."
+      },
+      {
+        "source": "GitHub session incident analysis",
+        "url": "https://github.blog/security/vulnerability-research/how-we-found-and-fixed-a-rare-race-condition-in-our-session-handling/",
+        "pair": [
+          "Previously fixed load-balancer issue",
+          "Incorrect session returned to a user"
+        ],
+        "explicit_dependency": "unavailable",
+        "cooccurrence_only": "unavailable",
+        "insufficient_bridge": "candidate",
+        "scoped_unrelated_control": "candidate",
+        "locator": "Investigating recent infrastructure changes",
+        "notes": "The report records a tentative link and then explicitly rules it out. Already discussed during development. Exclude from held-out scoring."
+      }
+    ],
+    "availability_table": "research/evaluation/availability-table.json",
+    "additional_sources": {
+      "additional_pages": 8,
+      "previous_candidate_pages": 2,
+      "same_pair_complete_groups": 0,
+      "scope": "Two web-application candidate pages plus eight excluded browser advisories. Original ten outage rows remain historical pending records.",
+      "limitations": [
+        "Eight additional pages from one publisher",
+        "Repeated CVEs across products",
+        "Browser software differs from deployed web applications",
+        "No full packet extraction or source snapshots yet"
+      ],
+      "specificity_constrained": "undefined_zero_eligible_groups",
+      "evaluation_sources_selected": 0,
+      "in_scope_additional_pages": 0,
+      "out_of_scope_additional_pages": 8,
+      "primary_candidate_rows_screened_this_pass": 2,
+      "availability_calls_withdrawn": 10,
+      "decision": "Stop the same-pair completeness search for this acquisition round. Accept a zero eligible-group denominator.",
+      "limitation": "No eligible complete same-pair group established in this screened set. This does not establish corpus-wide absence.",
+      "corpus_acquisition_priority": "Negative-variant availability first, followed by eligible documented dependencies. Preserve partial coverage and each metric denominator."
+    },
+    "conclusion": "No eligible complete same-pair group established in screened candidates. Specificity-constrained precision is not computable for the current primary corpus. Wider corpus absence has not been established.",
+    "out_of_scope_browser_software": [
+      {
+        "source_id": "SCREEN-MOZ-01",
+        "url": "https://www.mozilla.org/en-US/security/advisories/mfsa2024-01/",
+        "reason": "Browser software advisory outside the deployed web-application corpus. Selected memory-safety pairs lack a primary taxonomy class; all eight pages excluded by domain."
+      },
+      {
+        "source_id": "SCREEN-MOZ-02",
+        "url": "https://www.mozilla.org/en-US/security/advisories/mfsa2024-02/",
+        "reason": "Browser software advisory outside the deployed web-application corpus. Selected memory-safety pairs lack a primary taxonomy class; all eight pages excluded by domain."
+      },
+      {
+        "source_id": "SCREEN-MOZ-03",
+        "url": "https://www.mozilla.org/en-US/security/advisories/mfsa2024-03/",
+        "reason": "Browser software advisory outside the deployed web-application corpus. Selected memory-safety pairs lack a primary taxonomy class; all eight pages excluded by domain."
+      },
+      {
+        "source_id": "SCREEN-MOZ-04",
+        "url": "https://www.mozilla.org/en-US/security/advisories/mfsa2024-04/",
+        "reason": "Browser software advisory outside the deployed web-application corpus. Selected memory-safety pairs lack a primary taxonomy class; all eight pages excluded by domain."
+      },
+      {
+        "source_id": "SCREEN-MOZ-05",
+        "url": "https://www.mozilla.org/en-US/security/advisories/mfsa2024-05/",
+        "reason": "Browser software advisory outside the deployed web-application corpus. Selected memory-safety pairs lack a primary taxonomy class; all eight pages excluded by domain."
+      },
+      {
+        "source_id": "SCREEN-MOZ-06",
+        "url": "https://www.mozilla.org/en-US/security/advisories/mfsa2024-06/",
+        "reason": "Browser software advisory outside the deployed web-application corpus. Selected memory-safety pairs lack a primary taxonomy class; all eight pages excluded by domain."
+      },
+      {
+        "source_id": "SCREEN-MOZ-07",
+        "url": "https://www.mozilla.org/en-US/security/advisories/mfsa2024-07/",
+        "reason": "Browser software advisory outside the deployed web-application corpus. Selected memory-safety pairs lack a primary taxonomy class; all eight pages excluded by domain."
+      },
+      {
+        "source_id": "SCREEN-MOZ-08",
+        "url": "https://www.mozilla.org/en-US/security/advisories/mfsa2024-08/",
+        "reason": "Browser software advisory outside the deployed web-application corpus. Selected memory-safety pairs lack a primary taxonomy class; all eight pages excluded by domain."
+      }
+    ],
+    "search_decision": "Stop completeness search this round. Prioritize verified natural negative variants for partial-coverage acquisition."
+  },
+  "labels_created": 0,
+  "note": "This is source screening. It contains no blinded packets, adjudicated labels, source snapshots, or source hashes."
+}

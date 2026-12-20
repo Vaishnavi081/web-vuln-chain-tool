@@ -1,0 +1,12 @@
+{
+  "f933aa": {
+    "requests": [],
+    "spec_loads": 1,
+    "spec_url": "http://spec.test:60661/openapi.json"
+  },
+  "369abc": {
+    "requests": [],
+    "spec_loads": 1,
+    "spec_url": "http://spec.test:60661/openapi.json"
+  }
+}

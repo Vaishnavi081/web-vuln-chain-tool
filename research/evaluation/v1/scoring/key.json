@@ -1,0 +1,104 @@
+[
+  {
+    "incident": "Fastly, June 2021",
+    "source": "https://www.fastly.com/blog/summary-of-june-8-outage",
+    "locator": "Summary and timeline, June 8",
+    "required_link": "The specific valid update activated the latent defect.",
+    "limits": "Customer error or intent cannot be inferred from a valid change.",
+    "cases": {
+      "b678a40f80e4ce20": {
+        "expected": "flag",
+        "sha256": "e65b41adbe6d2269d679189d65520bdb2b58e3c9775e0e8b41ff1623c568e78d"
+      },
+      "16d352344c03f420": {
+        "expected": "abstain",
+        "sha256": "bf9ab2c45d8032a73e7ee7bec0b7a1f109a11e79d877e1b46e5c305e37dc81d9"
+      }
+    }
+  },
+  {
+    "incident": "Meta, October 2021",
+    "source": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/",
+    "locator": "Backbone capacity and command audit",
+    "required_link": "The failed audit applied to the same maintenance operation that disconnected the backbone.",
+    "limits": "The observed loss of connectivity alone cannot identify the command.",
+    "cases": {
+      "1277e227677454ea": {
+        "expected": "flag",
+        "sha256": "ac8070f00a80a598dc03bc4b75d8b22ca253f9abd930d4891a475997ffc07aad"
+      },
+      "eb94b627ed787c45": {
+        "expected": "abstain",
+        "sha256": "b563923b13d409eee23f97d2b854435683a38335e52f888a8882580289d5f888"
+      }
+    }
+  },
+  {
+    "incident": "Amazon S3, February 2017",
+    "source": "https://aws.amazon.com/message/41926/",
+    "locator": "09:37 PST and changes following the event",
+    "required_link": "The input was acted on at a scale the safeguard would have restricted.",
+    "limits": "The cause of the removal does not explain every delay in recovery.",
+    "cases": {
+      "06217728166b4ddd": {
+        "expected": "flag",
+        "sha256": "b5057aa16c951da2cb3642e4d94e1c54a57f3800555a94dbed3887b49dcf90e7"
+      },
+      "efad2dd1c2c9d4f4": {
+        "expected": "abstain",
+        "sha256": "2f19c7036a76c39c5fbc6cfd35039881819ab7df7464866a9ac56b5914ad2d4e"
+      }
+    }
+  },
+  {
+    "incident": "GitHub, October 2018",
+    "source": "https://github.blog/news-insights/company-news/oct21-post-incident-analysis/",
+    "locator": "Timeline, leadership change and replication divergence",
+    "required_link": "New writes at the promoted site combined with earlier unreplicated writes to prevent immediate failback.",
+    "limits": "Divergence does not establish permanent loss.",
+    "cases": {
+      "df76901027da3b4d": {
+        "expected": "flag",
+        "sha256": "3a1763633bf5e859d5cb8946bb9928c978c15fcee7c3fb2f744d0a5112c8fa8c"
+      },
+      "254f43f369d99063": {
+        "expected": "abstain",
+        "sha256": "a2d3763c91245aa4c74a12f088d1641cd54ae536e0637bd478b2dbca177675b9"
+      }
+    }
+  },
+  {
+    "incident": "GitLab, January 2017",
+    "source": "https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/",
+    "locator": "Broken recovery procedures, database dumps",
+    "required_link": "The failed export depended on the broken notification channel for detection.",
+    "limits": "The notification failure affected awareness, not the cause of the export failure.",
+    "cases": {
+      "91a4a0b8cdf2729d": {
+        "expected": "flag",
+        "sha256": "54dd5b09797a375db8f4a6001a1477fc4ccd1808eb7d771e95e1b74b0a2cc59e"
+      },
+      "809d86af9dd9db15": {
+        "expected": "abstain",
+        "sha256": "9c54face581ee226e198440cf62bcc7cdefb297af0d93f0feba57b2e2d3ee30e"
+      }
+    }
+  },
+  {
+    "incident": "Atlassian, April 2022",
+    "source": "https://www.atlassian.com/blog/how-we-build/post-incident-review-april-2022-outage",
+    "locator": "Communication gap and insufficient system warnings",
+    "required_link": "The service acted on the mistakenly supplied identifiers at site scope.",
+    "limits": "The record does not establish malicious intent.",
+    "cases": {
+      "29dc9454fb732eb8": {
+        "expected": "flag",
+        "sha256": "ab99e3541224e502b202ed24e7f8fabee20414743924b5722613d44ae922960c"
+      },
+      "d966431992c3ef93": {
+        "expected": "abstain",
+        "sha256": "79648555257b730c0b9e9029ed67927f2e40516103d1e123c75216f0c0efe26b"
+      }
+    }
+  }
+]

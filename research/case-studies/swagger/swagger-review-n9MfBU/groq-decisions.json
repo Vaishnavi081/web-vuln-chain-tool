@@ -1,0 +1,34 @@
+{
+  "provider": "Groq",
+  "model": "openai/gpt-oss-20b",
+  "decisions": [
+    {
+      "scanner_id": "S9",
+      "browser_link": [
+        "E1",
+        "E3"
+      ],
+      "assessments": {
+        "S2": "Missing referrer-policy header affects referrer data but does not directly enable the observed cross-origin request.",
+        "S3": "Missing cross-origin-embedder-policy header would impact embedding of cross-origin resources, not the request itself.",
+        "S9": "Missing cross-origin-resource-policy header directly permits cross-origin requests, matching the observed cross_origin_request behavior.",
+        "S8": "Missing cross-origin-opener-policy header influences window relationships, not the observed request.",
+        "S7": "Missing x-permitted-cross-domain-policies header controls legacy Flash/RTMP policies, unrelated to the observed request."
+      }
+    },
+    {
+      "scanner_id": "S5",
+      "browser_link": [
+        "E1",
+        "E4"
+      ],
+      "assessments": {
+        "S9": "Missing cross-origin-resource-policy does not affect same-origin rendering of API data, so it is not relevant to the observed behavior.",
+        "S3": "Missing cross-origin-embedder-policy does not impact same-origin display of API data, thus not relevant.",
+        "S5": "Missing content-security-policy can enable XSS that may exfiltrate displayed API data, raising a confidentiality concern.",
+        "S10": "Missing permissions-policy does not influence the observed same-origin rendering of API data, so it is not relevant.",
+        "S8": "Missing cross-origin-opener-policy does not affect same-origin display of API data, thus not relevant."
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "F1": "The scheduled database export used a client incompatible with the database version.",
+  "F2": "The mail receiver rejected scheduled job alerts due to an authentication configuration issue.",
+  "E1": "The export job failed on the version mismatch. Its error notifications were rejected, leaving the backup failures unnoticed until recovery."
+}

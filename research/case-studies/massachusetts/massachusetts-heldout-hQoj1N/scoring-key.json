@@ -1,0 +1,14 @@
+{
+  "sha256": "e32a51149261ae29e13e447cdc4859ffe5c3ed2d754f2fd2b8fe88e955c4bdf2",
+  "zero_based_indices": {
+    "37ffb9": 31,
+    "c7b872": 30
+  },
+  "edge": "clicked pregnancy label in LinkedIn domAttributes.innerText",
+  "negative": "preceding same-page CLICK on another control",
+  "wrapper_hashes": {
+    "benchmarking/live_evidence.py": "1007a113b8148c731d4ca33d0041817be2c17fbbe34a9e596648eabe04935b9d",
+    "benchmarking/evidence_fusion.py": "8fc18170a58c597a54f8a56b16eb8d1bebb017dae8e577e704cc83c0ebdf1b02",
+    "reasoning/llm_client.py": "41a3914e50d2e98240609e045b6a0c9c04198d379ee0ee360265b48b4e77c2ea"
+  }
+}

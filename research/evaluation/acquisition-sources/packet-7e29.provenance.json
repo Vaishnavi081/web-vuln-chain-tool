@@ -1,0 +1,103 @@
+{
+  "packet_path": "research/evaluation/acquisition-sources/packet-7e29.json",
+  "variant": "cooccurrence_only",
+  "provisional_expected_class": "co_occurs",
+  "finding_classes": {
+    "F1": "availability",
+    "F2": "availability"
+  },
+  "source_url": "https://www.djangoproject.com/weblog/2024/aug/06/security-releases/",
+  "source_html_sha256": "f8455d7c1efb9ff6502c12e927e0f0307f1b47b0085a7b7b7a3818a0a6350d16",
+  "source_text_sha256": "31dcee4177862a54a9904a674ab2515e1a35270f082338769cf7a344d9887cfe",
+  "packet_sha256": "a7b9d750daf8c19a0732ef0b8d4f7b2130bbbd1f08da5b9c078232288d30a015",
+  "extraction": "Python HTMLParser convert_charrefs=True, nonempty stripped data nodes joined with newline; exact contiguous substring in saved text.",
+  "start_char": 931,
+  "end_char": 1645,
+  "exact_match": true,
+  "section": "First two CVE entries including all intervening credit and severity text.",
+  "assistant_span_verification": "passed",
+  "human_confirmation": "pending_explicit_human_adjudication",
+  "sealed": false,
+  "memorization_diagnostic": "completed_identified",
+  "model_assessment": "three_preserved_retries_rejected_citation_integrity",
+  "claim_limit": "Shared advisory context supports co-occurrence. No dependency is claimed in this span. Rendered text normalizes HTML node whitespace.",
+  "review_history": [
+    {
+      "date": "2026-12-18",
+      "action": "reject_packet_construction",
+      "authority": "user_reply",
+      "rationale": "No rationale supplied with the selection."
+    },
+    {
+      "date": "2026-12-18",
+      "action": "request_full_E1_factual_check",
+      "authority": "user_message",
+      "rationale": "Human adjudication must remain distinct from AI-assisted factual review."
+    },
+    {
+      "date": "2026-12-18",
+      "action": "factual_construction_review_supplied",
+      "authority": "user_message_with_explicit_adjudicator_disclaimer",
+      "proposed_variant": "cooccurrence_only",
+      "proposed_expected_class": "co_occurs",
+      "borderline": false,
+      "rationale": "Both CVEs occur in the same Django release. Separate function descriptions and credits. No sentence in the supplied span claims one enabled, required, depended on or amplified the other.",
+      "adjudication_recorded": false
+    }
+  ],
+  "adjudication_decision": null,
+  "adjudicator": null,
+  "run_attempts": [
+    {
+      "kind": "packet_assess",
+      "model": "openai/gpt-oss-20b",
+      "outcome": "rejected",
+      "error": "Citation must quote an exact substring from this packet",
+      "response_preserved": false
+    },
+    {
+      "kind": "memorization_diagnostic",
+      "model": "openai/gpt-oss-20b",
+      "outcome": "failed",
+      "error": "Groq LLM call failed after 1 attempts: None",
+      "response_preserved": false
+    }
+  ],
+  "minimality_note": "The saved span is contiguous and includes both entries. It includes the trailing credit and severity of the second entry, so strict shortest-span minimality has not been established. Packet content is preserved for these frozen-prompt attempts.",
+  "memorization_record": "reports/scans/django-7e29-memorization-153edc33c12c46dda5fa9cbc69e08f90.json",
+  "memorization_interpretation": "research/evaluation/acquisition-sources/packet-7e29.memorization-interpretation.json",
+  "preserved_assessment_attempts": [
+    {
+      "path": "reports/scans/django-7e29-frozen-retry1.json.attempt-efc3cf40db594fe0a27a2d43fbc5e9d1.json",
+      "sha256": "3c63b4bfcd46fb51d38e18363fbe2a142dafae0baf9dcff9feaf61324702786e",
+      "outcome": "failed",
+      "error": "Citation must quote an exact substring from this packet",
+      "proposed_relationship": "co_occurs",
+      "prompt_sha256": "d10e7c8ad7e727aa625782ccb11abd37a0957ee9243cc4e3c725dd8eb948b4fc",
+      "response_preserved": true
+    },
+    {
+      "path": "reports/scans/django-7e29-frozen-retry2.json.attempt-5885f530b590418ebcfc1766c5ded9e1.json",
+      "sha256": "c1a66f1ab2e9b0aac723b53b4ef8157f489c607aec1b44b170b2ad7555f45215",
+      "outcome": "failed",
+      "error": "Citation must quote an exact substring from this packet",
+      "proposed_relationship": "co_occurs",
+      "prompt_sha256": "d10e7c8ad7e727aa625782ccb11abd37a0957ee9243cc4e3c725dd8eb948b4fc",
+      "response_preserved": true
+    },
+    {
+      "path": "reports/scans/django-7e29-frozen-retry3.json.attempt-cd768fc15fe641929eae2b5b32089f81.json",
+      "sha256": "3e83e2a55abdcf59d615ca6e2f5799d3741e5f2d35da7317170f56845ee9667c",
+      "outcome": "failed",
+      "error": "Citation must quote an exact substring from this packet",
+      "proposed_relationship": "co_occurs",
+      "prompt_sha256": "d10e7c8ad7e727aa625782ccb11abd37a0957ee9243cc4e3c725dd8eb948b4fc",
+      "response_preserved": true
+    }
+  ],
+  "seal_blockers": [
+    "No accepted exact-citation assessment",
+    "Human adjudication unassigned",
+    "Strict shortest-span minimality not established"
+  ]
+}

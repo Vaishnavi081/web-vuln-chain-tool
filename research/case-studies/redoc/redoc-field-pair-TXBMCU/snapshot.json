@@ -1,0 +1,33 @@
+{
+  "page": "https://redocly.github.io/redoc/",
+  "response_headers": [
+    "HTTP/2 200 ",
+    "server: GitHub.com",
+    "content-type: text/html; charset=utf-8",
+    "last-modified: Tue, 15 Dec 2026 17:58:38 GMT",
+    "access-control-allow-origin: *",
+    "etag: \"6b217fce-411\"",
+    "expires: Wed, 16 Dec 2026 10:49:15 GMT",
+    "cache-control: max-age=600",
+    "x-proxy-cache: MISS",
+    "x-github-request-id: FED4:328BA0:A1F525:B0C0BC:6B226A51",
+    "x-github-edge-region: iad",
+    "accept-ranges: bytes",
+    "age: 0",
+    "date: Wed, 16 Dec 2026 10:39:15 GMT",
+    "via: 1.1 varnish",
+    "x-served-by: cache-hyd1500032-HYD",
+    "x-cache: MISS",
+    "x-cache-hits: 0",
+    "x-timer: S1797417555.833427,VS0,VE297",
+    "vary: Accept-Encoding",
+    "x-fastly-request-id: 5dc1c2acc42ae53a77e07d7d4321c3514361b1c5",
+    "content-length: 1041",
+    ""
+  ],
+  "sha256": {
+    "/redoc": "8f59c9a5fbca4a012c3755e7147cfbd22f5b969741d3a2734a699bec3605b71b",
+    "/redoc/assets/index-CUehlkaD.js": "171b93c8c876bcc8364140770512cb883dd925c00276babb76bd61ae0c1676f2",
+    "/redoc/redoc.standalone.js": "3854cedacebee5db4ac3cfb44e00d2383d9d191dcf2a2a12cd12f2c905677f15"
+  }
+}

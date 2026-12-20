@@ -1,0 +1,5 @@
+{
+  "F1": "An automatic system update restarted the network service on some machines.",
+  "F2": "Container communications depended on routes maintained by a networking plugin.",
+  "E1": "Nodes went offline in multiple regions. Service availability was disrupted while teams investigated."
+}

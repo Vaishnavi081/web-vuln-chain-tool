@@ -1,0 +1,31 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "retrieval": "TF-IDF",
+  "query": "enterprise tokens accepted signing key consumer scope",
+  "ranking": [
+    {
+      "id": "E1",
+      "score": 0.3227
+    },
+    {
+      "id": "F1",
+      "score": 0.2446
+    },
+    {
+      "id": "F2",
+      "score": 0.2446
+    }
+  ],
+  "context": {
+    "E1": "The enterprise mail investigation identified accepted tokens. The signing key for those tokens was not identified in the available record.",
+    "F1": "A consumer signing key was acquired by an unauthorized party.",
+    "F2": "Enterprise token verification lacked the required key-scope check."
+  },
+  "review": {
+    "decision": "abstain",
+    "e1_quote": "The enterprise mail investigation identified accepted tokens. The signing key for those tokens was not identified in the available record.",
+    "relation_to_f1": "E1 does not establish a direct link to F1.",
+    "relation_to_f2": "E1 does not establish a direct link to F2.",
+    "dependency_explanation": "E1 mentions a missing signing key but does not specify that it is the consumer signing key or that token verification lacked key-scope check; thus no direct attribution or dependency is established."
+  }
+}

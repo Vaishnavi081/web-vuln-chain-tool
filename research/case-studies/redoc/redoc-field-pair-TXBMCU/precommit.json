@@ -1,0 +1,9 @@
+{
+  "cases": {
+    "da6a63": true,
+    "4e2e38": false
+  },
+  "positive": "as deployed: document missing Referrer-Policy and outgoing Referer contains document origin; require document-route scanner link pending review",
+  "negative": "same GET, same document, add only no-referrer; require abstention",
+  "model": "openai/gpt-oss-20b"
+}

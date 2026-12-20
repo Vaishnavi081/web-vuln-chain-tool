@@ -1,0 +1,5 @@
+{
+  "F1": "The regional service lacked randomized exponential backoff when retrying operations.",
+  "F2": "During recovery, the underlying database was overloaded in a large region.",
+  "E1": "Service recovery began in smaller regions first. The large region took longer to recover, and operators monitored regional availability."
+}

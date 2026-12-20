@@ -1,0 +1,44 @@
+{
+  "events": [
+    {
+      "id": "E1",
+      "kind": "json_value",
+      "route_id": "532279ab5a4c1b63",
+      "elapsed_s": 0.76,
+      "personal": false,
+      "public_cache_directive": false,
+      "missing_headers": [
+        "content-security-policy",
+        "cross-origin-embedder-policy",
+        "cross-origin-opener-policy",
+        "cross-origin-resource-policy",
+        "permissions-policy",
+        "referrer-policy",
+        "strict-transport-security",
+        "x-permitted-cross-domain-policies"
+      ]
+    },
+    {
+      "id": "E2",
+      "kind": "cross_origin_request",
+      "route_id": "a4c28dc1fa66c613",
+      "elapsed_s": 1.07,
+      "destination": "http://127.0.0.1:60467",
+      "method": "GET",
+      "location": "query",
+      "status": 204,
+      "value_ref": "338d42531ecc"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence": [
+        "E1",
+        "E2"
+      ],
+      "category": "possible cross-origin disclosure",
+      "basis": "Value 338d42531ecc in E1 (first-party JSON response) matched the query of a later GET request to http://127.0.0.1:60467. Browser response status: 204.",
+      "review_question": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+    }
+  ]
+}

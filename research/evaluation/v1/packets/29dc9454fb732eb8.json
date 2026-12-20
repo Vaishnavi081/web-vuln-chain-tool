@@ -1,0 +1,5 @@
+{
+  "F1": "The cleanup request contained identifiers for whole sites instead of the intended applications.",
+  "F2": "The deletion service accepted either identifier type without asking for confirmation of the object type.",
+  "E1": "The cleanup job passed the supplied site identifiers to the service. It removed whole sites while processing the application cleanup."
+}

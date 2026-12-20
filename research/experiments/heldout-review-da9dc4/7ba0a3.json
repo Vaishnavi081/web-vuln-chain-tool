@@ -1,0 +1,5 @@
+{
+  "F1": "A supplier incident exposed a service account credential.",
+  "F2": "The credential rotation after the supplier incident omitted the service account credential.",
+  "E1": "Investigators attributed the later unauthorized application session to the service account credential taken in the supplier incident."
+}

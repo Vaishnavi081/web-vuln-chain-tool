@@ -1,0 +1,5 @@
+{
+  "F1": "A service credential was exposed in a published build artifact.",
+  "F2": "The software distribution channel served a modified uploader to users.",
+  "E1": "The provider's investigation found that the exposed credential was used in the unauthorized modification of the distributed uploader."
+}

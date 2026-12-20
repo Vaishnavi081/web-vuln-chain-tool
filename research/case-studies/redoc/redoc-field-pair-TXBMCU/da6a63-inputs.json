@@ -1,0 +1,153 @@
+[
+  {
+    "browser_link": [
+      "E2",
+      "E3"
+    ],
+    "observed": [
+      "initiating_document",
+      "outbound_referrer"
+    ],
+    "category": "cross-origin referrer observation",
+    "eligible": {
+      "S6": "referrer-policy"
+    },
+    "observed_scope": {
+      "resource": "initiating HTML document",
+      "direction": "outbound Referer header",
+      "effect": "initiating origin in Referer"
+    },
+    "header_checks": {
+      "S6": {
+        "configuration_corroborated": true,
+        "required": {
+          "resource": "initiating HTML document",
+          "direction": "outbound Referer header",
+          "effect": "initiating origin in Referer"
+        },
+        "unmet": [],
+        "eligible": true
+      },
+      "S2": {
+        "configuration_corroborated": false,
+        "required": {
+          "resource": "embedding context",
+          "direction": "incoming resource load",
+          "effect": "cross-origin resource embedded"
+        },
+        "unmet": [
+          "resource",
+          "direction",
+          "effect"
+        ],
+        "eligible": false
+      },
+      "S4": {
+        "configuration_corroborated": false,
+        "required": {
+          "resource": "requested resource response",
+          "direction": "incoming cross-origin no-cors load",
+          "effect": "response body made available"
+        },
+        "unmet": [
+          "resource",
+          "direction",
+          "effect"
+        ],
+        "eligible": false
+      },
+      "S3": {
+        "configuration_corroborated": false,
+        "required": {
+          "resource": "top-level document",
+          "direction": "window interaction",
+          "effect": "cross-origin opener relationship retained"
+        },
+        "unmet": [
+          "resource",
+          "direction",
+          "effect"
+        ],
+        "eligible": false
+      },
+      "S10": {
+        "configuration_corroborated": false,
+        "required": {
+          "resource": "policy-serving resource",
+          "direction": "legacy client policy lookup",
+          "effect": "legacy client honored cross-domain policy"
+        },
+        "unmet": [
+          "resource",
+          "direction",
+          "effect"
+        ],
+        "eligible": false
+      }
+    },
+    "eligibility_basis": "corroborated configuration and evidence for the governed resource, direction and effect",
+    "same_source_route": true,
+    "scanner_records": [
+      {
+        "id": "S6",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "referrer-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S2",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-embedder-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S4",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-resource-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S3",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-opener-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S10",
+        "type": "access_control",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-permitted-cross-domain-policies",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        }
+      }
+    ]
+  }
+]

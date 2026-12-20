@@ -1,0 +1,5 @@
+{
+  "F1": "A maintenance operation intended to measure capacity could disconnect backbone links.",
+  "F2": "The automated command audit had a defect that could allow an erroneous operation through.",
+  "E1": "During the disruption the backbone lost connectivity across data centers and internal services became difficult for responders to reach."
+}

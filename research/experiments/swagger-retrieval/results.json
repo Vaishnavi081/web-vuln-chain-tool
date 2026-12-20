@@ -1,0 +1,1489 @@
+{
+  "sha256": "4b15b03bba8e85ce4efb48b3c14375558a0f05033dd8e164603ee3688d2ebd19",
+  "methods": {
+    "tfidf": {
+      "metrics": {
+        "all": {
+          "hit1": 0.6875,
+          "rr5": 0.6875,
+          "recall3": 0.6875,
+          "recall5": 0.6875
+        },
+        "literal": {
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        "paraphrase": {
+          "hit1": 0.375,
+          "rr5": 0.375,
+          "recall3": 0.375,
+          "recall5": 0.375
+        }
+      },
+      "queries": [
+        {
+          "query": "cross origin request referrer policy",
+          "relevant": [
+            "/observations/2",
+            "/findings/1"
+          ],
+          "top5": [
+            "/observations/2",
+            "/findings/1",
+            "/findings/2",
+            "/findings/7",
+            "/findings/8"
+          ],
+          "scores": [
+            0.504616,
+            0.307676,
+            0.270333,
+            0.270333,
+            0.270333
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "browser cross origin GET 200",
+          "relevant": [
+            "/observations/2"
+          ],
+          "top5": [
+            "/observations/2",
+            "/observations/0",
+            "/observations/1",
+            "/findings/2",
+            "/findings/7"
+          ],
+          "scores": [
+            0.879801,
+            0.190733,
+            0.190733,
+            0.190341,
+            0.190341
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "json value",
+          "relevant": [
+            "/observations/0",
+            "/observations/1"
+          ],
+          "top5": [
+            "/observations/0",
+            "/observations/1"
+          ],
+          "scores": [
+            0.866899,
+            0.866899
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "visible text",
+          "relevant": [
+            "/observations/3"
+          ],
+          "top5": [
+            "/observations/3"
+          ],
+          "scores": [
+            0.894152
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "unresolved human review",
+          "relevant": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "top5": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "scores": [
+            1.0,
+            1.0
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "content security policy",
+          "relevant": [
+            "/findings/4"
+          ],
+          "top5": [
+            "/findings/4",
+            "/findings/5",
+            "/findings/1",
+            "/findings/9",
+            "/findings/2"
+          ],
+          "scores": [
+            0.529636,
+            0.323258,
+            0.202662,
+            0.202662,
+            0.188564
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "strict transport security",
+          "relevant": [
+            "/findings/3"
+          ],
+          "top5": [
+            "/findings/3",
+            "/findings/4",
+            "/findings/1",
+            "/findings/9",
+            "/findings/0"
+          ],
+          "scores": [
+            0.605299,
+            0.111636,
+            0.057594,
+            0.057594,
+            0.055766
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "frame options",
+          "relevant": [
+            "/findings/0"
+          ],
+          "top5": [
+            "/findings/0",
+            "/findings/5"
+          ],
+          "scores": [
+            0.526019,
+            0.220297
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "words displayed on screen",
+          "relevant": [
+            "/observations/3"
+          ],
+          "top5": [],
+          "scores": [],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "outstanding reviewer decisions",
+          "relevant": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "top5": [],
+          "scores": [],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "successful browser request to another domain",
+          "relevant": [
+            "/observations/2"
+          ],
+          "top5": [
+            "/observations/2",
+            "/findings/6",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3"
+          ],
+          "scores": [
+            0.451273,
+            0.223269,
+            0.223203,
+            0.223203,
+            0.200492
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "policy for sending the referring address",
+          "relevant": [
+            "/findings/1"
+          ],
+          "top5": [
+            "/findings/1",
+            "/findings/9",
+            "/findings/4",
+            "/findings/2",
+            "/findings/7"
+          ],
+          "scores": [
+            0.246239,
+            0.246239,
+            0.238644,
+            0.229109,
+            0.229109
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "restrictions on embedding documents in frames",
+          "relevant": [
+            "/findings/0"
+          ],
+          "top5": [],
+          "scores": [],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "permitted sources of page scripts",
+          "relevant": [
+            "/findings/4"
+          ],
+          "top5": [
+            "/findings/6"
+          ],
+          "scores": [
+            0.353127
+          ],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "enforce encrypted connections",
+          "relevant": [
+            "/findings/3"
+          ],
+          "top5": [],
+          "scores": [],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "browser feature permissions",
+          "relevant": [
+            "/findings/9"
+          ],
+          "top5": [
+            "/findings/9",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3",
+            "/observations/2"
+          ],
+          "scores": [
+            0.334338,
+            0.288094,
+            0.288094,
+            0.258781,
+            0.194555
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        }
+      ]
+    },
+    "bm25": {
+      "metrics": {
+        "all": {
+          "hit1": 0.6875,
+          "rr5": 0.6875,
+          "recall3": 0.6875,
+          "recall5": 0.6875
+        },
+        "literal": {
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        "paraphrase": {
+          "hit1": 0.375,
+          "rr5": 0.375,
+          "recall3": 0.375,
+          "recall5": 0.375
+        }
+      },
+      "queries": [
+        {
+          "query": "cross origin request referrer policy",
+          "relevant": [
+            "/observations/2",
+            "/findings/1"
+          ],
+          "top5": [
+            "/observations/2",
+            "/findings/1",
+            "/findings/2",
+            "/findings/7",
+            "/findings/8"
+          ],
+          "scores": [
+            6.481189,
+            2.918366,
+            2.781391,
+            2.781391,
+            2.781391
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "browser cross origin GET 200",
+          "relevant": [
+            "/observations/2"
+          ],
+          "top5": [
+            "/observations/2",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3",
+            "/findings/2"
+          ],
+          "scores": [
+            11.465291,
+            2.038906,
+            2.038906,
+            2.038906,
+            1.999276
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "json value",
+          "relevant": [
+            "/observations/0",
+            "/observations/1"
+          ],
+          "top5": [
+            "/observations/0",
+            "/observations/1"
+          ],
+          "scores": [
+            5.881152,
+            5.881152
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "visible text",
+          "relevant": [
+            "/observations/3"
+          ],
+          "top5": [
+            "/observations/3"
+          ],
+          "scores": [
+            7.448374
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "unresolved human review",
+          "relevant": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "top5": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "scores": [
+            8.821728,
+            8.821728
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "content security policy",
+          "relevant": [
+            "/findings/4"
+          ],
+          "top5": [
+            "/findings/4",
+            "/findings/5",
+            "/findings/1",
+            "/findings/9",
+            "/findings/2"
+          ],
+          "scores": [
+            3.012156,
+            2.006856,
+            1.242765,
+            1.242765,
+            1.174094
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "strict transport security",
+          "relevant": [
+            "/findings/3"
+          ],
+          "top5": [
+            "/findings/3",
+            "/findings/4",
+            "/findings/0",
+            "/findings/1",
+            "/findings/9"
+          ],
+          "scores": [
+            4.666293,
+            0.604079,
+            0.414905,
+            0.414905,
+            0.414905
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "frame options",
+          "relevant": [
+            "/findings/0"
+          ],
+          "top5": [
+            "/findings/0",
+            "/findings/5"
+          ],
+          "scores": [
+            3.741146,
+            1.60374
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "words displayed on screen",
+          "relevant": [
+            "/observations/3"
+          ],
+          "top5": [],
+          "scores": [],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "outstanding reviewer decisions",
+          "relevant": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "top5": [],
+          "scores": [],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "successful browser request to another domain",
+          "relevant": [
+            "/observations/2"
+          ],
+          "top5": [
+            "/observations/2",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3",
+            "/findings/6"
+          ],
+          "scores": [
+            4.984102,
+            2.038906,
+            2.038906,
+            2.038906,
+            1.974991
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "policy for sending the referring address",
+          "relevant": [
+            "/findings/1"
+          ],
+          "top5": [
+            "/findings/1",
+            "/findings/9",
+            "/findings/4",
+            "/findings/2",
+            "/findings/7"
+          ],
+          "scores": [
+            0.82786,
+            0.82786,
+            0.804338,
+            0.782115,
+            0.782115
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "restrictions on embedding documents in frames",
+          "relevant": [
+            "/findings/0"
+          ],
+          "top5": [],
+          "scores": [],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "permitted sources of page scripts",
+          "relevant": [
+            "/findings/4"
+          ],
+          "top5": [
+            "/findings/6"
+          ],
+          "scores": [
+            1.974991
+          ],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "enforce encrypted connections",
+          "relevant": [
+            "/findings/3"
+          ],
+          "top5": [],
+          "scores": [],
+          "hit1": 0,
+          "rr5": 0,
+          "recall3": 0.0,
+          "recall5": 0.0
+        },
+        {
+          "query": "browser feature permissions",
+          "relevant": [
+            "/findings/9"
+          ],
+          "top5": [
+            "/findings/9",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3",
+            "/observations/2"
+          ],
+          "scores": [
+            2.090506,
+            2.038906,
+            2.038906,
+            2.038906,
+            1.763309
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        }
+      ]
+    },
+    "semantic": {
+      "metrics": {
+        "all": {
+          "hit1": 0.8125,
+          "rr5": 0.8615,
+          "recall3": 0.875,
+          "recall5": 1.0
+        },
+        "literal": {
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        "paraphrase": {
+          "hit1": 0.625,
+          "rr5": 0.7229,
+          "recall3": 0.75,
+          "recall5": 1.0
+        }
+      },
+      "queries": [
+        {
+          "query": "cross origin request referrer policy",
+          "relevant": [
+            "/observations/2",
+            "/findings/1"
+          ],
+          "top5": [
+            "/observations/2",
+            "/findings/1",
+            "/findings/8",
+            "/findings/2",
+            "/findings/7"
+          ],
+          "scores": [
+            0.654878,
+            0.441908,
+            0.431346,
+            0.429358,
+            0.418637
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "browser cross origin GET 200",
+          "relevant": [
+            "/observations/2"
+          ],
+          "top5": [
+            "/observations/2",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3",
+            "/findings/7"
+          ],
+          "scores": [
+            0.925054,
+            0.494557,
+            0.494557,
+            0.40834,
+            0.368889
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "json value",
+          "relevant": [
+            "/observations/0",
+            "/observations/1"
+          ],
+          "top5": [
+            "/observations/0",
+            "/observations/1",
+            "/findings/5",
+            "/findings/0",
+            "/findings/8"
+          ],
+          "scores": [
+            0.76649,
+            0.76649,
+            0.182631,
+            0.179016,
+            0.171054
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "visible text",
+          "relevant": [
+            "/observations/3"
+          ],
+          "top5": [
+            "/observations/3",
+            "/findings/0",
+            "/findings/5",
+            "/findings/6",
+            "/findings/4"
+          ],
+          "scores": [
+            0.788998,
+            0.221632,
+            0.213371,
+            0.193509,
+            0.19247
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "unresolved human review",
+          "relevant": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "top5": [
+            "/reviews/0",
+            "/reviews/1",
+            "/findings/1",
+            "/findings/9",
+            "/findings/2"
+          ],
+          "scores": [
+            1.0,
+            1.0,
+            0.106415,
+            0.076252,
+            0.075088
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "content security policy",
+          "relevant": [
+            "/findings/4"
+          ],
+          "top5": [
+            "/findings/4",
+            "/findings/9",
+            "/findings/6",
+            "/findings/8",
+            "/findings/1"
+          ],
+          "scores": [
+            0.576798,
+            0.498693,
+            0.471506,
+            0.450406,
+            0.447948
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "strict transport security",
+          "relevant": [
+            "/findings/3"
+          ],
+          "top5": [
+            "/findings/3",
+            "/findings/4",
+            "/findings/9",
+            "/findings/6",
+            "/findings/0"
+          ],
+          "scores": [
+            0.545212,
+            0.382954,
+            0.356693,
+            0.355655,
+            0.311058
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "frame options",
+          "relevant": [
+            "/findings/0"
+          ],
+          "top5": [
+            "/findings/0",
+            "/findings/5",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3"
+          ],
+          "scores": [
+            0.343892,
+            0.230359,
+            0.2301,
+            0.2301,
+            0.219091
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "words displayed on screen",
+          "relevant": [
+            "/observations/3"
+          ],
+          "top5": [
+            "/observations/3",
+            "/observations/0",
+            "/observations/1",
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "scores": [
+            0.426624,
+            0.116584,
+            0.116584,
+            0.104124,
+            0.104124
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "outstanding reviewer decisions",
+          "relevant": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "top5": [
+            "/reviews/0",
+            "/reviews/1",
+            "/observations/0",
+            "/observations/1",
+            "/observations/2"
+          ],
+          "scores": [
+            0.277557,
+            0.277557,
+            0.051996,
+            0.051996,
+            0.003141
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "successful browser request to another domain",
+          "relevant": [
+            "/observations/2"
+          ],
+          "top5": [
+            "/observations/2",
+            "/observations/0",
+            "/observations/1",
+            "/findings/6",
+            "/observations/3"
+          ],
+          "scores": [
+            0.589449,
+            0.470828,
+            0.470828,
+            0.461726,
+            0.424525
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "policy for sending the referring address",
+          "relevant": [
+            "/findings/1"
+          ],
+          "top5": [
+            "/findings/1",
+            "/findings/9",
+            "/findings/6",
+            "/findings/4",
+            "/findings/8"
+          ],
+          "scores": [
+            0.404135,
+            0.380587,
+            0.369157,
+            0.354219,
+            0.33128
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "restrictions on embedding documents in frames",
+          "relevant": [
+            "/findings/0"
+          ],
+          "top5": [
+            "/findings/2",
+            "/findings/6",
+            "/findings/0",
+            "/findings/9",
+            "/findings/5"
+          ],
+          "scores": [
+            0.28763,
+            0.281596,
+            0.280717,
+            0.259165,
+            0.254856
+          ],
+          "hit1": 0,
+          "rr5": 0.3333333333333333,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "permitted sources of page scripts",
+          "relevant": [
+            "/findings/4"
+          ],
+          "top5": [
+            "/findings/6",
+            "/findings/9",
+            "/findings/5",
+            "/findings/8",
+            "/findings/4"
+          ],
+          "scores": [
+            0.33646,
+            0.312522,
+            0.295897,
+            0.278418,
+            0.276668
+          ],
+          "hit1": 0,
+          "rr5": 0.2,
+          "recall3": 0.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "enforce encrypted connections",
+          "relevant": [
+            "/findings/3"
+          ],
+          "top5": [
+            "/findings/3",
+            "/findings/4",
+            "/findings/1",
+            "/findings/2",
+            "/findings/9"
+          ],
+          "scores": [
+            0.288425,
+            0.283766,
+            0.281363,
+            0.276783,
+            0.268794
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "browser feature permissions",
+          "relevant": [
+            "/findings/9"
+          ],
+          "top5": [
+            "/observations/3",
+            "/observations/0",
+            "/observations/1",
+            "/findings/9",
+            "/findings/6"
+          ],
+          "scores": [
+            0.598492,
+            0.462892,
+            0.462892,
+            0.452179,
+            0.438019
+          ],
+          "hit1": 0,
+          "rr5": 0.25,
+          "recall3": 0.0,
+          "recall5": 1.0
+        }
+      ]
+    },
+    "hybrid": {
+      "metrics": {
+        "all": {
+          "hit1": 0.8125,
+          "rr5": 0.8667,
+          "recall3": 0.9375,
+          "recall5": 1.0
+        },
+        "literal": {
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        "paraphrase": {
+          "hit1": 0.625,
+          "rr5": 0.7333,
+          "recall3": 0.875,
+          "recall5": 1.0
+        }
+      },
+      "queries": [
+        {
+          "query": "cross origin request referrer policy",
+          "relevant": [
+            "/observations/2",
+            "/findings/1"
+          ],
+          "top5": [
+            "/observations/2",
+            "/findings/1",
+            "/findings/2",
+            "/findings/8",
+            "/findings/7"
+          ],
+          "scores": [
+            0.032787,
+            0.032258,
+            0.031498,
+            0.031258,
+            0.03101
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "browser cross origin GET 200",
+          "relevant": [
+            "/observations/2"
+          ],
+          "top5": [
+            "/observations/2",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3",
+            "/findings/7"
+          ],
+          "scores": [
+            0.032787,
+            0.032258,
+            0.031746,
+            0.03125,
+            0.030536
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "json value",
+          "relevant": [
+            "/observations/0",
+            "/observations/1"
+          ],
+          "top5": [
+            "/observations/0",
+            "/observations/1",
+            "/findings/5",
+            "/findings/0",
+            "/findings/8"
+          ],
+          "scores": [
+            0.032787,
+            0.032258,
+            0.015873,
+            0.015625,
+            0.015385
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "visible text",
+          "relevant": [
+            "/observations/3"
+          ],
+          "top5": [
+            "/observations/3",
+            "/findings/0",
+            "/findings/5",
+            "/findings/6",
+            "/findings/4"
+          ],
+          "scores": [
+            0.032787,
+            0.016129,
+            0.015873,
+            0.015625,
+            0.015385
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "unresolved human review",
+          "relevant": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "top5": [
+            "/reviews/0",
+            "/reviews/1",
+            "/findings/1",
+            "/findings/9",
+            "/findings/2"
+          ],
+          "scores": [
+            0.032787,
+            0.032258,
+            0.015873,
+            0.015625,
+            0.015385
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "content security policy",
+          "relevant": [
+            "/findings/4"
+          ],
+          "top5": [
+            "/findings/4",
+            "/findings/9",
+            "/findings/1",
+            "/findings/5",
+            "/findings/8"
+          ],
+          "scores": [
+            0.032787,
+            0.031754,
+            0.031258,
+            0.031054,
+            0.03055
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "strict transport security",
+          "relevant": [
+            "/findings/3"
+          ],
+          "top5": [
+            "/findings/3",
+            "/findings/4",
+            "/findings/0",
+            "/findings/9",
+            "/findings/6"
+          ],
+          "scores": [
+            0.032787,
+            0.032258,
+            0.031258,
+            0.031258,
+            0.030331
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "frame options",
+          "relevant": [
+            "/findings/0"
+          ],
+          "top5": [
+            "/findings/0",
+            "/findings/5",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3"
+          ],
+          "scores": [
+            0.032787,
+            0.032258,
+            0.015873,
+            0.015625,
+            0.015385
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "words displayed on screen",
+          "relevant": [
+            "/observations/3"
+          ],
+          "top5": [
+            "/observations/3",
+            "/observations/0",
+            "/observations/1",
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "scores": [
+            0.016393,
+            0.016129,
+            0.015873,
+            0.015625,
+            0.015385
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "outstanding reviewer decisions",
+          "relevant": [
+            "/reviews/0",
+            "/reviews/1"
+          ],
+          "top5": [
+            "/reviews/0",
+            "/reviews/1",
+            "/observations/0",
+            "/observations/1",
+            "/observations/2"
+          ],
+          "scores": [
+            0.016393,
+            0.016129,
+            0.015873,
+            0.015625,
+            0.015385
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "successful browser request to another domain",
+          "relevant": [
+            "/observations/2"
+          ],
+          "top5": [
+            "/observations/2",
+            "/observations/0",
+            "/observations/1",
+            "/observations/3",
+            "/findings/6"
+          ],
+          "scores": [
+            0.032787,
+            0.032258,
+            0.031746,
+            0.03101,
+            0.03101
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "policy for sending the referring address",
+          "relevant": [
+            "/findings/1"
+          ],
+          "top5": [
+            "/findings/1",
+            "/findings/9",
+            "/findings/4",
+            "/findings/2",
+            "/findings/8"
+          ],
+          "scores": [
+            0.032787,
+            0.032258,
+            0.031498,
+            0.030777,
+            0.030536
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "restrictions on embedding documents in frames",
+          "relevant": [
+            "/findings/0"
+          ],
+          "top5": [
+            "/findings/2",
+            "/findings/6",
+            "/findings/0",
+            "/findings/9",
+            "/findings/5"
+          ],
+          "scores": [
+            0.016393,
+            0.016129,
+            0.015873,
+            0.015625,
+            0.015385
+          ],
+          "hit1": 0,
+          "rr5": 0.3333333333333333,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "permitted sources of page scripts",
+          "relevant": [
+            "/findings/4"
+          ],
+          "top5": [
+            "/findings/6",
+            "/findings/9",
+            "/findings/5",
+            "/findings/8",
+            "/findings/4"
+          ],
+          "scores": [
+            0.032787,
+            0.016129,
+            0.015873,
+            0.015625,
+            0.015385
+          ],
+          "hit1": 0,
+          "rr5": 0.2,
+          "recall3": 0.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "enforce encrypted connections",
+          "relevant": [
+            "/findings/3"
+          ],
+          "top5": [
+            "/findings/3",
+            "/findings/4",
+            "/findings/1",
+            "/findings/2",
+            "/findings/9"
+          ],
+          "scores": [
+            0.016393,
+            0.016129,
+            0.015873,
+            0.015625,
+            0.015385
+          ],
+          "hit1": 1,
+          "rr5": 1.0,
+          "recall3": 1.0,
+          "recall5": 1.0
+        },
+        {
+          "query": "browser feature permissions",
+          "relevant": [
+            "/findings/9"
+          ],
+          "top5": [
+            "/observations/0",
+            "/observations/3",
+            "/findings/9",
+            "/observations/1",
+            "/observations/2"
+          ],
+          "scores": [
+            0.032258,
+            0.032018,
+            0.032018,
+            0.031746,
+            0.030536
+          ],
+          "hit1": 0,
+          "rr5": 0.3333333333333333,
+          "recall3": 1.0,
+          "recall5": 1.0
+        }
+      ]
+    }
+  }
+}

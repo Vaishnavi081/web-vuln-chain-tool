@@ -1,0 +1,15 @@
+{
+  "recorded_date": "2026-12-18",
+  "timing": "Recorded after four preserved observations and before the three additional r2 runs. This is an exploratory follow-up, not original pre-registration.",
+  "packet": "research/evaluation/acquisition-sources/packet-7e29-r2.json",
+  "packet_file_sha256": "64b98eea9b2040edb1ed80e0b262f2497421f711ac1958004efb4c755e2eec72",
+  "prompt_sha256": "d10e7c8ad7e727aa625782ccb11abd37a0957ee9243cc4e3c725dd8eb948b4fc",
+  "citation_validator": "whitespace_normalized_contiguous_v2",
+  "retrospective_scored_acceptance": false,
+  "r1_v2_rechecks": "diagnostic_only_original_v1_outcomes_preserved",
+  "additional_r2_runs": 3,
+  "early_stopping": false,
+  "selection": "Use the first citation-compliant fresh r2 assessment in chronological run order if human adjudication later permits scoring. Preserve all failures and report attempt counts.",
+  "claims": "Descriptive observations on one packet. No causal span-effect claim and no independent-sample interpretation of retries.",
+  "stop_rule": "After these three runs, report any remaining citation-compliance blocker without further automatic retries."
+}

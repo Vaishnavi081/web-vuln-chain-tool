@@ -1,0 +1,5 @@
+{
+  "F1": "Each front-end server created operating system threads for its peers.",
+  "F2": "The operating system imposed a maximum thread count per process.",
+  "E1": "Front ends failed to finish building routing caches. Operators investigated possible memory pressure during the service disruption."
+}

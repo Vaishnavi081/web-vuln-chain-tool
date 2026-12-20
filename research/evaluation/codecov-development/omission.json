@@ -1,0 +1,5 @@
+{
+  "F1": "A service credential was exposed in a published build artifact.",
+  "F2": "The software distribution channel served a modified uploader to users.",
+  "E1": "A customer detected the incident after the checksum of a downloaded uploader differed from the published checksum."
+}

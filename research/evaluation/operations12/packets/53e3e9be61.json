@@ -1,0 +1,5 @@
+{
+  "F1": "An automated capacity change triggered many internal client connections.",
+  "F2": "Services retried failed or delayed connections between the networks.",
+  "E1": "Inter-network communication slowed. Operators lost visibility into real-time monitoring and worked with limited information."
+}

@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"id": "matched", "report": "matched.json", "labels": "matched-labels.json"},
+    {"id": "mixed", "report": "mixed.json", "labels": "mixed-labels.json"}
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "mode": "live_header_and_browser_review",
+  "origin": [
+    "http",
+    "127.0.0.1",
+    53302
+  ],
+  "profile": "generic",
+  "marker_source": null,
+  "observations": [],
+  "candidates": [],
+  "reviews": [],
+  "candidate_count": 0,
+  "effect": "unverified",
+  "capture_status": "completed",
+  "scanner_review": {
+    "scan": {
+      "status": 200,
+      "media_type": "text/html",
+      "outcome": "completed"
+    },
+    "findings": [
+      {
+        "id": "S1",
+        "route_id": "0383b21a8f11d03d",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-resource-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S2",
+        "route_id": "0383b21a8f11d03d",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "content-security-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S3",
+        "route_id": "0383b21a8f11d03d",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "referrer-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S4",
+        "route_id": "0383b21a8f11d03d",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-embedder-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S5",
+        "route_id": "0383b21a8f11d03d",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-opener-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S6",
+        "route_id": "0383b21a8f11d03d",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "permissions-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S7",
+        "route_id": "0383b21a8f11d03d",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-permitted-cross-domain-policies",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S8",
+        "route_id": "0383b21a8f11d03d",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-frame-options",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S9",
+        "route_id": "0383b21a8f11d03d",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-content-type-options",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      }
+    ],
+    "results": []
+  },
+  "dependency_review": {
+    "source": "operator_selected_visible_excerpts",
+    "routes": {
+      "F1": "0383b21a8f11d03d",
+      "F2": "0383b21a8f11d03d",
+      "E1": "0383b21a8f11d03d"
+    },
+    "status": "reviewed",
+    "assessment": {
+      "model": "openai/gpt-oss-20b",
+      "retrieval": "TF-IDF",
+      "query": "observed incident dependency attribution",
+      "ranking": [
+        {
+          "id": "E1",
+          "score": 0.0609
+        },
+        {
+          "id": "F1",
+          "score": 0.0
+        },
+        {
+          "id": "F2",
+          "score": 0.0
+        }
+      ],
+      "context": {
+        "E1": "The incident dashboard recorded network-wide CPU exhaustion. The dashboard records the affected sites and the time at which service recovered.",
+        "F1": "A new firewall rule could consume excessive CPU during evaluation.",
+        "F2": "The release procedure permitted routine firewall changes to reach all sites without a staged rollout."
+      },
+      "review": {
+        "e1_quote": "The incident dashboard recorded network-wide CPU exhaustion. The dashboard records the affected sites and the time at which service recovered.",
+        "relation_to_f1": "E1 documents CPU exhaustion but does not link it to the new firewall rule described in F1.",
+        "relation_to_f2": "E1 does not confirm that the release procedure permitting routine firewall changes (F2) was followed or that it caused the exhaustion.",
+        "dependency_explanation": "E1 provides evidence of CPU exhaustion but does not establish a causal link to the new firewall rule or to the release procedure; attribution remains missing.",
+        "joint_assessment": "F1 posits that a new firewall rule could consume excessive CPU; F2 permits routine firewall changes to all sites; E1 records network-wide CPU exhaustion. Together they suggest a possible connection between the firewall change and the exhaustion, but E1 alone does not confirm that the change occurred or that it caused the exhaustion. The common entity is the firewall rule change, yet attribution is missing.",
+        "e1_alone_limits": "E1 only observes CPU exhaustion and recovery times; it does not identify the cause. Independent evidence is required to confirm that the new firewall rule was deployed and that it caused the exhaustion. Observation of exhaustion cannot be equated with causal inference.",
+        "policy_permission": "The release procedure permits routine firewall changes to reach all sites without a staged rollout.",
+        "event_observed": "Network-wide CPU exhaustion recorded by the incident dashboard, with affected sites and recovery time noted.",
+        "attributed_cause": "unknown",
+        "scale_assessment": "Network-wide CPU exhaustion observed; it remains unproven whether the firewall change caused the exhaustion.",
+        "decision": "abstain"
+      }
+    }
+  }
+}

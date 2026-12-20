@@ -1,0 +1,10 @@
+{
+  "cases": {
+    "110f47": false,
+    "6ae7b5": true
+  },
+  "source": "swagger-api/swagger-ui#8226",
+  "target": "Configuration specification URL appears in badge image request query.",
+  "positive": "Require config JSON to badge query evidence and a matching receiver record.",
+  "negative": "No badge-transfer candidate and no badge request; distinguish model abstention from absent candidate."
+}

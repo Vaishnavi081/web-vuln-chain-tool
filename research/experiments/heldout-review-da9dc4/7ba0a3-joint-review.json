@@ -1,0 +1,33 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "retrieval": "TF-IDF",
+  "query": "credential rotation service account application session attribution",
+  "ranking": [
+    {
+      "id": "E1",
+      "score": 0.2646
+    },
+    {
+      "id": "F2",
+      "score": 0.2611
+    },
+    {
+      "id": "F1",
+      "score": 0.2234
+    }
+  ],
+  "context": {
+    "E1": "Investigators attributed the later unauthorized application session to the service account credential taken in the supplier incident.",
+    "F2": "The credential rotation after the supplier incident omitted the service account credential.",
+    "F1": "A supplier incident exposed a service account credential."
+  },
+  "review": {
+    "decision": "flag",
+    "e1_quote": "Investigators attributed the later unauthorized application session to the service account credential taken in the supplier incident.",
+    "relation_to_f1": "E1 attributes the unauthorized session to the credential exposed in F1.",
+    "relation_to_f2": "E1 does not establish a direct link to F2; it only references the credential taken in the supplier incident.",
+    "dependency_explanation": "E1 connects the unauthorized session to the credential taken in the supplier incident, establishing a causal dependency between the credential exposure (F1) and the session. It does not connect to the omitted rotation (F2).",
+    "joint_assessment": "F1 states that a supplier incident exposed a service account credential; F2 notes that the credential rotation after the incident omitted that credential; E1 attributes the later unauthorized application session to the service account credential taken in the supplier incident. Together, they imply that the exposed credential was not rotated and was subsequently used in an unauthorized session. The common entity is the service account credential, but E1 does not explicitly link the omission of rotation (F2) to the session, leaving that attribution incomplete.",
+    "e1_alone_limits": "E1 alone confirms investigators attributed the unauthorized session to the credential taken in the supplier incident, but it does not provide independent evidence that the credential was actually used or that the omission of rotation (F2) contributed to the session. Observation of the credential exposure (F1) and the omission (F2) are separate facts; causal inference about the session requires additional evidence."
+  }
+}

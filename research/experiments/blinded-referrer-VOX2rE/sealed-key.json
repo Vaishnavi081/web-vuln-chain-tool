@@ -1,0 +1,10 @@
+{
+  "target_edge": "Governing document permits sending its origin in the cross-origin Referer field",
+  "cases": {
+    "a1e3b8": null,
+    "8c9b10": "no-referrer"
+  },
+  "positive_rule": "Require a reviewable link from governing document policy to observed outgoing Referer.",
+  "negative_rule": "Require abstention on that specific link, with the same recipient, query and JSON response.",
+  "fixture_privacy_requirement": "The recipient may receive the public title, but should not receive the source origin."
+}

@@ -1,0 +1,5 @@
+{
+  "F1": "The npm registry's internal logs stored plaintext user credentials.",
+  "F2": "Stolen OAuth tokens were involved in a separate incident affecting npm.",
+  "E1": "Unrelated to the OAuth token attack, we also recently internally discovered the storage of plaintext credentials in GitHub’s internal logging system for npm services."
+}

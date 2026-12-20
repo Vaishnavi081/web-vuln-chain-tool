@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Campus reading room</title>
+<h1>Campus reading room</h1>
+<p>The catalogue is public. Everyone may see the featured title.</p>
+<button type="button" id="show">Show featured title</button>
+<p id="title"></p>
+<script>
+document.querySelector('#show').onclick = async () => {
+    const response = await fetch('./collection.json');
+    const book = await response.json();
+    document.querySelector('#title').textContent = book.featuredTitle;
+};
+</script>
+</html>

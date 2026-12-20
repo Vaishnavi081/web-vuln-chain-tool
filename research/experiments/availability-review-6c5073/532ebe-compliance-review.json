@@ -1,0 +1,35 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "retrieval": "TF-IDF",
+  "query": "firewall rule release CPU incident attribution",
+  "ranking": [
+    {
+      "id": "F1",
+      "score": 0.2148
+    },
+    {
+      "id": "E1",
+      "score": 0.1757
+    },
+    {
+      "id": "F2",
+      "score": 0.1011
+    }
+  ],
+  "context": {
+    "F1": "A new firewall rule could consume excessive CPU during evaluation.",
+    "E1": "The deployment record shows the new firewall rule went live across the network in one release. Investigators attributed the network-wide CPU exhaustion to evaluation of that rule.",
+    "F2": "The release procedure permitted routine firewall changes to reach all sites without a staged rollout."
+  },
+  "review": {
+    "decision": "abstain",
+    "e1_quote": "The deployment record shows the new firewall rule went live across the network in one release. Investigators attributed the network-wide CPU exhaustion to evaluation of that rule.",
+    "relation_to_f1": "E1 confirms the rule was deployed and that its evaluation caused CPU exhaustion, supporting F1\u2019s claim that the rule could consume excessive CPU during evaluation.",
+    "relation_to_f2": "E1 indicates a single\u2011release deployment, aligning with F2\u2019s permission for routine firewall changes to reach all sites without staged rollout, but does not directly attribute the action to F2.",
+    "dependency_explanation": "E1 connects the deployment event to the CPU exhaustion outcome, but the link to F2\u2019s procedural permission is indirect; E1 does not state that F2 permitted the action.",
+    "joint_assessment": "F1 states the rule could consume excessive CPU during evaluation. E1 records that the rule was deployed in one release and that investigators attributed CPU exhaustion to its evaluation. F2 states the release procedure permits routine firewall changes to reach all sites without staged rollout. The joint assessment shows that the rule was indeed deployed in a single release (consistent with F2) and that its evaluation caused CPU exhaustion (supporting F1). However, E1 does not explicitly attribute the deployment to F2\u2019s permission, leaving the attribution of the procedural allowance unverified.",
+    "e1_alone_limits": "E1 alone confirms the deployment and the causal attribution of CPU exhaustion to the rule, but it does not provide independent evidence that the deployment followed the procedure described in F2. It distinguishes observation (deployment occurred, CPU exhaustion observed) from causal inference (rule evaluation caused exhaustion). It does not establish that the procedure was followed or that the action was permitted by policy.",
+    "policy_permission": "F2 indicates that the release procedure permits routine firewall changes to reach all sites without staged rollout. No other policy permission is explicitly documented in E1.",
+    "event_observed": "E1 records that the new firewall rule went live across the network in one release and that investigators attributed network\u2011wide CPU exhaustion to evaluation of that rule."
+  }
+}

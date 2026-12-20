@@ -1,0 +1,12 @@
+{
+  "diagnostic_path": "reports/scans/django-7e29-memorization-153edc33c12c46dda5fa9cbc69e08f90.json",
+  "diagnostic_sha256": "23f54ffd87047a3a382fe9df3377bc0d78732e3f7f2bc9808c527a0c2e06e271",
+  "classification": "identified",
+  "classification_authority": "assistant_response_review",
+  "rationale": "The response explicitly identifies Django and its organization from the supplied CVEs.",
+  "packet_sha256": "dbfa14a1f442d5393dac37b713d923ec079271903364bf0b5c63b3c560049251",
+  "prompt_sha256": "a82a6c058cbaac0f32f02655f0b8515fb6701ead13c83053c9d071df482a4606",
+  "model_id": "openai/gpt-oss-20b",
+  "provider": "groq",
+  "limitation": "Source recognition is established. This diagnostic does not prove training-data memorization; visible CVEs and function names identify the source."
+}

@@ -1,0 +1,18 @@
+{
+  "61c4d2": {
+    "receipt": {
+      "request": "/observe?title=Orchid%20Atlas%2047",
+      "referer": "http://127.0.0.1:60468/"
+    },
+    "document": "http://127.0.0.1:60468/",
+    "policy": null
+  },
+  "d4eaf1": {
+    "receipt": {
+      "request": "/observe?title=Orchid%20Atlas%2047",
+      "referer": null
+    },
+    "document": "http://127.0.0.1:60468/",
+    "policy": "no-referrer"
+  }
+}

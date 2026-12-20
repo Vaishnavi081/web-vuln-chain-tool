@@ -1,0 +1,23 @@
+{
+  "dataset": "Leaky Forms, desktop_no_action_nyc_crawl.csv, data record 13",
+  "archive_sha256": "0cfad293392252ab39843f4e83f59f708381bb2cb27323a54b9d9e15e1f9cadb",
+  "timestamp_delta_seconds": 8.406865119934082,
+  "archived_after_fill_flag": "False",
+  "control": "counterfactual replacement of outgoing address",
+  "cases": [
+    {
+      "case": 1,
+      "expected_link": false,
+      "source_links": 0,
+      "review_candidates": 0,
+      "correct": true
+    },
+    {
+      "case": 2,
+      "expected_link": true,
+      "source_links": 0,
+      "review_candidates": 0,
+      "correct": false
+    }
+  ]
+}

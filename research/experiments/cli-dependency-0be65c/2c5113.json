@@ -1,0 +1,5 @@
+{
+  "E1": "The enterprise mail investigation attributed the accepted tokens to the acquired consumer signing key.",
+  "F1": "A consumer signing key was acquired by an unauthorized party.",
+  "F2": "Enterprise token verification lacked the required key-scope check."
+}

@@ -1,0 +1,1062 @@
+{
+  "calls": [
+    {
+      "input": {
+        "browser_link": [
+          "E1",
+          "E2"
+        ],
+        "observed": [
+          "json_value",
+          "cross_origin_request"
+        ],
+        "category": "possible cross-origin disclosure",
+        "eligible": {},
+        "observed_scope": {
+          "resource": "source JSON response",
+          "direction": "outbound cross-origin request",
+          "effect": "matching value in query"
+        },
+        "header_checks": {
+          "S6": {
+            "configuration_corroborated": true,
+            "required": {
+              "resource": "initiating HTML document",
+              "direction": "outbound Referer header",
+              "effect": "initiating origin in Referer"
+            },
+            "unmet": [
+              "resource",
+              "direction",
+              "effect"
+            ],
+            "eligible": false
+          },
+          "S2": {
+            "configuration_corroborated": true,
+            "required": {
+              "resource": "embedding context",
+              "direction": "incoming resource load",
+              "effect": "cross-origin resource embedded"
+            },
+            "unmet": [
+              "resource",
+              "direction",
+              "effect"
+            ],
+            "eligible": false
+          },
+          "S4": {
+            "configuration_corroborated": true,
+            "required": {
+              "resource": "requested resource response",
+              "direction": "incoming cross-origin no-cors load",
+              "effect": "response body made available"
+            },
+            "unmet": [
+              "resource",
+              "direction",
+              "effect"
+            ],
+            "eligible": false
+          },
+          "S3": {
+            "configuration_corroborated": true,
+            "required": {
+              "resource": "top-level document",
+              "direction": "window interaction",
+              "effect": "cross-origin opener relationship retained"
+            },
+            "unmet": [
+              "resource",
+              "direction",
+              "effect"
+            ],
+            "eligible": false
+          },
+          "S10": {
+            "configuration_corroborated": true,
+            "required": {
+              "resource": "policy-serving resource",
+              "direction": "legacy client policy lookup",
+              "effect": "legacy client honored cross-domain policy"
+            },
+            "unmet": [
+              "resource",
+              "direction",
+              "effect"
+            ],
+            "eligible": false
+          }
+        },
+        "eligibility_basis": "corroborated configuration and evidence for the governed resource, direction and effect",
+        "same_source_route": true,
+        "scanner_records": [
+          {
+            "id": "S6",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "referrer-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          },
+          {
+            "id": "S2",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-embedder-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          },
+          {
+            "id": "S4",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-resource-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          },
+          {
+            "id": "S3",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-opener-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          },
+          {
+            "id": "S10",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "x-permitted-cross-domain-policies",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          }
+        ]
+      },
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E1",
+          "E2"
+        ],
+        "assessments": {
+          "S10": "Missing resource, direction, and effect observations.",
+          "S2": "Missing resource, direction, and effect observations.",
+          "S3": "Missing resource, direction, and effect observations.",
+          "S4": "Missing resource, direction, and effect observations.",
+          "S6": "Missing resource, direction, and effect observations."
+        },
+        "scanner_id": null
+      }
+    },
+    {
+      "input": {
+        "browser_link": [
+          "E3",
+          "E4"
+        ],
+        "observed": [
+          "initiating_document",
+          "outbound_referrer"
+        ],
+        "category": "cross-origin referrer observation",
+        "eligible": {
+          "S16": "referrer-policy"
+        },
+        "observed_scope": {
+          "resource": "initiating HTML document",
+          "direction": "outbound Referer header",
+          "effect": "initiating origin in Referer"
+        },
+        "header_checks": {
+          "S16": {
+            "configuration_corroborated": true,
+            "required": {
+              "resource": "initiating HTML document",
+              "direction": "outbound Referer header",
+              "effect": "initiating origin in Referer"
+            },
+            "unmet": [],
+            "eligible": true
+          },
+          "S12": {
+            "configuration_corroborated": false,
+            "required": {
+              "resource": "embedding context",
+              "direction": "incoming resource load",
+              "effect": "cross-origin resource embedded"
+            },
+            "unmet": [
+              "resource",
+              "direction",
+              "effect"
+            ],
+            "eligible": false
+          },
+          "S14": {
+            "configuration_corroborated": false,
+            "required": {
+              "resource": "requested resource response",
+              "direction": "incoming cross-origin no-cors load",
+              "effect": "response body made available"
+            },
+            "unmet": [
+              "resource",
+              "direction",
+              "effect"
+            ],
+            "eligible": false
+          },
+          "S13": {
+            "configuration_corroborated": false,
+            "required": {
+              "resource": "top-level document",
+              "direction": "window interaction",
+              "effect": "cross-origin opener relationship retained"
+            },
+            "unmet": [
+              "resource",
+              "direction",
+              "effect"
+            ],
+            "eligible": false
+          },
+          "S20": {
+            "configuration_corroborated": false,
+            "required": {
+              "resource": "policy-serving resource",
+              "direction": "legacy client policy lookup",
+              "effect": "legacy client honored cross-domain policy"
+            },
+            "unmet": [
+              "resource",
+              "direction",
+              "effect"
+            ],
+            "eligible": false
+          }
+        },
+        "eligibility_basis": "corroborated configuration and evidence for the governed resource, direction and effect",
+        "same_source_route": true,
+        "scanner_records": [
+          {
+            "id": "S16",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "referrer-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          },
+          {
+            "id": "S12",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-embedder-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          },
+          {
+            "id": "S14",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-resource-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          },
+          {
+            "id": "S13",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-opener-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          },
+          {
+            "id": "S20",
+            "type": "access_control",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "x-permitted-cross-domain-policies",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            }
+          }
+        ]
+      },
+      "reply": {
+        "scanner_id": "S16",
+        "browser_link": [
+          "E3",
+          "E4"
+        ],
+        "assessments": {
+          "S12": "Cross-Origin-Embedder-Policy does not influence outbound Referer headers; no evidence of cross-origin embedding was observed.",
+          "S13": "Cross-Origin-Opener-Policy governs window relationships, not outbound Referer headers; no relevant evidence was found.",
+          "S14": "Cross-Origin-Resource-Policy controls resource loading, not Referer headers; no evidence of its effect was observed.",
+          "S16": "Referrer-Policy directly governs the outbound Referer header, matching the observed initiating origin in the Referer.",
+          "S20": "X-Permitted-Cross-Domain-Policies is a legacy policy for Flash and not related to outbound Referer headers; no evidence of its impact was observed."
+        }
+      }
+    }
+  ],
+  "results": [
+    {
+      "browser_evidence": [
+        "E1",
+        "E2"
+      ],
+      "ranking": [
+        {
+          "id": "S6",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "referrer-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.5474
+        },
+        {
+          "id": "S2",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-embedder-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.2696
+        },
+        {
+          "id": "S4",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-resource-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.2517
+        },
+        {
+          "id": "S3",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-opener-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.1393
+        },
+        {
+          "id": "S10",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "x-permitted-cross-domain-policies",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.1067
+        },
+        {
+          "id": "S1",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "content-security-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        },
+        {
+          "id": "S5",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "permissions-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        },
+        {
+          "id": "S7",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "strict-transport-security",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        },
+        {
+          "id": "S8",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "x-content-type-options",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        },
+        {
+          "id": "S9",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "x-frame-options",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        }
+      ],
+      "retrieved": [
+        {
+          "id": "S6",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "referrer-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.5474
+        },
+        {
+          "id": "S2",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-embedder-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.2696
+        },
+        {
+          "id": "S4",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-resource-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.2517
+        },
+        {
+          "id": "S3",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-opener-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.1393
+        },
+        {
+          "id": "S10",
+          "type": "access_control",
+          "route_id": "384666aada5e525f",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "x-permitted-cross-domain-policies",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.1067
+        }
+      ],
+      "status": "model_abstained",
+      "observed_scope": {
+        "resource": "source JSON response",
+        "direction": "outbound cross-origin request",
+        "effect": "matching value in query"
+      },
+      "header_checks": {
+        "S6": {
+          "configuration_corroborated": true,
+          "required": {
+            "resource": "initiating HTML document",
+            "direction": "outbound Referer header",
+            "effect": "initiating origin in Referer"
+          },
+          "unmet": [
+            "resource",
+            "direction",
+            "effect"
+          ],
+          "eligible": false
+        },
+        "S2": {
+          "configuration_corroborated": true,
+          "required": {
+            "resource": "embedding context",
+            "direction": "incoming resource load",
+            "effect": "cross-origin resource embedded"
+          },
+          "unmet": [
+            "resource",
+            "direction",
+            "effect"
+          ],
+          "eligible": false
+        },
+        "S4": {
+          "configuration_corroborated": true,
+          "required": {
+            "resource": "requested resource response",
+            "direction": "incoming cross-origin no-cors load",
+            "effect": "response body made available"
+          },
+          "unmet": [
+            "resource",
+            "direction",
+            "effect"
+          ],
+          "eligible": false
+        },
+        "S3": {
+          "configuration_corroborated": true,
+          "required": {
+            "resource": "top-level document",
+            "direction": "window interaction",
+            "effect": "cross-origin opener relationship retained"
+          },
+          "unmet": [
+            "resource",
+            "direction",
+            "effect"
+          ],
+          "eligible": false
+        },
+        "S10": {
+          "configuration_corroborated": true,
+          "required": {
+            "resource": "policy-serving resource",
+            "direction": "legacy client policy lookup",
+            "effect": "legacy client honored cross-domain policy"
+          },
+          "unmet": [
+            "resource",
+            "direction",
+            "effect"
+          ],
+          "eligible": false
+        }
+      },
+      "links": [
+        {
+          "evidence": [
+            "E1",
+            "E2"
+          ],
+          "status": "observed_match",
+          "support": "Value 3f74095fefc9 in E1 (first-party JSON response) matched the query of a later GET request to http://127.0.0.1:60520. Browser response status: 204.",
+          "verify": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+        }
+      ],
+      "model_assessments": [
+        {
+          "evidence": [
+            "S6",
+            "E1",
+            "E2"
+          ],
+          "explanation": "Missing resource, direction, and effect observations.",
+          "matcher": "referrer-policy"
+        },
+        {
+          "evidence": [
+            "S2",
+            "E1",
+            "E2"
+          ],
+          "explanation": "Missing resource, direction, and effect observations.",
+          "matcher": "cross-origin-embedder-policy"
+        },
+        {
+          "evidence": [
+            "S4",
+            "E1",
+            "E2"
+          ],
+          "explanation": "Missing resource, direction, and effect observations.",
+          "matcher": "cross-origin-resource-policy"
+        },
+        {
+          "evidence": [
+            "S3",
+            "E1",
+            "E2"
+          ],
+          "explanation": "Missing resource, direction, and effect observations.",
+          "matcher": "cross-origin-opener-policy"
+        },
+        {
+          "evidence": [
+            "S10",
+            "E1",
+            "E2"
+          ],
+          "explanation": "Missing resource, direction, and effect observations.",
+          "matcher": "x-permitted-cross-domain-policies"
+        }
+      ],
+      "decision_basis": "No retrieved finding establishes the required resource, direction and effect."
+    },
+    {
+      "browser_evidence": [
+        "E3",
+        "E4"
+      ],
+      "ranking": [
+        {
+          "id": "S16",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "referrer-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.5474
+        },
+        {
+          "id": "S12",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-embedder-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.2696
+        },
+        {
+          "id": "S14",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-resource-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.2517
+        },
+        {
+          "id": "S13",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-opener-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.1393
+        },
+        {
+          "id": "S20",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "x-permitted-cross-domain-policies",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.1067
+        },
+        {
+          "id": "S11",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "content-security-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        },
+        {
+          "id": "S15",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "permissions-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        },
+        {
+          "id": "S17",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "strict-transport-security",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        },
+        {
+          "id": "S18",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "x-content-type-options",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        },
+        {
+          "id": "S19",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "x-frame-options",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.0
+        }
+      ],
+      "retrieved": [
+        {
+          "id": "S16",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "referrer-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.5474
+        },
+        {
+          "id": "S12",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-embedder-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.2696
+        },
+        {
+          "id": "S14",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-resource-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.2517
+        },
+        {
+          "id": "S13",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-opener-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.1393
+        },
+        {
+          "id": "S20",
+          "type": "access_control",
+          "route_id": "6fb2218812a6c30b",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "x-permitted-cross-domain-policies",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          },
+          "retrieval_score": 0.1067
+        }
+      ],
+      "status": "pending_review",
+      "observed_scope": {
+        "resource": "initiating HTML document",
+        "direction": "outbound Referer header",
+        "effect": "initiating origin in Referer"
+      },
+      "header_checks": {
+        "S16": {
+          "configuration_corroborated": true,
+          "required": {
+            "resource": "initiating HTML document",
+            "direction": "outbound Referer header",
+            "effect": "initiating origin in Referer"
+          },
+          "unmet": [],
+          "eligible": true
+        },
+        "S12": {
+          "configuration_corroborated": false,
+          "required": {
+            "resource": "embedding context",
+            "direction": "incoming resource load",
+            "effect": "cross-origin resource embedded"
+          },
+          "unmet": [
+            "resource",
+            "direction",
+            "effect"
+          ],
+          "eligible": false
+        },
+        "S14": {
+          "configuration_corroborated": false,
+          "required": {
+            "resource": "requested resource response",
+            "direction": "incoming cross-origin no-cors load",
+            "effect": "response body made available"
+          },
+          "unmet": [
+            "resource",
+            "direction",
+            "effect"
+          ],
+          "eligible": false
+        },
+        "S13": {
+          "configuration_corroborated": false,
+          "required": {
+            "resource": "top-level document",
+            "direction": "window interaction",
+            "effect": "cross-origin opener relationship retained"
+          },
+          "unmet": [
+            "resource",
+            "direction",
+            "effect"
+          ],
+          "eligible": false
+        },
+        "S20": {
+          "configuration_corroborated": false,
+          "required": {
+            "resource": "policy-serving resource",
+            "direction": "legacy client policy lookup",
+            "effect": "legacy client honored cross-domain policy"
+          },
+          "unmet": [
+            "resource",
+            "direction",
+            "effect"
+          ],
+          "eligible": false
+        }
+      },
+      "links": [
+        {
+          "evidence": [
+            "S16",
+            "E3",
+            "E4"
+          ],
+          "status": "corroborated_configuration",
+          "support": "Both observations record missing referrer-policy. Referrer-Policy directly governs the outbound Referer header, matching the observed initiating origin in the Referer.",
+          "verify": "Confirm applicability to this response and audience. The match does not establish impact."
+        },
+        {
+          "evidence": [
+            "E3",
+            "E4"
+          ],
+          "status": "observed_match",
+          "support": "GET to http://127.0.0.1:60520: outgoing Referer contains initiating origin.",
+          "verify": "Check whether sharing the document origin with this recipient is intended. Document headers alone do not establish the effective request policy."
+        }
+      ],
+      "model_assessments": [
+        {
+          "evidence": [
+            "S16",
+            "E3",
+            "E4"
+          ],
+          "explanation": "Referrer-Policy directly governs the outbound Referer header, matching the observed initiating origin in the Referer.",
+          "matcher": "referrer-policy"
+        },
+        {
+          "evidence": [
+            "S12",
+            "E3",
+            "E4"
+          ],
+          "explanation": "Cross-Origin-Embedder-Policy does not influence outbound Referer headers; no evidence of cross-origin embedding was observed.",
+          "matcher": "cross-origin-embedder-policy"
+        },
+        {
+          "evidence": [
+            "S14",
+            "E3",
+            "E4"
+          ],
+          "explanation": "Cross-Origin-Resource-Policy controls resource loading, not Referer headers; no evidence of its effect was observed.",
+          "matcher": "cross-origin-resource-policy"
+        },
+        {
+          "evidence": [
+            "S13",
+            "E3",
+            "E4"
+          ],
+          "explanation": "Cross-Origin-Opener-Policy governs window relationships, not outbound Referer headers; no relevant evidence was found.",
+          "matcher": "cross-origin-opener-policy"
+        },
+        {
+          "evidence": [
+            "S20",
+            "E3",
+            "E4"
+          ],
+          "explanation": "X-Permitted-Cross-Domain-Policies is a legacy policy for Flash and not related to outbound Referer headers; no evidence of its impact was observed.",
+          "matcher": "x-permitted-cross-domain-policies"
+        }
+      ]
+    }
+  ]
+}

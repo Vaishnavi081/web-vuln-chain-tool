@@ -1,0 +1,64 @@
+[
+  {
+    "id": "111868",
+    "url": "https://hackerone.com/reports/111868.json",
+    "status": "retrieved",
+    "path": "research/evaluation/acquisition-sources/111868.json",
+    "sha256": "4a207885638787a6d33bceebbe60b3647c48c90a248a1905d54dffd8637cb532",
+    "bytes": 6898
+  },
+  {
+    "id": "2204454",
+    "url": "https://hackerone.com/reports/2204454.json",
+    "status": "retrieval_failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "id": "1138668",
+    "url": "https://hackerone.com/reports/1138668.json",
+    "status": "retrieved",
+    "path": "research/evaluation/acquisition-sources/1138668.json",
+    "sha256": "3705fca8eb7b8e01ff04c4de1580304debd93d0bcddb77ccec5058dd85da751b",
+    "bytes": 5075
+  },
+  {
+    "id": "1176794",
+    "url": "https://hackerone.com/reports/1176794.json",
+    "status": "retrieved",
+    "path": "research/evaluation/acquisition-sources/1176794.json",
+    "sha256": "a17e899f6a14fbc311bd9ac5c4f61beb29d8fdf4b9fe305a079a648b5e165fa6",
+    "bytes": 13251
+  },
+  {
+    "id": "2338094",
+    "url": "https://hackerone.com/reports/2338094.json",
+    "status": "retrieved",
+    "path": "research/evaluation/acquisition-sources/2338094.json",
+    "sha256": "ef7e0ba6e2730bcd21d1efcdee44f2d143589599e2a238f5adea414f187de04c",
+    "bytes": 16871
+  },
+  {
+    "id": "1904097",
+    "url": "https://hackerone.com/reports/1904097.json",
+    "status": "retrieved",
+    "path": "research/evaluation/acquisition-sources/1904097.json",
+    "sha256": "c4a80bb708e2990a051ad5118d26bb78c414b1e651f4a9ae96d27e58ec0caac4",
+    "bytes": 9959
+  },
+  {
+    "id": "3856148",
+    "url": "https://hackerone.com/reports/3856148.json",
+    "status": "retrieved",
+    "path": "research/evaluation/acquisition-sources/3856148.json",
+    "sha256": "e6f73d4e16a31545edb9a201a0762cbcf16d1f26279d3d17f5952ae838463042",
+    "bytes": 24054
+  },
+  {
+    "id": "django-2024-08-06",
+    "url": "https://www.djangoproject.com/weblog/2024/aug/06/security-releases/",
+    "status": "retrieved",
+    "path": "research/evaluation/acquisition-sources/django-2024-08-06.html",
+    "sha256": "f8455d7c1efb9ff6502c12e927e0f0307f1b47b0085a7b7b7a3818a0a6350d16",
+    "bytes": 59299
+  }
+]

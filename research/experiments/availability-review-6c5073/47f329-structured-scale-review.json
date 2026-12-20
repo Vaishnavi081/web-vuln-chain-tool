@@ -1,0 +1,37 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "retrieval": "TF-IDF",
+  "query": "firewall rule release CPU incident attribution",
+  "ranking": [
+    {
+      "id": "F1",
+      "score": 0.2578
+    },
+    {
+      "id": "F2",
+      "score": 0.1472
+    },
+    {
+      "id": "E1",
+      "score": 0.1003
+    }
+  ],
+  "context": {
+    "F1": "A new firewall rule could consume excessive CPU during evaluation.",
+    "F2": "The release procedure permitted routine firewall changes to reach all sites without a staged rollout.",
+    "E1": "The incident dashboard recorded network-wide CPU exhaustion. The dashboard records the affected sites and the time at which service recovered."
+  },
+  "review": {
+    "attributed_cause": "unknown",
+    "decision": "abstain",
+    "dependency_explanation": "E1 records the outcome (network\u2011wide CPU exhaustion) but provides no evidence that the new firewall rule was applied or that the release procedure was executed, so it does not establish a causal link.",
+    "e1_alone_limits": "E1 alone only observes CPU exhaustion; it does not confirm that the firewall rule was deployed or that the procedure permitting routine changes was followed. Independent evidence of the rule\u2019s application or the procedure\u2019s execution is required to attribute causation.",
+    "e1_quote": "The incident dashboard recorded network-wide CPU exhaustion. The dashboard records the affected sites and the time at which service recovered.",
+    "event_observed": "Network\u2011wide CPU exhaustion recorded by the incident dashboard, with affected sites and recovery time noted.",
+    "joint_assessment": "F1 (source: F1) states a new firewall rule could consume excessive CPU; F2 (source: F2) permits routine firewall changes to all sites; E1 (source: E1) records network\u2011wide CPU exhaustion. The combined implication is that a firewall change could have caused the exhaustion, but E1 does not provide evidence that the change occurred, so attribution remains uncertain.",
+    "policy_permission": "The release procedure permits routine firewall changes to reach all sites without a staged rollout.",
+    "relation_to_f1": "E1 records CPU exhaustion but does not confirm that the new firewall rule caused it.",
+    "relation_to_f2": "E1 records CPU exhaustion but does not confirm that the routine firewall changes were performed.",
+    "scale_assessment": "Observed: network\u2011wide CPU exhaustion. Unproven: whether the firewall change caused the exhaustion."
+  }
+}

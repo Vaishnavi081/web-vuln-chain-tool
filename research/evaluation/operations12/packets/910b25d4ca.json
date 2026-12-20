@@ -1,0 +1,5 @@
+{
+  "F1": "An automated capacity change triggered many internal client connections.",
+  "F2": "Services retried failed or delayed connections between the networks.",
+  "E1": "The initial surge saturated the interconnecting devices. Resulting delays provoked retries that kept the devices congested."
+}

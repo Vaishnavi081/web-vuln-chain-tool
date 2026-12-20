@@ -1,0 +1,5 @@
+{
+  "F1": "An automatic system update restarted the network service on some machines.",
+  "F2": "Container communications depended on routes maintained by a networking plugin.",
+  "E1": "On restart the network service deleted the plugin-managed routes, taking affected nodes offline."
+}

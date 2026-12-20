@@ -1,0 +1,689 @@
+{
+  "mode": "live_browser",
+  "origin": [
+    "http",
+    "127.0.0.1",
+    58141
+  ],
+  "profile": "generic",
+  "marker_source": null,
+  "observations": [
+    {
+      "id": "E1",
+      "kind": "json_value",
+      "route_id": "df67efdfbd788f4a",
+      "elapsed_s": 10.73,
+      "personal": false,
+      "public_cache_directive": false,
+      "missing_headers": [
+        "content-security-policy",
+        "cross-origin-embedder-policy",
+        "cross-origin-opener-policy",
+        "cross-origin-resource-policy",
+        "permissions-policy",
+        "referrer-policy",
+        "strict-transport-security",
+        "x-permitted-cross-domain-policies"
+      ]
+    },
+    {
+      "id": "E2",
+      "kind": "json_value",
+      "route_id": "df67efdfbd788f4a",
+      "elapsed_s": 10.73,
+      "personal": true,
+      "public_cache_directive": false,
+      "missing_headers": [
+        "content-security-policy",
+        "cross-origin-embedder-policy",
+        "cross-origin-opener-policy",
+        "cross-origin-resource-policy",
+        "permissions-policy",
+        "referrer-policy",
+        "strict-transport-security",
+        "x-permitted-cross-domain-policies"
+      ]
+    },
+    {
+      "id": "E3",
+      "kind": "cross_origin_request",
+      "route_id": "5f7ec79a8f3c2a2d",
+      "elapsed_s": 11.58,
+      "destination": "http://127.0.0.1:58142",
+      "method": "GET",
+      "location": "query",
+      "status": 200,
+      "value_ref": "23eec31dda10"
+    },
+    {
+      "id": "E4",
+      "kind": "visible_text",
+      "route_id": "9cd1e233a117c48e",
+      "elapsed_s": 11.61
+    }
+  ],
+  "candidates": [
+    {
+      "evidence": [
+        "E1",
+        "E3"
+      ],
+      "category": "possible cross-origin disclosure",
+      "basis": "Value 23eec31dda10 in E1 (first-party JSON response) matched the query of a later GET request to http://127.0.0.1:58142. Browser response status: 200.",
+      "review_question": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+    },
+    {
+      "evidence": [
+        "E1",
+        "E4"
+      ],
+      "category": "observed display of API data",
+      "basis": "Exact JSON string matched a subsequently sampled visible line.",
+      "review_question": "This may be ordinary rendering. Confirm the value identifies the same record and its intended audience."
+    }
+  ],
+  "reviews": [
+    {
+      "evidence": [
+        "E1",
+        "E3"
+      ],
+      "verdict": "unresolved",
+      "reason": "Review incomplete"
+    },
+    {
+      "evidence": [
+        "E1",
+        "E4"
+      ],
+      "verdict": "unresolved",
+      "reason": "Review incomplete"
+    }
+  ],
+  "candidate_count": 2,
+  "effect": "unverified",
+  "scanner_review": {
+    "input_file": "scanner.json",
+    "retrieval": "same origin/path, then TF-IDF over check identity, meaning and response context",
+    "results": [
+      {
+        "browser_evidence": [
+          "E1",
+          "E3"
+        ],
+        "ranking": [
+          {
+            "id": "S4",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "referrer-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.5474
+          },
+          {
+            "id": "S5",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-embedder-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.2696
+          },
+          {
+            "id": "S6",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-resource-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.2517
+          },
+          {
+            "id": "S10",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-opener-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.1393
+          },
+          {
+            "id": "S3",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "x-permitted-cross-domain-policies",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.1067
+          },
+          {
+            "id": "S8",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "content-security-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0
+          },
+          {
+            "id": "S1",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "permissions-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0
+          },
+          {
+            "id": "S7",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "strict-transport-security",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0
+          },
+          {
+            "id": "S9",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "x-content-type-options",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0
+          },
+          {
+            "id": "S2",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "x-frame-options",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0
+          }
+        ],
+        "retrieved": [
+          {
+            "id": "S4",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "referrer-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.5474
+          },
+          {
+            "id": "S5",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-embedder-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.2696
+          },
+          {
+            "id": "S6",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-resource-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.2517
+          },
+          {
+            "id": "S10",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-opener-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.1393
+          },
+          {
+            "id": "S3",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "x-permitted-cross-domain-policies",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.1067
+          }
+        ],
+        "status": "pending_review",
+        "links": [
+          {
+            "evidence": [
+              "S6",
+              "E1"
+            ],
+            "status": "corroborated_configuration",
+            "support": "Both observations record missing cross-origin-resource-policy. Missing Cross-Origin-Resource-Policy permits the resource to be loaded by any origin, directly enabling potential cross-origin disclosure.",
+            "verify": "Confirm applicability to this response and audience. The match does not establish impact."
+          },
+          {
+            "evidence": [
+              "E1",
+              "E3"
+            ],
+            "status": "observed_match",
+            "support": "Value 23eec31dda10 in E1 (first-party JSON response) matched the query of a later GET request to http://127.0.0.1:58142. Browser response status: 200.",
+            "verify": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+          }
+        ],
+        "model_assessments": [
+          {
+            "evidence": [
+              "S4",
+              "E1",
+              "E3"
+            ],
+            "explanation": "Missing Referrer-Policy may expose referrer information but does not directly enable cross-origin disclosure in this request.",
+            "matcher": "referrer-policy"
+          },
+          {
+            "evidence": [
+              "S5",
+              "E1",
+              "E3"
+            ],
+            "explanation": "Missing Cross-Origin-Embedder-Policy allows embedding of cross-origin resources but does not directly expose data in this cross-origin request.",
+            "matcher": "cross-origin-embedder-policy"
+          },
+          {
+            "evidence": [
+              "S6",
+              "E1",
+              "E3"
+            ],
+            "explanation": "Missing Cross-Origin-Resource-Policy permits the resource to be loaded by any origin, directly enabling potential cross-origin disclosure.",
+            "matcher": "cross-origin-resource-policy"
+          },
+          {
+            "evidence": [
+              "S10",
+              "E1",
+              "E3"
+            ],
+            "explanation": "Missing Cross-Origin-Opener-Policy affects navigation isolation but is less relevant to this cross-origin request.",
+            "matcher": "cross-origin-opener-policy"
+          },
+          {
+            "evidence": [
+              "S3",
+              "E1",
+              "E3"
+            ],
+            "explanation": "Missing X-Permitted-Cross-Domain-Policies is legacy and does not directly impact cross-origin disclosure in this context.",
+            "matcher": "x-permitted-cross-domain-policies"
+          }
+        ],
+        "review_note": ""
+      },
+      {
+        "browser_evidence": [
+          "E1",
+          "E4"
+        ],
+        "ranking": [
+          {
+            "id": "S6",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-resource-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.5243
+          },
+          {
+            "id": "S5",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-embedder-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.2477
+          },
+          {
+            "id": "S8",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "content-security-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.2177
+          },
+          {
+            "id": "S1",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "permissions-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.1876
+          },
+          {
+            "id": "S10",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-opener-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0527
+          },
+          {
+            "id": "S4",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "referrer-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0512
+          },
+          {
+            "id": "S3",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "x-permitted-cross-domain-policies",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0457
+          },
+          {
+            "id": "S2",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "x-frame-options",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0299
+          },
+          {
+            "id": "S9",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "x-content-type-options",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0276
+          },
+          {
+            "id": "S7",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "strict-transport-security",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0186
+          }
+        ],
+        "retrieved": [
+          {
+            "id": "S6",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-resource-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.5243
+          },
+          {
+            "id": "S5",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-embedder-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.2477
+          },
+          {
+            "id": "S8",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "content-security-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.2177
+          },
+          {
+            "id": "S1",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "permissions-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.1876
+          },
+          {
+            "id": "S10",
+            "type": "access_control",
+            "route_id": "df67efdfbd788f4a",
+            "source": "nuclei",
+            "rule": "http-missing-security-headers",
+            "matcher": "cross-origin-opener-policy",
+            "response_context": {
+              "type": "http",
+              "scheme": "http",
+              "matcher_status": true
+            },
+            "retrieval_score": 0.0527
+          }
+        ],
+        "status": "pending_review",
+        "links": [
+          {
+            "evidence": [
+              "S6",
+              "E1"
+            ],
+            "status": "corroborated_configuration",
+            "support": "Both observations record missing cross-origin-resource-policy. Missing cross-origin-resource-policy header allows other origins to request the resource, raising a confidentiality risk for the displayed API data.",
+            "verify": "Confirm applicability to this response and audience. The match does not establish impact."
+          },
+          {
+            "evidence": [
+              "E1",
+              "E4"
+            ],
+            "status": "observed_match",
+            "support": "Exact JSON string matched a subsequently sampled visible line.",
+            "verify": "This may be ordinary rendering. Confirm the value identifies the same record and its intended audience."
+          }
+        ],
+        "model_assessments": [
+          {
+            "evidence": [
+              "S6",
+              "E1",
+              "E4"
+            ],
+            "explanation": "Missing cross-origin-resource-policy header allows other origins to request the resource, raising a confidentiality risk for the displayed API data.",
+            "matcher": "cross-origin-resource-policy"
+          },
+          {
+            "evidence": [
+              "S5",
+              "E1",
+              "E4"
+            ],
+            "explanation": "Missing cross-origin-embedder-policy header could permit embedding of the resource in other origins, but does not directly affect the observed same-origin display.",
+            "matcher": "cross-origin-embedder-policy"
+          },
+          {
+            "evidence": [
+              "S8",
+              "E1",
+              "E4"
+            ],
+            "explanation": "Missing content-security-policy header could allow injection of malicious scripts, but no evidence of such injection in the observed display.",
+            "matcher": "content-security-policy"
+          },
+          {
+            "evidence": [
+              "S1",
+              "E1",
+              "E4"
+            ],
+            "explanation": "Missing permissions-policy header could enable privileged features, but no direct impact on the observed data display.",
+            "matcher": "permissions-policy"
+          },
+          {
+            "evidence": [
+              "S10",
+              "E1",
+              "E4"
+            ],
+            "explanation": "Missing cross-origin-opener-policy header could allow cross-origin windows to share a browsing context group, but no evidence of cross-origin interaction in the observed flow.",
+            "matcher": "cross-origin-opener-policy"
+          }
+        ],
+        "review_note": ""
+      }
+    ]
+  }
+}

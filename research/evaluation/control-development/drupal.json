@@ -1,0 +1,5 @@
+{
+  "F1": "The Organic Groups discussion interface had a cross-site scripting weakness.",
+  "F2": "The Organic Groups private group feature disclosed group titles.",
+  "E1": "Vulnerability: Cross site scripting and information disclosure"
+}

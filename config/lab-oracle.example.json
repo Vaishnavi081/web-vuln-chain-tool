@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "target_id": "chain-demo-local",
+  "target_origin": "http://127.0.0.1:8765",
+  "signing_key_file": "lab-oracle.key",
+  "canaries": {
+    "demo_secret": "cd577fe2561ebff23505db0bb006300c7cdecbd46bc0e03c449afafaca2c25bf"
+  },
+  "checks": {
+    "path_traversal_to_secret_leak": {
+      "canary_id": "demo_secret",
+      "candidate_from": "secret_value"
+    }
+  }
+}

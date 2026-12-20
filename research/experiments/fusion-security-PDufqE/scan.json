@@ -1,0 +1,71 @@
+{
+  "target": "http://127.0.0.1:58910",
+  "findings": [
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58910/rest/products/search",
+      "source": "nuclei",
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers",
+      "matcher": "content-security-policy"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58910/rest/products/search",
+      "source": "nuclei",
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers",
+      "matcher": "permissions-policy"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58910/rest/products/search",
+      "source": "nuclei",
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers",
+      "matcher": "x-permitted-cross-domain-policies"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58910/rest/products/search",
+      "source": "nuclei",
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers",
+      "matcher": "referrer-policy"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58910/rest/products/search",
+      "source": "nuclei",
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers",
+      "matcher": "cross-origin-embedder-policy"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58910/rest/products/search",
+      "source": "nuclei",
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers",
+      "matcher": "cross-origin-opener-policy"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58910/rest/products/search",
+      "source": "nuclei",
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers",
+      "matcher": "cross-origin-resource-policy"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58910/rest/products/search",
+      "source": "nuclei",
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers",
+      "matcher": "strict-transport-security"
+    }
+  ],
+  "source_file": "nuclei.jsonl",
+  "aggregation": "one row per Nuclei matcher"
+}

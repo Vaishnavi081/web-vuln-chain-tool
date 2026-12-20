@@ -1,0 +1,5 @@
+{
+  "F1": "A support-system service account was accessible to an unauthorized actor. The account had permissions to view and update customer support cases.",
+  "F2": "Some customer support attachments were HAR files containing usable customer session tokens.",
+  "E1": "The service account username and password had been saved in an employee's personal Google account. Okta described compromise of that personal account or device as the most likely avenue of credential exposure."
+}

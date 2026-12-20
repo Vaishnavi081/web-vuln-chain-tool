@@ -1,0 +1,138 @@
+{
+  "adjudication": "deferred",
+  "sealed": false,
+  "scored": false,
+  "attempts": [
+    {
+      "attempt": "reports/scans/django-7e29-frozen-retry1.json.attempt-efc3cf40db594fe0a27a2d43fbc5e9d1.json",
+      "revision": "r1",
+      "relationship": "co_occurs",
+      "original_validator": "exact_contiguous_v1",
+      "original_status": "failed",
+      "v2_recheck": "rejected",
+      "failure_modes": [
+        "noncontiguous_or_changed_text"
+      ],
+      "raw_response_sha256": "8209b14891580791abda43c421f4d2c41838a70e7149d7e591b1497e5214f1c7",
+      "scored": false
+    },
+    {
+      "attempt": "reports/scans/django-7e29-frozen-retry2.json.attempt-5885f530b590418ebcfc1766c5ded9e1.json",
+      "revision": "r1",
+      "relationship": "co_occurs",
+      "original_validator": "exact_contiguous_v1",
+      "original_status": "failed",
+      "v2_recheck": "accepted",
+      "failure_modes": [
+        "whitespace_only"
+      ],
+      "raw_response_sha256": "df64fc102d219464db1f1c70a68834072ae38abea9808c3e3f43e1c4cc0c892f",
+      "scored": false
+    },
+    {
+      "attempt": "reports/scans/django-7e29-frozen-retry3.json.attempt-cd768fc15fe641929eae2b5b32089f81.json",
+      "revision": "r1",
+      "relationship": "co_occurs",
+      "original_validator": "exact_contiguous_v1",
+      "original_status": "failed",
+      "v2_recheck": "rejected",
+      "failure_modes": [
+        "whitespace_only",
+        "missing_required_record_citations"
+      ],
+      "raw_response_sha256": "94e4f4cca9d0fe2feacc31ca44fad5470b4d9cb3e830b752091e011ace45c55a",
+      "scored": false
+    },
+    {
+      "attempt": "reports/scans/django-7e29-r2-v2-run2.json.attempt-cfe141bab0b14431aa8041d6b3e00b52.json",
+      "revision": "r2",
+      "relationship": "co_occurs",
+      "original_validator": "whitespace_normalized_contiguous_v2",
+      "original_status": "failed",
+      "v2_recheck": "rejected",
+      "failure_modes": [
+        "missing_required_record_citations"
+      ],
+      "raw_response_sha256": "16f1bc8e3b514079a467d9a9f9f4b328fffaa3a17f106a9c00e4ef4fa11ab9ab",
+      "scored": false
+    },
+    {
+      "attempt": "reports/scans/django-7e29-r2-v2-run3.json.attempt-ff44a44d37274cf4983faede49fb97ca.json",
+      "revision": "r2",
+      "relationship": "co_occurs",
+      "original_validator": "whitespace_normalized_contiguous_v2",
+      "original_status": "failed",
+      "v2_recheck": "rejected",
+      "failure_modes": [
+        "missing_required_record_citations"
+      ],
+      "raw_response_sha256": "16f1bc8e3b514079a467d9a9f9f4b328fffaa3a17f106a9c00e4ef4fa11ab9ab",
+      "scored": false
+    },
+    {
+      "attempt": "reports/scans/django-7e29-r2-v2-run4.json.attempt-93a6faa55443440092f08810c3a9d273.json",
+      "revision": "r2",
+      "relationship": "co_occurs",
+      "original_validator": "whitespace_normalized_contiguous_v2",
+      "original_status": "failed",
+      "v2_recheck": "rejected",
+      "failure_modes": [
+        "missing_required_record_citations"
+      ],
+      "raw_response_sha256": "16f1bc8e3b514079a467d9a9f9f4b328fffaa3a17f106a9c00e4ef4fa11ab9ab",
+      "scored": false
+    },
+    {
+      "attempt": "reports/scans/django-7e29-r2-v2.json.attempt-4639c4cec48149788e7dfd3934afd3ce.json",
+      "revision": "r2",
+      "relationship": "unknown",
+      "original_validator": "whitespace_normalized_contiguous_v2",
+      "original_status": "failed",
+      "v2_recheck": "rejected",
+      "failure_modes": [
+        "whitespace_only",
+        "missing_required_record_citations"
+      ],
+      "raw_response_sha256": "3caa064e8cdb483046fc77bc44dc3665c823cdf263e8884d856061c5ca463642",
+      "scored": false
+    }
+  ],
+  "by_revision": {
+    "r1": {
+      "preserved_attempts": 3,
+      "relationships": {
+        "co_occurs": 3
+      },
+      "citation_compliance_failure_rate": {
+        "numerator": 3,
+        "denominator": 3,
+        "value": 1.0
+      },
+      "unit": "repeated attempts on one packet revision; no independence claim"
+    },
+    "r2": {
+      "preserved_attempts": 4,
+      "relationships": {
+        "co_occurs": 3,
+        "unknown": 1
+      },
+      "citation_compliance_failure_rate": {
+        "numerator": 4,
+        "denominator": 4,
+        "value": 1.0
+      },
+      "unit": "repeated attempts on one packet revision; no independence claim"
+    }
+  },
+  "limitations": [
+    "Earlier unpreserved r1 failure excluded from inspectable-response counts and retained in provenance history.",
+    "r1 and r2 differ in evidence span. Repeated runs do not identify a causal span effect.",
+    "No classification accuracy computed without human ground truth.",
+    "Historical v2 rechecks are diagnostics only. No retrospective scoring acceptance."
+  ],
+  "followup_stop": "Three additional r2 calls completed. No further automatic retries.",
+  "prompt_coverage_audit": "research/evaluation/acquisition-sources/packet-7e29-prompt-coverage-audit.json",
+  "classification_scoring_gate": "Citation validity plus human adjudication required. Invalid responses diagnostic-only.",
+  "classification_observation": "6 co_occurs, 1 unknown; provisional expected class only; no scored accuracy or replication claim.",
+  "adjudication_record": "research/evaluation/acquisition-sources/packet-7e29-r2-deferral.json"
+}

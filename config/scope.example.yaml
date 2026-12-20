@@ -1,0 +1,31 @@
+version: 1
+
+# Replace this loopback origin with a system you own or are authorized to test.
+allowed_origins:
+  - http://127.0.0.1:8765
+
+# Path exclusions are enforced for the Python HTTP client and Katana.
+# If denied_paths is nonempty, the CLI rejects other scanner selections.
+denied_paths:
+  - /admin
+  - /logout
+
+allowed_scanners:
+  - katana
+
+# Katana, ffuf, and Arjun default to 5 requests/second. Nuclei defaults to
+# 20 requests/second because its template catalog is much larger. Override
+# these values for an authorized environment with a documented reason.
+scanner_limits:
+  katana:
+    requests_per_second: 3
+
+# These limits cover requests sent by Python HTTP clients in this process.
+# Scanner subprocess request totals are not exposed by their CLI output.
+limits:
+  python_http_requests: 200
+  python_requests_per_second: 2
+
+# Create this file to stop the run. Child scanners are terminated promptly.
+kill_switch_file: STOP_SCAN
+audit_log_file: scope-audit.jsonl

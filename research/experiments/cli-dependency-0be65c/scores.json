@@ -1,0 +1,12 @@
+[
+  {
+    "case": "2c5113",
+    "expected": "flag",
+    "observed": "flag"
+  },
+  {
+    "case": "af58ec",
+    "expected": "abstain",
+    "observed": "abstain"
+  }
+]

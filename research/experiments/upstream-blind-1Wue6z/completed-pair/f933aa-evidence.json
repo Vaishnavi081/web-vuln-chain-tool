@@ -1,0 +1,319 @@
+{
+  "observations": [
+    {
+      "id": "E1",
+      "kind": "json_value",
+      "route_id": "df53750d6bedc09c",
+      "elapsed_s": 1.05,
+      "personal": false,
+      "public_cache_directive": false,
+      "missing_headers": [
+        "content-security-policy",
+        "cross-origin-embedder-policy",
+        "cross-origin-opener-policy",
+        "cross-origin-resource-policy",
+        "permissions-policy",
+        "strict-transport-security",
+        "x-permitted-cross-domain-policies"
+      ]
+    },
+    {
+      "id": "E2",
+      "kind": "initiating_document",
+      "route_id": "4fac418acdb1b4f6",
+      "elapsed_s": 1.07,
+      "missing_headers": []
+    },
+    {
+      "id": "E3",
+      "kind": "outbound_referrer",
+      "route_id": "df2563cb96f2b25b",
+      "elapsed_s": 1.07,
+      "initiating_document": "E2",
+      "destination": "http://spec.test:60661",
+      "method": "GET",
+      "status": 200,
+      "referer_state": "absent"
+    },
+    {
+      "id": "E4",
+      "kind": "visible_text",
+      "route_id": "4fac418acdb1b4f6",
+      "elapsed_s": 1.17
+    }
+  ],
+  "candidates": [
+    {
+      "evidence": [
+        "E2",
+        "E3"
+      ],
+      "category": "cross-origin referrer observation",
+      "basis": "GET to http://spec.test:60661: outgoing Referer absent.",
+      "review_question": "Check whether sharing the document origin with this recipient is intended. Document headers alone do not establish the effective request policy."
+    },
+    {
+      "evidence": [
+        "E1",
+        "E4"
+      ],
+      "category": "observed display of API data",
+      "basis": "Exact JSON string matched a subsequently sampled visible line.",
+      "review_question": "This may be ordinary rendering. Confirm the value identifies the same record and its intended audience."
+    }
+  ],
+  "findings": [
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "content-security-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-embedder-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-opener-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-resource-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "permissions-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "strict-transport-security",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-content-type-options",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-frame-options",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-permitted-cross-domain-policies",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/settings.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "content-security-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/settings.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-embedder-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/settings.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-opener-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/settings.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-resource-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/settings.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "permissions-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/settings.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "strict-transport-security",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/settings.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-content-type-options",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/settings.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-frame-options",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:60660/settings.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-permitted-cross-domain-policies",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    }
+  ]
+}

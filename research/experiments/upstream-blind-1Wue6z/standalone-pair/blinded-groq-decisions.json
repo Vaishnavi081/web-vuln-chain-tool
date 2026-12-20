@@ -1,0 +1,80 @@
+{
+  "provider": "Groq",
+  "model": "openai/gpt-oss-20b",
+  "results": [
+    {
+      "case": "23e4cd",
+      "input_sha256": "eb1d698e9efef89cac29cf544027a9f6aa30b7739f8b7f0852a304f01021591f",
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E1",
+          "E4"
+        ],
+        "assessments": {
+          "S10": "Missing observation: resource, direction, and effect not observed.",
+          "S11": "Missing observation: resource, direction, and effect not observed.",
+          "S12": "Missing observation: resource, direction, and effect not observed.",
+          "S13": "Missing observation: resource, direction, and effect not observed.",
+          "S14": "Missing observation: resource, direction, and effect not observed."
+        },
+        "scanner_id": null
+      }
+    },
+    {
+      "case": "5f4998",
+      "input_sha256": "eb1d698e9efef89cac29cf544027a9f6aa30b7739f8b7f0852a304f01021591f",
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E1",
+          "E4"
+        ],
+        "assessments": {
+          "S10": "Missing observation: resource, direction, and effect not observed.",
+          "S11": "Missing observation: resource, direction, and effect not observed.",
+          "S12": "Missing observation: resource, direction, and effect not observed.",
+          "S13": "Missing observation: resource, direction, and effect not observed.",
+          "S14": "Missing observation: resource, direction, and effect not observed."
+        },
+        "scanner_id": null
+      }
+    },
+    {
+      "case": "5f4998",
+      "input_sha256": "eb1d698e9efef89cac29cf544027a9f6aa30b7739f8b7f0852a304f01021591f",
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E2",
+          "E3"
+        ],
+        "assessments": {
+          "S2": "missing resource, direction, effect",
+          "S3": "missing resource, direction, effect",
+          "S4": "missing resource, direction, effect",
+          "S9": "missing resource, direction, effect"
+        },
+        "scanner_id": null
+      }
+    },
+    {
+      "case": "23e4cd",
+      "input_sha256": "eb1d698e9efef89cac29cf544027a9f6aa30b7739f8b7f0852a304f01021591f",
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E2",
+          "E3"
+        ],
+        "assessments": {
+          "S2": "Missing resource, direction, and effect observations for cross-origin-embedder-policy.",
+          "S3": "Missing resource, direction, and effect observations for cross-origin-opener-policy.",
+          "S4": "Missing resource, direction, and effect observations for cross-origin-resource-policy.",
+          "S9": "Missing resource, direction, and effect observations for x-permitted-cross-domain-policies."
+        },
+        "scanner_id": null
+      }
+    }
+  ]
+}

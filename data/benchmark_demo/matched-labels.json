@@ -1,0 +1,4 @@
+{
+  "target": "https://matched.invalid",
+  "labels": {"mass_assignment_to_admin": true, "jwt_forgery_to_admin": false}
+}

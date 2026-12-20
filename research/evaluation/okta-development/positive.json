@@ -1,0 +1,5 @@
+{
+  "F1": "A support-system service account was accessible to an unauthorized actor. The account had permissions to view and update customer support cases.",
+  "F2": "Some customer support attachments were HAR files containing usable customer session tokens.",
+  "E1": "Okta reported unauthorized access to files associated with 134 customers through a service account with support-case permissions. Some accessed files contained session tokens. The actor used those tokens to hijack the legitimate Okta sessions of five customers."
+}

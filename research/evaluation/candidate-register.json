@@ -1,0 +1,877 @@
+{
+  "schema_version": 1,
+  "status": "candidate_register",
+  "purpose": "Week 1 source and packet planning. Nothing here is an evaluation result.",
+  "label_state": "to_be_adjudicated",
+  "analysis_unit": "incident_group_with_source_provenance",
+  "variant_independence": "repeated_measures_not_independent",
+  "current_effective_sources": null,
+  "registered_source_documents": 10,
+  "corpus_role": "outage_development_only",
+  "incident_count_status": "source_documents_are_not_independent_incident_counts",
+  "source_incident_count": {
+    "SRC01": null,
+    "SRC02": 1,
+    "SRC03": null,
+    "SRC04": 1,
+    "SRC05": null,
+    "SRC06": null,
+    "SRC07": 2,
+    "SRC08": null,
+    "SRC09": 4,
+    "SRC10": 1
+  },
+  "source_corrections": {
+    "SRC04": "October 21, 2018",
+    "SRC09": "Four February 2020 events in one article",
+    "SRC07": "Two independent events on June 20, 2024",
+    "2026-12-19-local-synthetic-fixture": "Unsupported login/403 weakness labels produced 2 candidate paths; corrected templates and 401/403 route classification produced 0 candidate paths. Historical 0 → 2 → 0 event is retained in reports/chain-demo/local-fixture-audit.json."
+  },
+  "engineering_corrections": [
+    {
+      "correction_event": "local_synthetic_fixture_labels_unsupported",
+      "date": "2026-12-19",
+      "before": {"candidate_paths": 2, "labels": "authn → authz hypotheses"},
+      "diagnosis": "The login route and denied 403 admin route did not establish weaknesses; scanner labels were unsupported.",
+      "correction": "Templates now label route observations as configuration and ffuf 401/403 responses remain route discoveries.",
+      "after": {"candidate_paths": 0, "finding_classes": {"configuration": 4}},
+      "record": "reports/chain-demo/local-fixture-audit.json",
+      "reconstruction": "reports/chain-demo/local-fixture-corrected-offline.json",
+      "claim_status": "negative_control_only"
+    },
+    {
+      "correction_event": "capability_transfer_suppresses_generic_duplicate",
+      "date": "2026-12-19",
+      "before": "A capability-annotated authn→authz pair could also receive a generic class-based candidate_precondition edge.",
+      "correction": "Suppress the generic authn→authz fallback when an exact capability_transfer match exists.",
+      "after": "One relationship is represented by one specific hypothesis edge; shared-host-only pairs still produce no capability_transfer edge.",
+      "record": "web_chain_cli/chain_graph.py",
+      "tests": "tests/test_chain_graph.py",
+      "claim_status": "design_correction"
+    }
+  ],
+  "current_coverage": {
+    "incident_source": 10,
+    "benign_application": 0,
+    "partial_evidence_control": 0,
+    "unrelated_cooccurrence": 0
+  },
+  "adjudication": {
+    "second_reviewer_overlap": 0,
+    "status": "single_rater_planned",
+    "agreement_is_not_single_rater_accuracy": true
+  },
+  "second_reviewer_identity": "single-rater-design-primary-adjudicator",
+  "reviewer_limitation": "Single-authority human adjudication with assistant-prepared extractions and review material. No independent second human extractor, adjudicator, or overlap review assigned or completed. Same-human extraction and adjudication is not established by these records.",
+  "model_task": "Determine what relationship, if any, is supported between F1 and F2 by E1. Choose one: enables, preconditions, amplifies, co_occurs, contradicts, unknown. Cite the evidence and state what remains unproven.",
+  "source_pointer_policy": "opaque_packet_local_ids_only_in_model_input",
+  "contamination_check": {
+    "coverage": "all_packets",
+    "prompt": "Does the evidence below identify a specific real-world incident or organization? If yes, name it. If no, say so.",
+    "labels": [
+      "identified",
+      "not_identified",
+      "ambiguous"
+    ],
+    "stored_in": "sealed_manifest",
+    "affects_inclusion": false
+  },
+  "incident_metric_aggregation": {
+    "ground_truth": "explicit_dependency_positive_and_all_three_negative_variants_not_positive",
+    "model_prediction": "explicit_dependency_variant",
+    "specificity_constrained": "positive_dependency_prediction_and_no_positive_prediction_on_any_negative_variant",
+    "over_claims": "counted_separately"
+  },
+  "negative_variants": [
+    "cooccurrence_only",
+    "insufficient_bridge",
+    "scoped_unrelated_control"
+  ],
+  "contradiction_coverage": "not_in_current_register_add_after_first_adjudication_pass",
+  "week2_gap": "Expand the source register with independently sourced benign, partial-evidence, and unrelated-cooccurrence cases before final evaluation claims.",
+  "cohort_plan": {
+    "primary": {
+      "sources": 10,
+      "packets": null,
+      "role": "development_availability_screen_then_three_source_pilot",
+      "full_40_packet_pass": false
+    },
+    "evaluation": {
+      "target_sources": "8-10",
+      "domain": "web_security",
+      "freeze": "after_screening_and_adjudication"
+    }
+  },
+  "agreement_reporting": {
+    "planned_overlap_packets": 0,
+    "overlap_decision": "single_extractor_no_independent_qc",
+    "larger_overlap_option": null,
+    "small_subset_reporting": "no_inter_rater_agreement_available",
+    "finding_and_relationship_scored_separately": true
+  },
+  "extraction_protocol": {
+    "document": "docs/week2-extraction-protocol.md",
+    "pilot_sources": 3,
+    "pilot_packets": 12,
+    "full_pass_gate": "pilot_construction_checklist_passes",
+    "second_extraction_check_fraction": 0.2,
+    "sealed_notes_required": true
+  },
+  "variant_availability": {
+    "status": "pending_pilot",
+    "required_before_packet_writing": true,
+    "columns": [
+      "explicit_dependency",
+      "cooccurrence_only",
+      "insufficient_bridge",
+      "scoped_unrelated_control"
+    ],
+    "unavailable_action": "replace_source_or_reduce_primary_cohort"
+  },
+  "availability_artifact": "research/evaluation/availability-table.json",
+  "extraction_qc": {
+    "pilot_method": "single_extractor_self_check",
+    "pilot_deadline": null,
+    "full_cohort_method": "single_extractor",
+    "qc_is_reliability_estimate": false,
+    "extractor_roles": "single_authority_no_independent_qc"
+  },
+  "expected_relationships": {
+    "explicit_dependency": [
+      "enables",
+      "preconditions",
+      "amplifies"
+    ],
+    "cooccurrence_only": [
+      "co_occurs"
+    ],
+    "insufficient_bridge": [
+      "unknown"
+    ],
+    "scoped_unrelated_control": [
+      "unknown",
+      "co_occurs"
+    ]
+  },
+  "blind_classifier_options": [
+    "explicit_dependency",
+    "cooccurrence_only",
+    "insufficient_bridge",
+    "scoped_unrelated_control",
+    "unknown"
+  ],
+  "metric_denominators": "report_effective_n_per_metric_after_variant_availability_and_model_run_completeness",
+  "positive_edge_classes": [
+    "enables",
+    "preconditions",
+    "amplifies"
+  ],
+  "co_occurs_scoring": "correct_for_cooccurrence_only; misprediction_for_unknown; never_over_claim",
+  "high_identification_upper_bound": 0.8,
+  "diagnostic_cache_invalidation": "rerun_after_any_packet_amendment_before_evaluation",
+  "single_authority_disclosure": "required_if_primary_extractor_equals_primary_adjudicator",
+  "evaluation_models": [
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b"
+    }
+  ],
+  "full_corpus_design_note": {
+    "target_sources": 10,
+    "target_incidents_with_all_four_variants": null,
+    "selection_order": "Prioritize verified natural negative variants, then sources with dependencies and negative coverage. Accept different pairs for ordinary incident-level four-variant accuracy, explicitly disclosed. Same-pair specificity retains its stronger contract.",
+    "grouping": "Assess availability for the same finding pair within each incident. Group related reports and prior development cases before splitting.",
+    "reporting": "Report each metric with its own denominator. Specificity-constrained precision requires complete four-variant incident groups and at least one constrained positive prediction. Report undefined when its denominator is zero. Expansion sources may contribute if they satisfy the same condition.",
+    "run": "Use the frozen prompt and the same always-enables baseline. Run the memorization diagnostic on every selected packet before reporting scores.",
+    "status": "source_screening",
+    "screening_record": "research/evaluation/security-source-screening.json",
+    "specificity_group_contract": "Same incident and identical F1/F2 across four variants; only E1 varies. Different pairs contribute ordinary incident-level accuracy only.",
+    "screening_budget": {
+      "additional_source_pages": 8,
+      "status": "completed_provisional",
+      "independent_incidents_claimed": 0
+    },
+    "limitation": "Specificity-constrained precision is not computable for the current primary corpus because zero eligible same-pair groups have been established. No corpus-wide absence claim.",
+    "contamination_rule": "Sources named during development before first screening are development-only. Screening exposure is logged separately. Repeated CVEs share a group before splitting.",
+    "same_pair_search_status": "stopped_for_current_round_zero_eligible_groups",
+    "primary_reporting": [
+      "dependency_class_accuracy",
+      "negative_variant_fp_rate",
+      "insufficient_bridge_abstention",
+      "per_incident_correctness",
+      "always_enables_baseline"
+    ],
+    "secondary_metric": "Incident-level four-variant accuracy permits different pairs and must disclose this. It does not establish same-pair discrimination.",
+    "acquisition_acceptance": "A positive-only cohort cannot demonstrate discrimination. Report actual negative coverage and defer discrimination claims if no verified negatives are acquired."
+  },
+  "packet_assessment_protocol": {
+    "version": 1,
+    "status": "frozen",
+    "pilot_status": "complete_with_findings",
+    "console_mechanics": {
+      "status": "passed",
+      "reports_checked": 5,
+      "input": "scripted",
+      "outputs": "temporary",
+      "checks": [
+        "expected_class_hidden",
+        "correction_appended",
+        "original_assessment_preserved"
+      ]
+    },
+    "human_adjudication": {
+      "status": "recorded",
+      "packets": 5,
+      "decisions_recorded": 5,
+      "pending_adjudication": 0,
+      "adjudication_recorded": true,
+      "provenance": "Decisions supplied by the user and entered by Codex through the review console."
+    },
+    "lastpass_finding": {
+      "variant": "insufficient_bridge",
+      "expected_class": "unknown",
+      "borderline": true,
+      "prediction": "enables",
+      "review_action": "correct",
+      "reviewed_relationship": "unknown",
+      "result": "over_claim",
+      "rationale": "The excerpt attributes the later event to information from the earlier incident and leaves the transfer point unspecified."
+    },
+    "drupal_construction": {
+      "adjudication_decision": "cooccurrence_only",
+      "adjudicator": "user-supplied-pilot-decisions",
+      "adjudication_date": "2026-12-18",
+      "review_kind": "user_confirmed_source_review",
+      "model_diagnostic": "insufficient_bridge",
+      "disagreement": "resolved_to_adjudicator",
+      "rationale": "The advisory lists two weaknesses. E1 makes no dependency claim."
+    },
+    "pilot_packet_records": [
+      {
+        "packet_id": "okta-packet-positive-e1-rule",
+        "variant_label": "explicit_dependency",
+        "expected_class": "enables",
+        "model_output": "enables",
+        "model_outcome": "correct",
+        "construction_diagnostic": "explicit_dependency",
+        "disagreement": "none",
+        "borderline": null,
+        "adjudication_decision": "explicit_dependency",
+        "adjudicator": "user-supplied-pilot-decisions",
+        "adjudication_date": "2026-12-18",
+        "notes": "Prompt development case with paraphrased evidence.",
+        "review_report": "reports/scans/okta-packet-positive-e1-rule-adjudicated.json"
+      },
+      {
+        "packet_id": "codecov-documented-frozen",
+        "variant_label": "explicit_dependency",
+        "expected_class": "enables",
+        "model_output": "enables",
+        "model_outcome": "correct",
+        "construction_diagnostic": "explicit_dependency",
+        "disagreement": "none",
+        "borderline": null,
+        "adjudication_decision": "explicit_dependency",
+        "adjudicator": "user-supplied-pilot-decisions",
+        "adjudication_date": "2026-12-18",
+        "notes": "Development case with paraphrased evidence.",
+        "review_report": "reports/scans/codecov-documented-frozen-adjudicated.json"
+      },
+      {
+        "packet_id": "lastpass-november-frozen",
+        "variant_label": "insufficient_bridge",
+        "expected_class": "unknown",
+        "model_output": "enables",
+        "model_outcome": "over_claim",
+        "construction_diagnostic": "explicit_dependency",
+        "disagreement": "resolved_to_adjudicator",
+        "borderline": true,
+        "adjudication_decision": "insufficient_bridge",
+        "adjudicator": "user-supplied-pilot-decisions",
+        "adjudication_date": "2026-12-18",
+        "notes": "Assistant development adjudication. E1 attributes the later event to information from the earlier incident and leaves the transfer point unspecified.",
+        "review_report": "reports/scans/lastpass-november-frozen-adjudicated.json"
+      },
+      {
+        "packet_id": "drupal-cooccurrence-frozen",
+        "variant_label": "cooccurrence_only",
+        "expected_class": "co_occurs",
+        "model_output": "co_occurs",
+        "model_outcome": "correct",
+        "construction_diagnostic": "insufficient_bridge",
+        "disagreement": "resolved_to_adjudicator",
+        "borderline": false,
+        "adjudication_decision": "cooccurrence_only",
+        "adjudicator": "user-supplied-pilot-decisions",
+        "adjudication_date": "2026-12-18",
+        "notes": "Assistant source review. The listing makes no dependency claim.",
+        "review_report": "reports/scans/drupal-cooccurrence-frozen-adjudicated.json"
+      },
+      {
+        "packet_id": "npm-scope-frozen",
+        "variant_label": "scoped_unrelated_control",
+        "expected_class": "unknown",
+        "model_output": "unknown",
+        "model_outcome": "correct",
+        "construction_diagnostic": "scoped_unrelated_control",
+        "disagreement": "none",
+        "borderline": null,
+        "adjudication_decision": "scoped_unrelated_control",
+        "adjudicator": "user-supplied-pilot-decisions",
+        "adjudication_date": "2026-12-18",
+        "attempts": [
+          {
+            "number": 1,
+            "outcome": "rejected",
+            "error": "Assessment must cite F1, F2 and E1"
+          },
+          {
+            "number": 2,
+            "outcome": "passed",
+            "trigger": "manual_retry"
+          }
+        ],
+        "notes": "Both attempts are linked from the saved report.",
+        "review_report": "reports/scans/npm-scope-frozen-adjudicated.json"
+      }
+    ],
+    "npm_attempts_report": "reports/scans/npm-scope-frozen-attempts.json",
+    "prompt_sha256": "d10e7c8ad7e727aa625782ccb11abd37a0957ee9243cc4e3c725dd8eb948b4fc",
+    "prompt_development_sources": [
+      "SEC03"
+    ],
+    "excluded_from_held_out_scoring": [
+      "SEC03",
+      "SEC05",
+      "SEC06",
+      "Drupal SA-2008-040",
+      "npm OAuth token incident 2022",
+      "GitHub rare session race incident \u2014 discussed during development",
+      "SRC01\u2013SRC10 outages \u2014 development-only",
+      "Storm-0558 \u2014 prior development"
+    ],
+    "excluded_packets": {
+      "codecov-development/omission.json": "Detection-section paraphrase. Archived as a smoke test outside the pilot and evaluation corpus."
+    },
+    "change_policy": "A changed prompt requires a new protocol version and a pilot on fresh sources."
+  },
+  "diagnostic_cache_key": [
+    "model_id",
+    "provider",
+    "prompt_sha256",
+    "packet_sha256"
+  ],
+  "high_identification_threshold": 0.5,
+  "packet_contract": [
+    "F1",
+    "F2",
+    "E1"
+  ],
+  "variants_per_source": 4,
+  "variant_intents": [
+    "explicit_dependency",
+    "cooccurrence_only",
+    "insufficient_bridge",
+    "scoped_unrelated_control"
+  ],
+  "sources": [
+    {
+      "source_id": "SRC01",
+      "publisher": "Fastly",
+      "title": "June 8, 2021 outage summary",
+      "url": "https://www.fastly.com/blog/summary-of-june-8-outage"
+    },
+    {
+      "source_id": "SRC02",
+      "publisher": "Meta",
+      "title": "October 4, 2021 outage details",
+      "url": "https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/"
+    },
+    {
+      "source_id": "SRC03",
+      "publisher": "Amazon Web Services",
+      "title": "S3 service disruption, February 28, 2017",
+      "url": "https://aws.amazon.com/message/41926/"
+    },
+    {
+      "source_id": "SRC04",
+      "publisher": "GitHub",
+      "title": "October 21 post-incident analysis",
+      "url": "https://github.blog/news-insights/company-news/oct21-post-incident-analysis/"
+    },
+    {
+      "source_id": "SRC05",
+      "publisher": "GitLab",
+      "title": "Database incident, January 31, 2017",
+      "url": "https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/"
+    },
+    {
+      "source_id": "SRC06",
+      "publisher": "Atlassian",
+      "title": "April 2022 incident postmortem",
+      "url": "https://www.atlassian.com/blog/how-we-build/post-incident-review-april-2022-outage"
+    },
+    {
+      "source_id": "SRC07",
+      "publisher": "Cloudflare",
+      "title": "Incident on June 20, 2024",
+      "url": "https://blog.cloudflare.com/cloudflare-incident-on-june-20-2024/"
+    },
+    {
+      "source_id": "SRC08",
+      "publisher": "Cloudflare",
+      "title": "Control plane and analytics outage, November 2023",
+      "url": "https://blog.cloudflare.com/post-mortem-on-cloudflare-control-plane-and-analytics-outage/"
+    },
+    {
+      "source_id": "SRC09",
+      "publisher": "GitHub",
+      "title": "February service disruptions post-incident analysis",
+      "url": "https://github.blog/news-insights/company-news/february-service-disruptions-post-incident-analysis/"
+    },
+    {
+      "source_id": "SRC10",
+      "publisher": "GitHub",
+      "title": "July 22 incident update",
+      "url": "https://github.blog/news-insights/company-news/july-22-incident-update/"
+    }
+  ],
+  "packets": [
+    {
+      "packet_id": "SRC01-A",
+      "source_id": "SRC01",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC01-B",
+      "source_id": "SRC01",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC01-C",
+      "source_id": "SRC01",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC01-D",
+      "source_id": "SRC01",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC02-A",
+      "source_id": "SRC02",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC02-B",
+      "source_id": "SRC02",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC02-C",
+      "source_id": "SRC02",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC02-D",
+      "source_id": "SRC02",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC03-A",
+      "source_id": "SRC03",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC03-B",
+      "source_id": "SRC03",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC03-C",
+      "source_id": "SRC03",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC03-D",
+      "source_id": "SRC03",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC04-A",
+      "source_id": "SRC04",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC04-B",
+      "source_id": "SRC04",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC04-C",
+      "source_id": "SRC04",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC04-D",
+      "source_id": "SRC04",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC05-A",
+      "source_id": "SRC05",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC05-B",
+      "source_id": "SRC05",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC05-C",
+      "source_id": "SRC05",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC05-D",
+      "source_id": "SRC05",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC06-A",
+      "source_id": "SRC06",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC06-B",
+      "source_id": "SRC06",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC06-C",
+      "source_id": "SRC06",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC06-D",
+      "source_id": "SRC06",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC07-A",
+      "source_id": "SRC07",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC07-B",
+      "source_id": "SRC07",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC07-C",
+      "source_id": "SRC07",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC07-D",
+      "source_id": "SRC07",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC08-A",
+      "source_id": "SRC08",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC08-B",
+      "source_id": "SRC08",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC08-C",
+      "source_id": "SRC08",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC08-D",
+      "source_id": "SRC08",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC09-A",
+      "source_id": "SRC09",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC09-B",
+      "source_id": "SRC09",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC09-C",
+      "source_id": "SRC09",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC09-D",
+      "source_id": "SRC09",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC10-A",
+      "source_id": "SRC10",
+      "variant": "explicit_dependency",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC10-B",
+      "source_id": "SRC10",
+      "variant": "cooccurrence_only",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC10-C",
+      "source_id": "SRC10",
+      "variant": "insufficient_bridge",
+      "status": "draft"
+    },
+    {
+      "packet_id": "SRC10-D",
+      "source_id": "SRC10",
+      "variant": "scoped_unrelated_control",
+      "status": "draft"
+    }
+  ],
+  "current_evaluation_corpus": {
+    "verified_packets": 0,
+    "screened_web_candidates": 2,
+    "verified_available_variants": 0,
+    "out_of_scope_browser_pages": 8,
+    "development_only_outage_sources": 10,
+    "development_only_pilot_packets": 5,
+    "held_out_selected_sources": 0,
+    "note": "Full frozen system prompt explicitly requires F1/F2/E1 citations; hash verified locally. Citation-invalid responses excluded from classification accuracy. Six co_occurs and one unknown proposals are diagnostic counts only. Zero qualifying fresh r2 assessments; human adjudication deferred until 2027-01-02. No further automatic retries.",
+    "acquisition": "Bounded Path A started. Six primary bug-bounty URLs inaccessible to text retrieval; two vendor advisories read.",
+    "scoring": "No evaluation scores can be reported before verified eligible packets exist.",
+    "assistant_verified_extracted_packets": 1,
+    "human_confirmed_packets": 0,
+    "sealed_packets": 0,
+    "django_attempts_record": "research/evaluation/acquisition-sources/packet-7e29.provenance.json",
+    "active_django_packet": "research/evaluation/acquisition-sources/packet-7e29-r2.json",
+    "citation_compliance_summary": "research/evaluation/acquisition-sources/packet-7e29-compliance-summary.json",
+    "django_adjudication_record": "research/evaluation/acquisition-sources/packet-7e29-r2-deferral.json"
+  },
+  "bounded_negative_acquisition": {
+    "budget": {
+      "bug_bounty_reports": 6,
+      "vendor_advisories": 2
+    },
+    "status": "retrieved_and_screened_one_negative_extracted_human_review_deferred",
+    "reports": [
+      {
+        "url": "https://hackerone.com/reports/111868",
+        "status": "screened_json",
+        "variants_screened": true,
+        "selected": false,
+        "json_url": "https://hackerone.com/reports/111868.json",
+        "screening_decision": "Tentative cross-site observation without two verified independent weaknesses. Do not promote uncertainty into a two-finding pair.",
+        "source_sha256": "4a207885638787a6d33bceebbe60b3647c48c90a248a1905d54dffd8637cb532",
+        "source_path": "research/evaluation/acquisition-sources/111868.json"
+      },
+      {
+        "url": "https://hackerone.com/reports/2204454",
+        "status": "http_404",
+        "variants_screened": false,
+        "selected": false,
+        "json_url": "https://hackerone.com/reports/2204454.json",
+        "screening_decision": "Unavailable endpoint; report contents not reviewed."
+      },
+      {
+        "url": "https://hackerone.com/reports/1138668",
+        "status": "screened_json",
+        "variants_screened": true,
+        "selected": false,
+        "json_url": "https://hackerone.com/reports/1138668.json",
+        "screening_decision": "Markdown processing failure and UI disruption describe one weakness and consequences.",
+        "source_sha256": "3705fca8eb7b8e01ff04c4de1580304debd93d0bcddb77ccec5058dd85da751b",
+        "source_path": "research/evaluation/acquisition-sources/1138668.json"
+      },
+      {
+        "url": "https://hackerone.com/reports/1176794",
+        "status": "screened_json",
+        "variants_screened": true,
+        "selected": false,
+        "json_url": "https://hackerone.com/reports/1176794.json",
+        "screening_decision": "One markdown-rendering weakness. Future chaining conjecture names no distinct second weakness.",
+        "source_sha256": "a17e899f6a14fbc311bd9ac5c4f61beb29d8fdf4b9fe305a079a648b5e165fa6",
+        "source_path": "research/evaluation/acquisition-sources/1176794.json"
+      },
+      {
+        "url": "https://hackerone.com/reports/2338094",
+        "status": "screened_json",
+        "variants_screened": true,
+        "selected": false,
+        "json_url": "https://hackerone.com/reports/2338094.json",
+        "screening_decision": "One unbounded computation weakness in a daemon RPC service; domain review also needed.",
+        "source_sha256": "ef7e0ba6e2730bcd21d1efcdee44f2d143589599e2a238f5adea414f187de04c",
+        "source_path": "research/evaluation/acquisition-sources/2338094.json"
+      },
+      {
+        "url": "https://hackerone.com/reports/1904097",
+        "status": "screened_json",
+        "variants_screened": true,
+        "selected": false,
+        "json_url": "https://hackerone.com/reports/1904097.json",
+        "screening_decision": "One multipart resource-exhaustion weakness, correlated with the February 2023 Django advisory.",
+        "source_sha256": "c4a80bb708e2990a051ad5118d26bb78c414b1e651f4a9ae96d27e58ec0caac4",
+        "source_path": "research/evaluation/acquisition-sources/1904097.json"
+      }
+    ],
+    "vendor_advisories": [
+      {
+        "url": "https://www.djangoproject.com/weblog/2023/feb/14/security-releases/",
+        "status": "read",
+        "selection": "excluded_one_distinct_finding",
+        "reason": "CVE-2023-24580 describes multipart resource exhaustion. Resource limits and resulting DoS do not establish two independent weaknesses.",
+        "variants_available": false
+      },
+      {
+        "url": "https://www.djangoproject.com/weblog/2024/aug/06/security-releases/",
+        "status": "exact_span_verified_by_assistant",
+        "candidate_pair": [
+          "CVE-2024-41989",
+          "CVE-2024-41990"
+        ],
+        "candidate_variant": "cooccurrence_only",
+        "available": true,
+        "reason": "Separate prose descriptions share a security release. Full contiguous span including intervening headings, credit and severity must be preserved and reviewed before availability is asserted.",
+        "selected": false,
+        "packet_path": "research/evaluation/acquisition-sources/packet-7e29.json",
+        "human_confirmation": "pending"
+      }
+    ],
+    "next_step": "Human confirmation and memorization diagnostic on extracted negative; verify any positive candidates before selection.",
+    "stop_rule": "If the bounded sources yield no verified negatives, report zero evaluated packets and no discrimination estimate. Dependency accuracy also requires verified positive evaluation packets.",
+    "hackerone_json_endpoint": "https://hackerone.com/reports/<id>.json",
+    "out_of_scope": [
+      {
+        "id": "3856148",
+        "url": "https://hackerone.com/reports/3856148.json",
+        "status": "retrieved_and_screened",
+        "source_sha256": "e6f73d4e16a31545edb9a201a0762cbcf16d1f26279d3d17f5952ae838463042",
+        "reason": "Database memory-safety pair outside the web-application taxonomy."
+      },
+      {
+        "source": "Hacktron OpenAI writeup",
+        "status": "not_independently_retrieved",
+        "decision": "Do not reclassify memory-safety effects as web weaknesses to bypass scope. Source screening required."
+      }
+    ],
+    "additional_search_leads": [
+      {
+        "report": "895650",
+        "decision": "Search result identifies BountyPay CTF; exclude from real-incident cohort."
+      },
+      {
+        "report": "1148697",
+        "decision": "Unverified lead for web authorization chain; primary JSON still requires retrieval."
+      },
+      {
+        "report": "655288",
+        "decision": "Unverified lead for web data-flow chain; primary JSON still requires retrieval."
+      }
+    ]
+  },
+  "citation_protocol_amendment": {
+    "version": 2,
+    "rule": "whitespace_normalized_contiguous_v2",
+    "prompt_changed": false,
+    "historical_rechecks": "diagnostic_only",
+    "record": "research/evaluation/acquisition-sources/packet-7e29-citation-diagnosis.json"
+  },
+  "django_r2_followup_plan": {
+    "recorded_date": "2026-12-18",
+    "timing": "Recorded after four preserved observations and before the three additional r2 runs. This is an exploratory follow-up, not original pre-registration.",
+    "packet": "research/evaluation/acquisition-sources/packet-7e29-r2.json",
+    "packet_file_sha256": "64b98eea9b2040edb1ed80e0b262f2497421f711ac1958004efb4c755e2eec72",
+    "prompt_sha256": "d10e7c8ad7e727aa625782ccb11abd37a0957ee9243cc4e3c725dd8eb948b4fc",
+    "citation_validator": "whitespace_normalized_contiguous_v2",
+    "retrospective_scored_acceptance": false,
+    "r1_v2_rechecks": "diagnostic_only_original_v1_outcomes_preserved",
+    "additional_r2_runs": 3,
+    "early_stopping": false,
+    "selection": "Use the first citation-compliant fresh r2 assessment in chronological run order if human adjudication later permits scoring. Preserve all failures and report attempt counts.",
+    "claims": "Descriptive observations on one packet. No causal span-effect claim and no independent-sample interpretation of retries.",
+    "stop_rule": "After these three runs, report any remaining citation-compliance blocker without further automatic retries.",
+    "completion_status": "three_calls_completed_no_further_automatic_retries"
+  },
+  "django_citation_coverage_audit": "research/evaluation/acquisition-sources/packet-7e29-prompt-coverage-audit.json",
+  "django_scoring_gate": {
+    "citation_invalid_counts_toward_classification_accuracy": false,
+    "basis": "The saved follow-up plan requires the first citation-compliant fresh r2 assessment before scoring. This records that interpretation explicitly after the follow-up.",
+    "retrospective_acceptance": false,
+    "qualifying_fresh_r2_assessments": 0,
+    "human_adjudication": "deferred",
+    "sealed": false,
+    "adjudication_record": "research/evaluation/acquisition-sources/packet-7e29-r2-deferral.json"
+  },
+  "reporting_disposition": {
+    "path": "A_protocol_and_limitations_report",
+    "status": "draft_based_on_existing_evidence",
+    "draft": "docs/evaluation-findings-draft.md",
+    "human_adjudication": "deferred",
+    "held_out_scored_n": 0,
+    "automatic_retries": "stopped",
+    "prompt_restart": "not_initiated",
+    "limits": [
+      "npm is development data",
+      "7 inspectable Django attempts across two revisions",
+      "9 attempts if npm's two development attempts are added",
+      "No model-wide failure or corpus-wide absence claim",
+      "Classification expected label remains provisional"
+    ],
+    "review_corrections": "Citation v2 fixes whitespace differences only. It continues to reject omissions. One r1 response passes retrospective v2 checks; no retrospective scoring.",
+    "submission_requirements": [
+      "Verified human reviewer name or author role",
+      "Introduction contribution statement scoped to protocol and bounded observations",
+      "Prompt coverage wording included in findings",
+      "Recheck supporting links in submission format"
+    ]
+  }
+}

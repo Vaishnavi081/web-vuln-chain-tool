@@ -1,0 +1,276 @@
+[
+  {
+    "case": "678a91",
+    "source": "local reconstruction from archived event label",
+    "receiver_checked": true,
+    "observations": [
+      {
+        "id": "E1",
+        "kind": "clicked_dom_text",
+        "route_id": "13b1429d6c52bb63",
+        "elapsed_s": 7.0,
+        "match_type": "single_value"
+      },
+      {
+        "id": "E2",
+        "kind": "cross_origin_request",
+        "route_id": "13abcf9bf187c7a4",
+        "elapsed_s": 7.01,
+        "destination": "http://127.0.0.1:61280",
+        "method": "POST",
+        "location": "JSON body",
+        "status": 204,
+        "response_outcome": "response_observed",
+        "value_ref": "35bd95781728",
+        "field": "domAttributes.innerText"
+      },
+      {
+        "id": "E3",
+        "kind": "initiating_document",
+        "route_id": "13b1429d6c52bb63",
+        "elapsed_s": 7.01,
+        "missing_headers": []
+      },
+      {
+        "id": "E4",
+        "kind": "outbound_referrer",
+        "route_id": "13abcf9bf187c7a4",
+        "elapsed_s": 7.01,
+        "initiating_document": "E3",
+        "destination": "http://127.0.0.1:61280",
+        "method": "POST",
+        "status": 204,
+        "referer_state": "absent"
+      }
+    ],
+    "candidates": [
+      {
+        "evidence": [
+          "E1",
+          "E2"
+        ],
+        "category": "possible cross-origin disclosure",
+        "basis": "Value 35bd95781728 in E1 (text of a recent click in the main document) matched the JSON body domAttributes.innerText of a later POST request to http://127.0.0.1:61280. Browser response status: 204.",
+        "review_question": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+      },
+      {
+        "evidence": [
+          "E3",
+          "E4"
+        ],
+        "category": "cross-origin referrer observation",
+        "basis": "POST to http://127.0.0.1:61280: outgoing Referer absent.",
+        "review_question": "Check whether sharing the document origin with this recipient is intended. Document headers alone do not establish the effective request policy."
+      }
+    ],
+    "reviews": [
+      {
+        "browser_evidence": [
+          "E1",
+          "E2"
+        ],
+        "ranking": [],
+        "retrieved": [],
+        "status": "no_relevant_scanner_evidence",
+        "transfer_review": {
+          "status": "pending_review",
+          "evidence": [
+            "E1",
+            "E2"
+          ],
+          "attribution": "browser_value_match",
+          "model_input": {
+            "evidence": [
+              "E1",
+              "E2"
+            ],
+            "source": "clicked DOM text",
+            "match": "single_value",
+            "destination": "another origin",
+            "location": "JSON body",
+            "comparison": "exact after trimming; joined fields use one space",
+            "browser_outcome": "response_observed"
+          },
+          "reply": {
+            "decision": "review",
+            "evidence": [
+              "E1",
+              "E2"
+            ]
+          }
+        },
+        "links": [
+          {
+            "evidence": [
+              "E1",
+              "E2"
+            ],
+            "status": "observed_match",
+            "support": "Value 35bd95781728 in E1 (text of a recent click in the main document) matched the JSON body domAttributes.innerText of a later POST request to http://127.0.0.1:61280. Browser response status: 204.",
+            "verify": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+          }
+        ]
+      },
+      {
+        "browser_evidence": [
+          "E3",
+          "E4"
+        ],
+        "ranking": [],
+        "retrieved": [],
+        "status": "no_relevant_scanner_evidence"
+      }
+    ],
+    "groq_inputs": [
+      {
+        "evidence": [
+          "E1",
+          "E2"
+        ],
+        "source": "clicked DOM text",
+        "match": "single_value",
+        "destination": "another origin",
+        "location": "JSON body",
+        "comparison": "exact after trimming; joined fields use one space",
+        "browser_outcome": "response_observed"
+      }
+    ]
+  },
+  {
+    "case": "5d9e00",
+    "source": "local reconstruction from archived event label",
+    "receiver_checked": true,
+    "observations": [
+      {
+        "id": "E1",
+        "kind": "clicked_dom_text",
+        "route_id": "1b6963d70f1bc517",
+        "elapsed_s": 0.78,
+        "match_type": "single_value"
+      },
+      {
+        "id": "E2",
+        "kind": "cross_origin_request",
+        "route_id": "966d35075ca0dc21",
+        "elapsed_s": 0.8,
+        "destination": "http://127.0.0.1:61280",
+        "method": "POST",
+        "location": "JSON body",
+        "status": 204,
+        "response_outcome": "response_observed",
+        "value_ref": "5f202b7ed859",
+        "field": "domAttributes.innerText"
+      },
+      {
+        "id": "E3",
+        "kind": "initiating_document",
+        "route_id": "1b6963d70f1bc517",
+        "elapsed_s": 0.8,
+        "missing_headers": []
+      },
+      {
+        "id": "E4",
+        "kind": "outbound_referrer",
+        "route_id": "966d35075ca0dc21",
+        "elapsed_s": 0.8,
+        "initiating_document": "E3",
+        "destination": "http://127.0.0.1:61280",
+        "method": "POST",
+        "status": 204,
+        "referer_state": "absent"
+      }
+    ],
+    "candidates": [
+      {
+        "evidence": [
+          "E1",
+          "E2"
+        ],
+        "category": "possible cross-origin disclosure",
+        "basis": "Value 5f202b7ed859 in E1 (text of a recent click in the main document) matched the JSON body domAttributes.innerText of a later POST request to http://127.0.0.1:61280. Browser response status: 204.",
+        "review_question": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+      },
+      {
+        "evidence": [
+          "E3",
+          "E4"
+        ],
+        "category": "cross-origin referrer observation",
+        "basis": "POST to http://127.0.0.1:61280: outgoing Referer absent.",
+        "review_question": "Check whether sharing the document origin with this recipient is intended. Document headers alone do not establish the effective request policy."
+      }
+    ],
+    "reviews": [
+      {
+        "browser_evidence": [
+          "E1",
+          "E2"
+        ],
+        "ranking": [],
+        "retrieved": [],
+        "status": "no_relevant_scanner_evidence",
+        "transfer_review": {
+          "status": "pending_review",
+          "evidence": [
+            "E1",
+            "E2"
+          ],
+          "attribution": "browser_value_match",
+          "model_input": {
+            "evidence": [
+              "E1",
+              "E2"
+            ],
+            "source": "clicked DOM text",
+            "match": "single_value",
+            "destination": "another origin",
+            "location": "JSON body",
+            "comparison": "exact after trimming; joined fields use one space",
+            "browser_outcome": "response_observed"
+          },
+          "reply": {
+            "decision": "review",
+            "evidence": [
+              "E1",
+              "E2"
+            ]
+          }
+        },
+        "links": [
+          {
+            "evidence": [
+              "E1",
+              "E2"
+            ],
+            "status": "observed_match",
+            "support": "Value 5f202b7ed859 in E1 (text of a recent click in the main document) matched the JSON body domAttributes.innerText of a later POST request to http://127.0.0.1:61280. Browser response status: 204.",
+            "verify": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+          }
+        ]
+      },
+      {
+        "browser_evidence": [
+          "E3",
+          "E4"
+        ],
+        "ranking": [],
+        "retrieved": [],
+        "status": "no_relevant_scanner_evidence"
+      }
+    ],
+    "groq_inputs": [
+      {
+        "evidence": [
+          "E1",
+          "E2"
+        ],
+        "source": "clicked DOM text",
+        "match": "single_value",
+        "destination": "another origin",
+        "location": "JSON body",
+        "comparison": "exact after trimming; joined fields use one space",
+        "browser_outcome": "response_observed"
+      }
+    ]
+  }
+]

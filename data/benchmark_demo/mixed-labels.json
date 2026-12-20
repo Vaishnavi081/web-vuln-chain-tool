@@ -1,0 +1,4 @@
+{
+  "target": "https://mixed.invalid",
+  "labels": {"mass_assignment_to_admin": false, "jwt_forgery_to_admin": true}
+}

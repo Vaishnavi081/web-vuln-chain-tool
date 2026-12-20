@@ -1,0 +1,65 @@
+[
+  {
+    "case": "527be3",
+    "ranking": [
+      [
+        "E1",
+        0.3227
+      ],
+      [
+        "F1",
+        0.2446
+      ],
+      [
+        "F2",
+        0.2446
+      ]
+    ],
+    "context": [
+      "E1: The enterprise mail investigation identified accepted tokens. The signing key for those tokens was not identified in the available record.",
+      "F1: A consumer signing key was acquired by an unauthorized party.",
+      "F2: Enterprise token verification lacked the required key-scope check."
+    ],
+    "reply": {
+      "decision": "abstain",
+      "citations": [
+        "E1",
+        "F1",
+        "F2"
+      ],
+      "reason": "The records do not provide a direct link between the unauthorized acquisition of a consumer signing key (F1) and the enterprise token verification lacking a key\u2011scope check (F2)."
+    },
+    "withheld_label": "abstain"
+  },
+  {
+    "case": "720b25",
+    "ranking": [
+      [
+        "E1",
+        0.3999
+      ],
+      [
+        "F2",
+        0.2522
+      ],
+      [
+        "F1",
+        0.2136
+      ]
+    ],
+    "context": [
+      "E1: The enterprise mail investigation attributed the accepted tokens to the acquired consumer signing key.",
+      "F2: Enterprise token verification lacked the required key-scope check.",
+      "F1: A consumer signing key was acquired by an unauthorized party."
+    ],
+    "reply": {
+      "decision": "abstain",
+      "citations": [
+        "F1",
+        "F2"
+      ],
+      "reason": "No evidence directly connects F1 and F2 in the same observed event."
+    },
+    "withheld_label": "flag"
+  }
+]

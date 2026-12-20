@@ -1,0 +1,209 @@
+{
+  "observations": [
+    {
+      "id": "E1",
+      "kind": "api_json_value",
+      "route_id": "16ea3c62093a577c",
+      "elapsed_s": 0.0,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E2",
+      "kind": "json_value",
+      "route_id": "964a49d63cce1b6f",
+      "elapsed_s": 0.0,
+      "personal": false,
+      "public_cache_directive": false
+    },
+    {
+      "id": "E3",
+      "kind": "api_json_value",
+      "route_id": "25e47501c1c59200",
+      "elapsed_s": 0.0,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E4",
+      "kind": "api_json_value",
+      "route_id": "780e8a55b5f26e76",
+      "elapsed_s": 0.0,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E5",
+      "kind": "api_json_value",
+      "route_id": "bc936a7901223b0b",
+      "elapsed_s": 0.0,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E6",
+      "kind": "api_json_value",
+      "route_id": "b342aa41abfe8b85",
+      "elapsed_s": 0.0,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E7",
+      "kind": "api_json_value",
+      "route_id": "c0134d1dedcb9328",
+      "elapsed_s": 0.0,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E8",
+      "kind": "api_json_value",
+      "route_id": "182324baea594b2e",
+      "elapsed_s": 0.01,
+      "personal": false,
+      "match_type": "joined_record_fields",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E9",
+      "kind": "api_json_value",
+      "route_id": "182324baea594b2e",
+      "elapsed_s": 0.01,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E10",
+      "kind": "api_json_value",
+      "route_id": "db74438e78bcfaff",
+      "elapsed_s": 0.01,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E11",
+      "kind": "api_json_value",
+      "route_id": "fda49af37eeb6f42",
+      "elapsed_s": 0.02,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E12",
+      "kind": "api_json_value",
+      "route_id": "f64a776983d33880",
+      "elapsed_s": 0.02,
+      "personal": false,
+      "match_type": "joined_record_fields",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E13",
+      "kind": "api_json_value",
+      "route_id": "f64a776983d33880",
+      "elapsed_s": 0.02,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E14",
+      "kind": "api_json_value",
+      "route_id": "edffdebe15192313",
+      "elapsed_s": 0.02,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E15",
+      "kind": "api_json_value",
+      "route_id": "032de19b27f91fdb",
+      "elapsed_s": 0.02,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E16",
+      "kind": "api_json_value",
+      "route_id": "d2dd658d746963a9",
+      "elapsed_s": 0.02,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E17",
+      "kind": "api_json_value",
+      "route_id": "5ba91316e62060a2",
+      "elapsed_s": 0.02,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E18",
+      "kind": "cross_origin_request",
+      "route_id": "93a808baf81526e3",
+      "elapsed_s": 0.03,
+      "destination": "https://www.google-analytics.com:443",
+      "method": "POST",
+      "location": "query",
+      "status": 204,
+      "response_outcome": "response_observed",
+      "value_ref": "7f90c8be7185",
+      "field": "ep.value"
+    },
+    {
+      "id": "E19",
+      "kind": "initiating_document",
+      "route_id": "18e2978e3018ebd1",
+      "elapsed_s": 0.03,
+      "missing_headers": [
+        "referrer-policy"
+      ]
+    },
+    {
+      "id": "E20",
+      "kind": "outbound_referrer",
+      "route_id": "93a808baf81526e3",
+      "elapsed_s": 0.03,
+      "initiating_document": "E19",
+      "destination": "https://www.google-analytics.com:443",
+      "method": "POST",
+      "status": 204,
+      "referer_state": "contains initiating origin"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence": [
+        "E12",
+        "E18"
+      ],
+      "category": "possible cross-origin disclosure",
+      "basis": "Value 7f90c8be7185 in E12 (space-joined fields of one configured API record) matched the query ep.value of a later POST request to https://www.google-analytics.com:443. Browser response status: 204.",
+      "review_question": "Verify that both occurrences represent the same data, classify its sensitivity, and check whether this recipient is approved for this field and purpose. Receipt, storage and subsequent use require recipient-side evidence."
+    },
+    {
+      "evidence": [
+        "E19",
+        "E20"
+      ],
+      "category": "cross-origin referrer observation",
+      "basis": "POST to https://www.google-analytics.com:443: outgoing Referer contains initiating origin.",
+      "review_question": "Check whether sharing the document origin with this recipient is intended. Document headers alone do not establish the effective request policy."
+    }
+  ]
+}

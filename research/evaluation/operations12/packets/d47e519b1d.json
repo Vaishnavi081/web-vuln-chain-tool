@@ -1,0 +1,5 @@
+{
+  "F1": "After a holiday lull, returning clients with cold caches requested more data than usual.",
+  "F2": "The managed gateway was designed to scale automatically.",
+  "E1": "The gateway failed to scale quickly enough for the demand spike. Packet drops subsided after engineers increased its capacity."
+}

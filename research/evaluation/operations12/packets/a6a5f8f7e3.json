@@ -1,0 +1,5 @@
+{
+  "F1": "Cluster networking selected route reflectors by a legacy node label.",
+  "F2": "A cluster upgrade took place during maintenance.",
+  "E1": "During maintenance, networking components were unhealthy and users experienced a prolonged outage."
+}

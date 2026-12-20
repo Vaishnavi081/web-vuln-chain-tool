@@ -1,0 +1,34 @@
+[
+  {
+    "case": "37ffb9",
+    "index": 31,
+    "page": "page_2",
+    "method": "POST",
+    "status": 204,
+    "mime": "text/plain;charset=UTF-8",
+    "event": "CLICK",
+    "element": "LABEL",
+    "documented_value_in_innerText": true,
+    "source_observations": 1,
+    "matches": 0,
+    "candidates": [],
+    "results": [],
+    "groq_calls": 0
+  },
+  {
+    "case": "c7b872",
+    "index": 30,
+    "page": "page_2",
+    "method": "POST",
+    "status": 204,
+    "mime": "text/plain;charset=UTF-8",
+    "event": "CLICK",
+    "element": "SELECT",
+    "documented_value_in_innerText": false,
+    "source_observations": 1,
+    "matches": 0,
+    "candidates": [],
+    "results": [],
+    "groq_calls": 0
+  }
+]

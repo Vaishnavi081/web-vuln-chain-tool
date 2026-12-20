@@ -1,0 +1,5 @@
+{
+  "F1": "The original database site retained writes that had not reached the secondary site.",
+  "F2": "Leadership moved to the secondary site during a connectivity interruption.",
+  "E1": "After reconnection monitoring reported multiple faults. Responders examined the database topology and restricted deployments during recovery."
+}

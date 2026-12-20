@@ -1,0 +1,150 @@
+[
+  {
+    "pair": [
+      "E2",
+      "E3"
+    ],
+    "ranking": [
+      {
+        "id": "S6",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "referrer-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.5474
+      },
+      {
+        "id": "S2",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-embedder-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.2696
+      },
+      {
+        "id": "S4",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-resource-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.2517
+      },
+      {
+        "id": "S3",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-opener-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.1393
+      },
+      {
+        "id": "S10",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-permitted-cross-domain-policies",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.1067
+      },
+      {
+        "id": "S1",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "content-security-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.0
+      },
+      {
+        "id": "S5",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "permissions-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.0
+      },
+      {
+        "id": "S7",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "strict-transport-security",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.0
+      },
+      {
+        "id": "S8",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-content-type-options",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.0
+      },
+      {
+        "id": "S9",
+        "type": "access_control",
+        "route_id": "63698cf241f55088",
+        "source": "nuclei",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-frame-options",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "matcher_status": true
+        },
+        "retrieval_score": 0.0
+      }
+    ]
+  }
+]

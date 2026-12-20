@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-18",
+  "method": "Capture actual assembled system instructions locally without sending a provider request.",
+  "prompt_sha256": "d10e7c8ad7e727aa625782ccb11abd37a0957ee9243cc4e3c725dd8eb948b4fc",
+  "frozen_hash_matches": true,
+  "prompt_requirement": "Cite exact nonempty substrings from F1, F2 and E1.",
+  "validator_requirement": "Each quote must match its record after whitespace normalization; cited record IDs must cover F1, F2 and E1.",
+  "alignment": "All-three-record coverage is explicitly instructed. No coverage alignment bug established.",
+  "validator_amendment_needed": false,
+  "existing_amendment": "whitespace_normalized_contiguous_v2",
+  "omission_rule": "Whitespace normalization does not permit omitting intervening words.",
+  "scoring_decision": {
+    "citation_invalid_counts_toward_classification_accuracy": false,
+    "basis": "The saved follow-up plan requires the first citation-compliant fresh r2 assessment before scoring. This records that interpretation explicitly after the follow-up.",
+    "retrospective_acceptance": false,
+    "qualifying_fresh_r2_assessments": 0,
+    "human_adjudication": "pending",
+    "sealed": false
+  },
+  "observations": {
+    "packet_groups": 1,
+    "revisions": 2,
+    "preserved_attempts": 7,
+    "proposed_co_occurs": 6,
+    "proposed_unknown": 1,
+    "classification_accuracy": null,
+    "interpretation": "Diagnostic proposed-class counts against a provisional label. Human ground truth remains unset. r2 proposals vary across fixed-input runs; these runs do not identify whether span revision affects output distributions.",
+    "r1": "Three failures under original exact-match v1; one passes retrospective v2 checks diagnostically.",
+    "r2": "Four failures under v2 because required F1/F2 citations are missing.",
+    "memorization": "identified; visible CVEs and function names disclose source identity. Recognition does not prove training-data memorization.",
+    "limits": "Repeated attempts on one candidate are correlated. Original validator versions differ. No scored replication or population citation-compliance estimate."
+  },
+  "next_state": "No further automatic retries. Human adjudication and a qualifying assessment remain blockers."
+}

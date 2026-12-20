@@ -1,0 +1,18 @@
+[
+ ["cross origin request referrer policy", ["/observations/2","/findings/1"]],
+ ["browser cross origin GET 200", ["/observations/2"]],
+ ["json value", ["/observations/0","/observations/1"]],
+ ["visible text", ["/observations/3"]],
+ ["unresolved human review", ["/reviews/0","/reviews/1"]],
+ ["content security policy", ["/findings/4"]],
+ ["strict transport security", ["/findings/3"]],
+ ["frame options", ["/findings/0"]],
+ ["words displayed on screen", ["/observations/3"]],
+ ["outstanding reviewer decisions", ["/reviews/0","/reviews/1"]],
+ ["successful browser request to another domain", ["/observations/2"]],
+ ["policy for sending the referring address", ["/findings/1"]],
+ ["restrictions on embedding documents in frames", ["/findings/0"]],
+ ["permitted sources of page scripts", ["/findings/4"]],
+ ["enforce encrypted connections", ["/findings/3"]],
+ ["browser feature permissions", ["/findings/9"]]
+]

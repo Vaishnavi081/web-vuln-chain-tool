@@ -1,0 +1,26 @@
+{
+  "target": "http://127.0.0.1:58765",
+  "findings": [
+    {
+      "type": "endpoint",
+      "value": "http://127.0.0.1:58765/rest/admin/application-configuration",
+      "source": "katana",
+      "severity": "info",
+      "detail": "method=GET crawled_from_source"
+    },
+    {
+      "type": "endpoint",
+      "value": "http://127.0.0.1:58765/rest/products/search",
+      "source": "katana",
+      "severity": "info",
+      "detail": "method=GET crawled_from_source"
+    },
+    {
+      "type": "endpoint",
+      "value": "http://127.0.0.1:58765/assets/i18n/en.json",
+      "source": "katana",
+      "severity": "info",
+      "detail": "method=GET crawled_from_source"
+    }
+  ]
+}

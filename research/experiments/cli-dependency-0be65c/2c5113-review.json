@@ -1,0 +1,31 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "retrieval": "TF-IDF",
+  "query": "enterprise tokens accepted signing key consumer scope",
+  "ranking": [
+    {
+      "id": "E1",
+      "score": 0.3999
+    },
+    {
+      "id": "F2",
+      "score": 0.2522
+    },
+    {
+      "id": "F1",
+      "score": 0.2136
+    }
+  ],
+  "context": {
+    "E1": "The enterprise mail investigation attributed the accepted tokens to the acquired consumer signing key.",
+    "F2": "Enterprise token verification lacked the required key-scope check.",
+    "F1": "A consumer signing key was acquired by an unauthorized party."
+  },
+  "review": {
+    "decision": "flag",
+    "e1_quote": "The enterprise mail investigation attributed the accepted tokens to the acquired consumer signing key.",
+    "relation_to_f1": "E1 attributes the accepted tokens to the acquired consumer signing key, implying that the unauthorized acquisition of the key (F1) is responsible for the token acceptance.",
+    "relation_to_f2": "E1 indicates that the accepted tokens were attributed to the key, suggesting that the lack of key-scope check (F2) allowed the tokens to be accepted.",
+    "dependency_explanation": "E1 connects the unauthorized acquisition of the consumer signing key (F1) to the acceptance of tokens, and also links the lack of key-scope check (F2) to the acceptance of tokens, implying a dependency chain: F1 \u2192 E1 \u2192 F2."
+  }
+}

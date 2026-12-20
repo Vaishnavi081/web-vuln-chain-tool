@@ -1,0 +1,11 @@
+{
+  "index_base": 0,
+  "cases": {
+    "98ddd6": 851,
+    "f81861": 624
+  },
+  "sha256": "cafba40aaa23fee06fd7d73e38e86c50e40d8477a1d82008fbdd1c2542a96efa",
+  "document": 582,
+  "edge": "reported medication name and dose in outbound analytics event parameter ep.value; origin-only disclosure cannot score",
+  "negative": "same page, receiver, route, method and status; scroll event without medication"
+}

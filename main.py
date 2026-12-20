@@ -1,0 +1,878 @@
+"""Automated Web Exploit Chain Discovery Tool.
+
+End-to-end pipeline: recon -> normalize -> reason -> validate -> benchmark.
+CLI interface supporting custom target URLs, ethical disclaimer confirmation,
+authenticated recon/validation, scanner selection, and JSON report export.
+"""
+
+import argparse
+import json
+import os
+import shlex
+import sys
+import time
+import tempfile
+import urllib.parse
+from uuid import uuid4
+from datetime import datetime, timezone
+
+from config.settings import (
+    TARGET_URL,
+    LLM_CONFIDENCE_THRESHOLD,
+    CHAIN_TYPES,
+    ENABLED_SCANNERS,
+    AGENTIC_RAG_ENABLED,
+    POST_AUTH_CHAINS,
+    ENTRY_CHAINS,
+)
+from config.profiles import get_profile
+from config.scope import ScopeContract, ScopeViolation
+from cascade.L5_executor.oracle import LabOracle
+from recon.recon_pipeline import run_recon
+from recon.katana_runner import run_katana
+from normalize.normalizer import normalize
+from normalize.interpretation import annotate_findings, promote_partial_findings, hypothesis_outcome, FINDING_CLASSES
+from reasoning.agentic_loop import generate_hypotheses
+from validation.validator import validate_all
+from validation.adaptive import validate_all_adaptive
+from validation.credentials import CredentialVault
+from benchmarking.baseline import count_baseline, remove_baseline_artifact, run_baseline
+from benchmarking.metrics import compute_metrics, load_labels, print_report, validation_health
+from web_chain_cli.live_planner import build_live_planning_report
+
+DISCLAIMER_BANNER = """
+======================================================================
+                     LEGAL & ETHICAL DISCLAIMER
+======================================================================
+ This tool is designed strictly for:
+   • Authorized penetration testing & defensive security verification
+   • Capture The Flag (CTF) security competitions
+   • Local / sandboxed security research environments
+
+ Scanning, probing, or attacking systems without prior explicit written
+ permission is ILLEGAL under computer crime legislation (e.g. the US
+ Computer Fraud and Abuse Act, UK Computer Misuse Act, and equivalent
+ laws globally).
+
+ Target System:
+   >> {target_url} <<
+
+ By proceeding, you certify that you have full ownership of, or express
+ written authorization from the owner to assess, the target system above.
+======================================================================
+"""
+
+
+def step_to_curl(step: dict, base_url: str) -> str:
+    """Formats an executable HTTP step into a runnable copy-paste curl command."""
+    if step.get("action") == "forge_jwt":
+        return f"# [Local Action] Forge JWT via {step.get('strategy', 'none')} -> bind {{{{{step.get('bind', 'forged_token')}}}}}"
+
+    method = step.get("method", "GET").upper()
+    path = step.get("path", "/")
+    if path.startswith("http://") or path.startswith("https://"):
+        url = path
+    elif path.startswith("/"):
+        parsed = urllib.parse.urlsplit(base_url)
+        origin = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc else base_url.rstrip("/")
+        url = origin + path
+    else:
+        url = base_url.rstrip("/") + ("/" + path.lstrip("/"))
+    parts = [f"curl -s -i -X {shlex.quote(method)} {shlex.quote(url)}"]
+
+    headers = dict(step.get("headers") or {})
+    for k, v in headers.items():
+        parts.append(f"-H {shlex.quote(f'{k}: {v}')}")
+
+    body = step.get("body")
+    is_form = (
+        step.get("body_format") == "form"
+        or "application/x-www-form-urlencoded" in str(headers.get("Content-Type", "")).lower()
+    )
+
+    if body is not None:
+        if is_form:
+            if isinstance(body, dict):
+                parts.append(f"--data {shlex.quote(urllib.parse.urlencode(body))}")
+            else:
+                parts.append(f"--data {shlex.quote(str(body))}")
+        elif isinstance(body, (dict, list)):
+            if not any(k.lower() == "content-type" for k in headers):
+                parts.append("-H 'Content-Type: application/json'")
+            parts.append(f"--data {shlex.quote(json.dumps(body))}")
+        else:
+            parts.append(f"--data {shlex.quote(str(body))}")
+
+    if step.get("allow_redirects") is False:
+        parts.append("--max-redirs 0")
+
+    return " \\\n        ".join(parts)
+
+
+def parse_cookie_string(cookie_str: str) -> dict:
+    """Parses a cookie string (e.g. 'a=1; b=2') into a dict."""
+    cookies = {}
+    for part in cookie_str.split(";"):
+        if "=" in part:
+            k, v = part.strip().split("=", 1)
+            cookies[k.strip()] = v.strip()
+    return cookies
+
+
+_AUTH_HEADER_NAMES = {
+    "authorization", "proxy-authorization", "x-api-key", "x-auth-token",
+    "x-access-token", "x-session-id", "x-session-token",
+}
+
+
+def has_authentication_context(cookies: dict | None = None,
+                               headers: dict | None = None) -> bool:
+    """Return whether the caller supplied credentials, rather than any header."""
+    if cookies:
+        return True
+    return any(str(name).strip().lower() in _AUTH_HEADER_NAMES
+               for name in (headers or {}))
+
+
+def _finding_class_counts(findings: list[dict]) -> dict[str, int]:
+    counts = {name: 0 for name in FINDING_CLASSES}
+    for finding in findings:
+        primary = finding.get("primary_class")
+        if primary in counts:
+            counts[primary] += 1
+    return counts
+
+
+def _coverage_gaps(findings: list[dict], hypotheses: list) -> list[str]:
+    """Report classes with neither an observation nor an attempted family."""
+    observed = {item.get("primary_class") for item in findings}
+    attempted = set()
+    for hypothesis in hypotheses:
+        family = hypothesis.chain_type if hasattr(hypothesis, "chain_type") else hypothesis.get("chain_type")
+        if family:
+            attempted.add(str(family))
+    # Keep this conservative: a class is covered if it has a finding or any
+    # family attempt mentions that class in its configured definition.
+    from config.settings import CHAIN_DEFINITIONS
+    class_terms = {
+        "exposure": ("exposure", "secret", "file_read"),
+        "authn": ("auth", "login", "session"),
+        "authz": ("idor", "authorization", "admin", "privilege"),
+        "session": ("session", "jwt", "redirect", "cors"),
+        "injection": ("injection", "sqli", "ssti", "ssrf", "deserialization", "pollution"),
+        "data_flow": ("ssrf", "file_read", "data_theft"),
+        "client_policy": ("cors", "redirect"),
+        "availability": ("race",),
+        "configuration": (),
+    }
+    gaps = []
+    for class_name in FINDING_CLASSES:
+        if class_name in observed:
+            continue
+        if any(any(term in str(CHAIN_DEFINITIONS.get(family, "")).lower()
+                   for term in class_terms.get(class_name, ())) for family in attempted):
+            continue
+        gaps.append(class_name)
+    return gaps
+
+
+def prompt_authorization(target_url: str, auto_agree: bool = False) -> bool:
+    """Displays the legal disclaimer and prompts the user to verify authorization."""
+    print(DISCLAIMER_BANNER.format(target_url=target_url))
+
+    if auto_agree:
+        print("[✓] Authorization acknowledged via --yes flag.\n")
+        return True
+
+    # If running non-interactively (piped, CI) without --yes, abort safely
+    if not sys.stdin.isatty():
+        print(
+            "[!] Error: Non-interactive session detected without explicit authorization.\n"
+            "    Pass --yes (-y) if you are running automated authorized scans in CI/CTF.\n"
+        )
+        return False
+
+    try:
+        response = input("Do you confirm you have explicit authorization to test this target? [y/N]: ")
+        confirmed = response.strip().lower() in ("y", "yes")
+        if confirmed:
+            print("[✓] Authorization confirmed by user.\n")
+            return True
+        else:
+            print("[✗] Authorization not confirmed. Aborting scan.\n")
+            return False
+    except (KeyboardInterrupt, EOFError):
+        print("\n[!] Execution aborted by user.\n")
+        return False
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Builds command-line argument parser."""
+    parser = argparse.ArgumentParser(
+        prog="exploit-chain",
+        description="Automated Web Exploit Chain Discovery Tool for CTFs & Penetration Testing.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  # Scan a CTF or local challenge target:
+  exploit-chain http://127.0.0.1:8080
+
+  # Authenticated scan behind login (e.g. DVWA, admin portals):
+  exploit-chain http://127.0.0.1:8080 -b "PHPSESSID=abc123; security=low" -y
+
+  # Scan with auto-confirmed disclaimer in CTF/CI:
+  exploit-chain -t http://challenge.ctf:8000 -y
+
+  # Run only Katana and Arjun with custom confidence and JSON export:
+  exploit-chain http://127.0.0.1:8080 -s katana,arjun -c 0.6 -o report.json
+        """,
+    )
+
+    parser.add_argument(
+        "target_pos",
+        nargs="?",
+        metavar="TARGET_URL",
+        help="Target base URL (e.g. http://127.0.0.1:8080). Overrides .env TARGET_URL.",
+    )
+    parser.add_argument(
+        "-t",
+        "--target",
+        dest="target_flag",
+        help="Alternative flag to set target URL.",
+    )
+    parser.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        help="Acknowledge ethical disclaimer and confirm authorization non-interactively.",
+    )
+    parser.add_argument(
+        "-b",
+        "--cookie",
+        help="Cookie string for authenticated recon & validation (e.g. 'PHPSESSID=abc; security=low').",
+    )
+    parser.add_argument(
+        "-H",
+        "--header",
+        action="append",
+        dest="headers",
+        default=[],
+        help="Custom header to include in recon and validation requests (can be repeated).",
+    )
+    parser.add_argument(
+        "--scope", metavar="FILE",
+        help="Load an allowlist, denied paths, request limits, kill switch, and audit log from YAML.",
+    )
+    parser.add_argument(
+        "--lab-oracle", metavar="FILE",
+        help="Require mapped seeded-canary checks from a private local-lab oracle manifest.",
+    )
+    scanner_group = parser.add_mutually_exclusive_group()
+    scanner_group.add_argument(
+        "-s",
+        "--scanners",
+        default=None,
+        help=(
+            f"Comma-separated list of scanners to run (nuclei,ffuf,katana,arjun). "
+            f"Default: {','.join(ENABLED_SCANNERS)}"
+        ),
+    )
+    scanner_group.add_argument(
+        "--aggressive", action="store_true",
+        help="Run the full scanner set (Katana, FFUF, Nuclei, Arjun); runs serially by default.",
+    )
+    parser.add_argument(
+        "-c",
+        "--confidence",
+        type=float,
+        default=None,
+        help=f"LLM confidence threshold (0.0 - 1.0). Default: {LLM_CONFIDENCE_THRESHOLD}",
+    )
+
+    rag_group = parser.add_mutually_exclusive_group()
+    rag_group.add_argument(
+        "--rag",
+        dest="use_rag",
+        action="store_true",
+        default=None,
+        help="Force enable TF-IDF RAG semantic retrieval layer.",
+    )
+    rag_group.add_argument(
+        "--no-rag",
+        dest="use_rag",
+        action="store_false",
+        default=None,
+        help="Disable RAG semantic retrieval; reason over all findings.",
+    )
+
+    parser.add_argument(
+        "-o",
+        "--output",
+        metavar="FILE",
+        help="Export final confirmed chains, findings, curl PoCs, and metrics as JSON.",
+    )
+    parser.add_argument(
+        "--summary-only", action="store_true",
+        help="Keep the final CLI summary aggregate-only; if --output is set, export aggregate JSON only.",
+    )
+    parser.add_argument(
+        "--benchmark-labels", metavar="FILE",
+        help="Read expected chain-family labels for this target for benchmark scoring.",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=("generic", "juice-shop", "test-fixture"),
+        default=os.getenv("APP_PROFILE", "generic"),
+        help="Application request profile used by curated workflows.",
+    )
+    parser.add_argument(
+        "--reasoning-mode",
+        choices=("hybrid", "fallback", "llm"),
+        default=os.getenv("REASONING_MODE", "hybrid"),
+        help="Use model plus deterministic plans, deterministic plans only, or model plans only.",
+    )
+    adaptive_group = parser.add_mutually_exclusive_group()
+    adaptive_group.add_argument(
+        "--adaptive", dest="adaptive", action="store_true", default=None,
+        help="Execute workflows step by step and update live findings after each response.",
+    )
+    adaptive_group.add_argument(
+        "--no-adaptive", dest="adaptive", action="store_false", default=None,
+        help="Use the batch validator instead of the adaptive workflow executor.",
+    )
+
+    parser.add_argument("--baseline", action="store_true",
+                        help="Explicitly request an additional Nuclei comparison run.")
+    parser.add_argument("--offline", action="store_true",
+                        help="Review local files only. Use --offline --help for accepted inputs.")
+    return parser
+
+
+def write_private_report(path, data):
+    """Replace the destination only after a private, same-directory write succeeds."""
+    from web_chain_cli.report_contract import prepare
+    prepare(data)
+    directory = os.path.dirname(os.path.abspath(path))
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory,
+                                     delete=False) as stream:
+        try:
+            json.dump(data, stream, indent=2, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+            stream.close()
+            os.replace(stream.name, path)
+        finally:
+            if os.path.exists(stream.name):
+                os.unlink(stream.name)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if "--offline" in argv:
+        from benchmarking.review import main as review_saved_files
+        return review_saved_files([arg for arg in argv if arg != "--offline"])
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.offline:
+        parser.error("Use the full --offline flag for local review.")
+    if os.getenv("SKIP_RECON", "").strip().lower() in ("true", "1", "yes"):
+        parser.error("SKIP_RECON blocks live runs. Use --offline to review local files.")
+    start = time.monotonic()
+    run_id = str(uuid4())
+
+    # Determine effective target URL (CLI positional > CLI flag > .env TARGET_URL)
+    target = args.target_pos or args.target_flag or TARGET_URL
+    if not target or target.strip() == "":
+        parser.print_help()
+        print("\n[!] Error: No target URL specified via CLI or .env TARGET_URL.")
+        sys.exit(1)
+
+    target = target.strip()
+    if not target.startswith("http://") and not target.startswith("https://"):
+        target = "http://" + target
+    try:
+        scope = ScopeContract.load(args.scope) if args.scope else ScopeContract.for_target(target)
+        scope.check_url(target)
+        scope.check_active()
+    except (OSError, ValueError, ScopeViolation) as exc:
+        parser.error(f"Invalid scope contract: {exc}")
+    lab_oracle = None
+    if args.lab_oracle:
+        try:
+            lab_oracle = LabOracle.load(args.lab_oracle)
+            lab_oracle.check_target(target)
+            if lab_oracle.target_origin not in scope.allowed_origins:
+                parser.error("Lab oracle target origin is outside the configured scope allowlist")
+        except (OSError, ValueError) as exc:
+            parser.error(f"Invalid lab oracle configuration: {exc}")
+    try:
+        labels = load_labels(args.benchmark_labels, target, CHAIN_TYPES) if args.benchmark_labels else None
+    except (OSError, ValueError) as exc:
+        parser.error(f"Invalid benchmark labels: {exc}")
+
+    # Ethical disclaimer check
+    if not prompt_authorization(target, auto_agree=args.yes):
+        sys.exit(1)
+
+    # Scanners selection
+    if args.aggressive:
+        enabled_scanners = ["katana", "ffuf", "nuclei", "arjun"]
+    elif args.scanners is not None:
+        enabled_scanners = [s.strip().lower() for s in args.scanners.split(",") if s.strip()]
+    else:
+        enabled_scanners = ENABLED_SCANNERS
+    enabled_scanners = list(dict.fromkeys(enabled_scanners))
+    if not enabled_scanners or set(enabled_scanners) - {"nuclei", "katana", "ffuf", "arjun"}:
+        parser.error("Expected a nonempty list of supported scanners")
+    try:
+        scope.check_scanners(enabled_scanners)
+    except ValueError as exc:
+        parser.error(f"Scanner selection exceeds scope: {exc}")
+    if args.baseline and "nuclei" not in enabled_scanners:
+        parser.error("--baseline requires Nuclei in the selected scanners")
+
+    # Auth headers / cookies
+    cookie_str = args.cookie or os.getenv("AUTH_COOKIE")
+    initial_cookies = parse_cookie_string(cookie_str) if cookie_str else {}
+
+    custom_headers = list(args.headers)
+    if os.getenv("AUTH_HEADER"):
+        custom_headers.append(os.getenv("AUTH_HEADER"))
+
+    recon_headers = list(custom_headers)
+    if cookie_str:
+        recon_headers.append(f"Cookie: {cookie_str}")
+
+    initial_headers = {}
+    for h in custom_headers:
+        if ":" in h:
+            k, v = h.split(":", 1)
+            initial_headers[k.strip()] = v.strip()
+
+    # Confidence threshold
+    confidence_thresh = args.confidence if args.confidence is not None else LLM_CONFIDENCE_THRESHOLD
+
+    # RAG toggle
+    use_rag = args.use_rag if args.use_rag is not None else AGENTIC_RAG_ENABLED
+    use_adaptive = args.adaptive if args.adaptive is not None else os.getenv(
+        "ADAPTIVE_WORKFLOW_ENABLED", "true"
+    ).lower() in ("1", "true", "yes")
+    use_llm = args.reasoning_mode != "fallback"
+
+    print(f"\n{'='*55}")
+    print("  AUTOMATED WEB EXPLOIT CHAIN DISCOVERY TOOL")
+    print(f"{'='*55}\n")
+    print(f"Target:                   {target}")
+    print(f"Active Scanners:          {', '.join(enabled_scanners)}")
+    print(f"LLM Confidence Threshold: {confidence_thresh}")
+    print(f"RAG Reasoning Layer:      {'ENABLED (TF-IDF)' if use_rag else 'DISABLED'}")
+    print(f"Adaptive Workflow:        {'ENABLED' if use_adaptive else 'DISABLED'}")
+    print(f"Reasoning Mode:           {args.reasoning_mode}")
+    if cookie_str:
+        print("Session Authentication:   Active (credentials redacted)")
+    print()
+
+    # ── Step 1: Reconnaissance ──────────────────────────────────────
+    print("[1/6] Running reconnaissance against target …")
+    try:
+        recon_paths = run_recon(target, enabled_scanners=enabled_scanners,
+                                headers=recon_headers, scope=scope)
+        if lab_oracle is not None:
+            lab_oracle.bind_run(recon_paths.get("run_id", run_id))
+        target_url = recon_paths.get("effective_url", target)
+        scanner_status = recon_paths.get("scanner_status", {})
+        if scanner_status:
+            print("      Scanner outcomes: " + ", ".join(
+                f"{name}={status}" for name, status in scanner_status.items()
+            ))
+        if recon_paths.get("nuclei"):
+            print(f"      ✓ Nuclei output: {recon_paths['nuclei']}")
+        if recon_paths.get("ffuf"):
+            print(f"      ✓ ffuf output:   {recon_paths['ffuf']}")
+        if recon_paths.get("katana"):
+            print(f"      ✓ Katana output: {recon_paths['katana']}")
+        if recon_paths.get("arjun"):
+            print(f"      ✓ Arjun output:  {recon_paths['arjun']}")
+    except Exception as e:
+        print(f"      ✗ Recon failed: {e}")
+        sys.exit(1)
+
+    # ── Step 2: Normalize ───────────────────────────────────────────
+    print("\n[2/6] Normalizing findings …")
+    findings = normalize(
+        nuclei_path=recon_paths.get("nuclei"),
+        ffuf_path=recon_paths.get("ffuf"),
+        katana_path=recon_paths.get("katana"),
+        arjun_path=recon_paths.get("arjun"),
+    )
+    credential_vault = CredentialVault()
+    credential_vault.capture(recon_paths.get("katana"), findings)
+    print(f"      ✓ {len(findings)} normalized findings")
+    if not findings:
+        print("      ⚠ No findings produced. Continuing to save an empty-result report.")
+
+    # Advisory, in-memory PDDL-style planning. It never creates HTTP steps or
+    # feeds planner actions into the validator.
+    planner_report = build_live_planning_report(findings, target_url)
+    planner_comparison = planner_report["comparison"]
+    print(
+        "      ✓ In-memory planner: "
+        f"graph={planner_comparison['graph_chain_count']}, "
+        f"pddl={planner_comparison['pddl_chain_count']}, "
+        f"overlap={len(planner_comparison['overlap'])} "
+        f"(states explored={planner_comparison['states_explored']})"
+    )
+
+    # ── Step 3: Reasoning (Pass 1 — entry-level chains only) ─────────
+    # Action masking: skip post-auth chains (IDOR, JWT privilege escalation)
+    # when no authenticated session exists yet.  This eliminates the most
+    # common LLM hallucination (attacking /admin without logging in first)
+    # and halves the API calls on unauthenticated scans.
+    has_initial_auth = has_authentication_context(initial_cookies, initial_headers)
+    pass1_chains = CHAIN_TYPES if has_initial_auth else ENTRY_CHAINS
+
+    print(f"\n[3/6] Generating candidate exploit-chain hypotheses …")
+    if not has_initial_auth:
+        print(f"      ⊘ Action masking: skipping post-auth chains {POST_AUTH_CHAINS}")
+        print(f"        (no session token yet — will unlock after auth bypass)")
+    hypotheses = generate_hypotheses(
+        findings, use_rag=use_rag, threshold=confidence_thresh,
+        profile=args.profile,
+        use_llm=use_llm,
+        target_chains=pass1_chains,
+    )
+    credential_vault.attach(hypotheses)
+    credential_vault.clear()
+    print(f"      ✓ {len(hypotheses)} hypotheses proposed")
+    if not args.summary_only:
+        for h in hypotheses:
+            source_tag = f"[{h.source}|{h.confidence:.2f}]"
+            print(f"        • [{h.chain_type}] {source_tag} {h.reasoning[:70]}…")
+
+    # ── Step 4: Validation (Pass 1) ─────────────────────────────────
+    print(f"\n[4/6] Validating hypotheses against live target ({target_url}) …")
+    validate_fn = validate_all_adaptive if use_adaptive else validate_all
+    validation_options = {
+        "initial_headers": initial_headers,
+        "initial_cookies": initial_cookies,
+        "scope": scope,
+    }
+    if lab_oracle is not None:
+        validation_options["lab_oracle"] = lab_oracle
+    if use_adaptive:
+        validation_options.update({
+            "repair_with_llm": use_llm,
+            "profile": args.profile,
+        })
+    confirmed = validate_fn(hypotheses, target_url, **validation_options)
+    # Adaptive validation can reveal live routes, response markers, and
+    # authentication hints that were not present in scanner output. Feed those
+    # observations into the next reasoning pass.
+    known_finding_keys = {
+        (str(item.get("source")), str(item.get("value")), str(item.get("detail")))
+        for item in findings
+    }
+    live_observations = []
+    for hypothesis in hypotheses:
+        for observation in hypothesis.findings_used:
+            if observation.get("source") != "adaptive_validator":
+                continue
+            key = (str(observation.get("source")), str(observation.get("value")),
+                   str(observation.get("detail")))
+            if key not in known_finding_keys:
+                live_observations.append(observation)
+                known_finding_keys.add(key)
+    if live_observations:
+        findings.extend(live_observations)
+        findings = annotate_findings(findings)
+        print(f"      ✓ Added {len(live_observations)} live observations to the finding set")
+    print(f"\n      ✓ {len(confirmed)} chains confirmed in Pass 1")
+    if not args.summary_only:
+        for c in confirmed:
+            print(
+                f"        • [{c.chain_type}] via {c.source} steps "
+                f"(confidence={c.confidence:.2f})"
+            )
+
+    # ── Step 4.5: One-Shot Loop (post-exploitation authenticated re-scan) ──
+    # If Pass 1 confirmed an auth bypass and captured a token/cookie,
+    # run Katana once more *behind* that credential to discover protected
+    # endpoints, then reason + validate post-auth chains (IDOR, JWT priv-esc).
+    _AUTH_KEYS = {"token", "session_id", "sess", "PHPSESSID", "auth_token",
+                  "access_token", "jwt", "cookie", "session"}
+
+    # Keep each successful chain's credentials together. Combining tokens and
+    # cookies from unrelated hypotheses can create an invalid hybrid session.
+    acquired_candidates = []
+    for c in confirmed:
+        chain_context = {}
+        for key, val in c.extracted_context.items():
+            if key.lower() in {k.lower() for k in _AUTH_KEYS} or "token" in key.lower() or "sess" in key.lower():
+                chain_context[key] = val
+        if chain_context:
+            acquired_candidates.append((c.confidence, c.chain_type, chain_context))
+
+    acquired_context = {}
+    acquired_source = None
+    if acquired_candidates:
+        _, acquired_source, acquired_context = max(
+            acquired_candidates, key=lambda item: item[0]
+        )
+
+    if acquired_context and not has_initial_auth and "katana" in enabled_scanners:
+        print(f"\n      ┌─────────────────────────────────────────────────┐")
+        print(f"      │  🔓 ONE-SHOT LOOP: Auth bypass confirmed!       │")
+        print(f"      │  Running authenticated crawl + Pass 2 …         │")
+        print(f"      └─────────────────────────────────────────────────┘")
+        print(f"      Acquired credentials from {acquired_source}: {list(acquired_context.keys())}")
+
+        # Build auth headers for the incremental crawl
+        loop_headers = dict(initial_headers)
+        loop_cookies = dict(initial_cookies)
+        for key, val in acquired_context.items():
+            if "token" in key.lower() or "jwt" in key.lower() or "auth" in key.lower():
+                loop_headers["Authorization"] = f"Bearer {val}"
+            else:
+                loop_cookies[key] = str(val)
+
+        # Incremental Katana crawl behind the captured cookie/token
+        crawl_headers = []
+        if loop_cookies:
+            cookie_str_loop = "; ".join(f"{k}={v}" for k, v in loop_cookies.items())
+            crawl_headers.append(f"Cookie: {cookie_str_loop}")
+        for k, v in loop_headers.items():
+            crawl_headers.append(f"{k}: {v}")
+
+        incremental_output = os.path.join(
+            recon_paths["run_dir"],
+            "katana_pass2.jsonl",
+        )
+        print(f"      [loop] Running authenticated Katana crawl …")
+        katana_result = run_katana(target_url, output_path=incremental_output,
+                                  headers=crawl_headers, scope=scope)
+
+        all_findings = list(findings)
+        if katana_result:
+            # Normalize new findings and merge (deduplicate by value)
+            new_findings = normalize(katana_path=katana_result)
+            existing_values = {f.get("value") for f in findings}
+            novel = [f for f in new_findings if f.get("value") not in existing_values]
+            print(f"      [loop] ✓ {len(new_findings)} findings from auth crawl, "
+                  f"{len(novel)} are new")
+            if novel:
+                all_findings.extend(novel)
+                findings = all_findings
+        else:
+            print(f"      [loop] ℹ Authenticated Katana crawl returned no results/skipped; evaluating existing findings")
+
+        # Pass 2 reasoning: only post-auth chains
+        print(f"      [loop] Generating Pass 2 hypotheses for {POST_AUTH_CHAINS} …")
+        pass2_hypotheses = generate_hypotheses(
+            all_findings, use_rag=use_rag, threshold=confidence_thresh,
+            profile=args.profile,
+            use_llm=use_llm,
+            target_chains=POST_AUTH_CHAINS,
+        )
+        print(f"      [loop] ✓ {len(pass2_hypotheses)} Pass 2 hypotheses")
+        hypotheses.extend(pass2_hypotheses)
+
+        # Pass 2 validation with acquired session
+        if pass2_hypotheses:
+            print(f"      [loop] Validating Pass 2 against {target_url} …")
+            pass2_options = {
+                "initial_headers": loop_headers,
+                "initial_cookies": loop_cookies,
+                "scope": scope,
+            }
+            if lab_oracle is not None:
+                pass2_options["lab_oracle"] = lab_oracle
+            if use_adaptive:
+                pass2_options.update({
+                    "repair_with_llm": use_llm,
+                    "profile": args.profile,
+                })
+            pass2_confirmed = validate_fn(pass2_hypotheses, target_url, **pass2_options)
+            print(f"      [loop] ✓ {len(pass2_confirmed)} Pass 2 chains confirmed")
+
+            # Merge into main confirmed list (avoid duplicates)
+            confirmed_types = {c.chain_type for c in confirmed}
+            for c2 in pass2_confirmed:
+                if c2.chain_type not in confirmed_types:
+                    confirmed.append(c2)
+                    confirmed_types.add(c2.chain_type)
+                    if not args.summary_only:
+                        print(f"        • [{c2.chain_type}] via {c2.source} "
+                              f"(confidence={c2.confidence:.2f}) — NEW from Pass 2")
+    elif acquired_context and has_initial_auth:
+        print(f"\n      [loop] ℹ Auth context acquired but initial auth was provided — "
+              f"skipping one-shot loop (post-auth chains already in Pass 1)")
+
+    # Promote verified intermediate effects into the same finding stream as
+    # scanner observations. This keeps a failed final assertion from hiding a
+    # useful partial result and does not invent routes or challenge-specific
+    # facts.
+    findings = promote_partial_findings(
+        annotate_findings(findings),
+        [hypothesis.to_dict() for hypothesis in hypotheses],
+    )
+    partial_count = sum(
+        1 for hypothesis in hypotheses
+        if hypothesis_outcome(hypothesis) == "partial"
+    )
+    finding_class_counts = _finding_class_counts(findings)
+    coverage_gaps = _coverage_gaps(findings, hypotheses)
+
+    print(f"\n      ✓ Total confirmed chains: {len(confirmed)}")
+
+    if not args.summary_only:
+        for hypothesis in hypotheses:
+            if hypothesis.status != "confirmed":
+                print(f"      [{hypothesis.status}] {hypothesis.chain_type}: {hypothesis.validation_reason}")
+
+    # ── Step 5: Baseline ────────────────────────────────────────────
+    baseline_count = None
+    baseline_status = "disabled"
+    health = validation_health(hypotheses)
+    if args.baseline and (health["http_429"] or health["http_503"]):
+        baseline_status = "skipped_backpressure"
+        print("\n[5/6] Skipping comparison after an HTTP 429 or 503 response.")
+    elif args.baseline:
+        nuclei_status = scanner_status.get("nuclei")
+        if nuclei_status in {"timed_out", "failed", "unavailable", "empty"}:
+            baseline_status = "skipped_main_nuclei_incomplete"
+            print("\n[5/6] Skipping baseline because the main Nuclei scan did not complete.")
+        else:
+            print("\n[5/6] Running requested baseline comparison …")
+            baseline_path = None
+            try:
+                baseline_path = run_baseline(target_url, scope=scope)
+                baseline_count = count_baseline(baseline_path)
+                baseline_status = "completed"
+            except Exception as exc:
+                baseline_status = "failed"
+                print(f"      Baseline failed ({type(exc).__name__})")
+            finally:
+                try:
+                    remove_baseline_artifact(baseline_path)
+                except OSError:
+                    print("      Temporary baseline cleanup incomplete.")
+    else:
+        print("\n[5/6] Baseline comparison disabled.")
+
+    # ── Step 6: Metrics & Reproducible PoC ───────────────────────────
+    print("\n[6/6] Computing benchmark metrics …")
+    if labels is not None and target_url != target:
+        print("      Effective target differs from the labelled target. Benchmark scores omitted.")
+        labels = None
+    metrics = compute_metrics(hypotheses, labels, scanner_status)
+    metrics["validation_health"] = health
+    metrics["baseline_findings_count"] = baseline_count
+    metrics["baseline_status"] = baseline_status
+    metrics["partial_chains"] = partial_count
+    metrics["finding_class_counts"] = finding_class_counts
+    metrics["coverage_gaps"] = coverage_gaps
+    metrics["scope"] = scope.summary()
+    metrics["lab_oracle_enabled"] = lab_oracle is not None
+    metrics["planner"] = planner_report["comparison"]
+    if lab_oracle is not None:
+        metrics["lab_oracle_target_id"] = lab_oracle.target_id
+    from cascade.L2_belief import build_belief_state
+    belief_state = build_belief_state(findings, hypotheses, scanner_status)
+    metrics["belief_truth_counts"] = belief_state["truth_counts"]
+    print_report(metrics, baseline_count)
+
+    # Print Proof-of-Concept curl commands for confirmed chains
+    if confirmed and not args.summary_only:
+        print("\n" + "=" * 55)
+        print("  REPRODUCIBLE PROOF-OF-CONCEPT (PoC) CHAINS")
+        print("=" * 55)
+        for i, c in enumerate(confirmed, 1):
+            print(f"\n[{i}] Chain: {c.chain_type} (source: {c.source}, confidence: {c.confidence:.2f})")
+            print(f"    Reasoning: {c.reasoning}")
+            print(f"    Reproducible Exploit Sequence:")
+            for s_idx, s in enumerate(c.steps, 1):
+                curl_cmd = step_to_curl(s, target_url)
+                print(f"      Step {s_idx}: {s.get('note', '')}")
+                print(f"        {curl_cmd}\n")
+
+    from web_chain_cli.terminal_summary import render_summary
+    print(render_summary(
+        len(findings), scanner_status, metrics,
+        [h.to_dict().get("outcome") or h.status for h in hypotheses],
+        findings=findings, hypotheses=hypotheses, target=target_url,
+        duration_seconds=time.monotonic() - start,
+        summary_only=args.summary_only,
+        belief_state=belief_state,
+        planner_report=planner_report,
+        color=sys.stdout.isatty() and "NO_COLOR" not in os.environ,
+    ))
+
+    # Optional export to JSON
+    if args.output:
+        report_data = {
+            "mode": "legacy_live_pipeline",
+            "schema_version": 2,
+            "run_id": recon_paths.get("run_id", run_id),
+            "duration_seconds": round(time.monotonic() - start, 2),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "scanner_status": scanner_status,
+            "rag_enabled": use_rag,
+            "adaptive_enabled": use_adaptive,
+            "reasoning_mode": args.reasoning_mode,
+            "authenticated": has_initial_auth,
+            "profile": args.profile,
+            "profile_adapter": get_profile(args.profile).get("adapter", "generic"),
+            "profile_fields_used": sorted(
+                key for key, value in get_profile(args.profile).items()
+                if key not in {"adapter", "route_aliases"} and value
+            ),
+            "observed_evidence": {
+                "finding_count": len(findings),
+                "sources": sorted({str(item.get("source", "unknown")) for item in findings}),
+            },
+            "findings_count": len(findings),
+            "metrics": metrics,
+            "planner": (
+                planner_report if not args.summary_only else {
+                    "schema_version": planner_report["schema_version"],
+                    "status": planner_report["status"],
+                    "objective": planner_report["objective"],
+                    "semantics": planner_report["semantics"],
+                    "comparison": planner_report["comparison"],
+                    "invariants": planner_report["invariants"],
+                }
+            ),
+            "belief_state": ({
+                "schema_version": belief_state["schema_version"],
+                "truth_counts": belief_state["truth_counts"],
+                "hypothesis_count": len(belief_state["hypotheses"]),
+            } if args.summary_only else belief_state),
+        }
+        if not args.summary_only:
+            report_data.update({
+                "target": target_url,
+                "artifact_directory": recon_paths.get("run_dir"),
+                "scanners_used": enabled_scanners,
+                "authentication_context": {
+                    "cookies": sorted(initial_cookies),
+                    "headers": sorted(k for k in initial_headers if k.lower() in _AUTH_HEADER_NAMES),
+                },
+                "findings": findings,
+                "hypotheses_proposed": [h.to_dict() for h in hypotheses],
+                "chains_confirmed": [
+                    {**c.to_dict(), "curl_pocs": [step_to_curl(s, target_url) for s in c.steps]}
+                    for c in confirmed
+                ],
+            })
+        try:
+            write_private_report(args.output, report_data)
+            print(f"\n[✓] Exported JSON report to: {args.output}")
+        except Exception as e:
+            print(f"\n[⚠] Failed to write report to {args.output}: {e}", file=sys.stderr)
+            raise SystemExit(1) from None
+
+    return confirmed, metrics
+
+
+if __name__ == "__main__":
+    main()

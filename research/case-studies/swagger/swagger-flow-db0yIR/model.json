@@ -1,0 +1,204 @@
+[
+  {
+    "input": {
+      "browser_link": [
+        "E1",
+        "E3"
+      ],
+      "observed": [
+        "json_value",
+        "cross_origin_request"
+      ],
+      "category": "possible cross-origin disclosure",
+      "eligible": {
+        "S4": "referrer-policy",
+        "S5": "cross-origin-embedder-policy",
+        "S6": "cross-origin-resource-policy",
+        "S10": "cross-origin-opener-policy",
+        "S3": "x-permitted-cross-domain-policies"
+      },
+      "eligibility_basis": "same missing header independently measured on browser source response",
+      "same_source_route": true,
+      "scanner_records": [
+        {
+          "id": "S4",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "referrer-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        },
+        {
+          "id": "S5",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-embedder-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        },
+        {
+          "id": "S6",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-resource-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        },
+        {
+          "id": "S10",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-opener-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        },
+        {
+          "id": "S3",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "x-permitted-cross-domain-policies",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        }
+      ]
+    },
+    "output": {
+      "scanner_id": "S6",
+      "browser_link": [
+        "E1",
+        "E3"
+      ],
+      "assessments": {
+        "S4": "Missing Referrer-Policy may expose referrer information but does not directly enable cross-origin disclosure in this request.",
+        "S5": "Missing Cross-Origin-Embedder-Policy allows embedding of cross-origin resources but does not directly expose data in this cross-origin request.",
+        "S6": "Missing Cross-Origin-Resource-Policy permits the resource to be loaded by any origin, directly enabling potential cross-origin disclosure.",
+        "S10": "Missing Cross-Origin-Opener-Policy affects navigation isolation but is less relevant to this cross-origin request.",
+        "S3": "Missing X-Permitted-Cross-Domain-Policies is legacy and does not directly impact cross-origin disclosure in this context."
+      }
+    },
+    "provider": [
+      "[llm_client] \u2713 Received hypothesis from openai/gpt-oss-20b"
+    ]
+  },
+  {
+    "input": {
+      "browser_link": [
+        "E1",
+        "E4"
+      ],
+      "observed": [
+        "json_value",
+        "visible_text"
+      ],
+      "category": "observed display of API data",
+      "eligible": {
+        "S6": "cross-origin-resource-policy",
+        "S5": "cross-origin-embedder-policy",
+        "S8": "content-security-policy",
+        "S1": "permissions-policy",
+        "S10": "cross-origin-opener-policy"
+      },
+      "eligibility_basis": "same missing header independently measured on browser source response",
+      "same_source_route": true,
+      "scanner_records": [
+        {
+          "id": "S6",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-resource-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        },
+        {
+          "id": "S5",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-embedder-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        },
+        {
+          "id": "S8",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "content-security-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        },
+        {
+          "id": "S1",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "permissions-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        },
+        {
+          "id": "S10",
+          "type": "access_control",
+          "source": "nuclei",
+          "rule": "http-missing-security-headers",
+          "matcher": "cross-origin-opener-policy",
+          "response_context": {
+            "type": "http",
+            "scheme": "http",
+            "matcher_status": true
+          }
+        }
+      ]
+    },
+    "output": {
+      "scanner_id": "S6",
+      "browser_link": [
+        "E1",
+        "E4"
+      ],
+      "assessments": {
+        "S6": "Missing cross-origin-resource-policy header allows other origins to request the resource, raising a confidentiality risk for the displayed API data.",
+        "S5": "Missing cross-origin-embedder-policy header could permit embedding of the resource in other origins, but does not directly affect the observed same-origin display.",
+        "S8": "Missing content-security-policy header could allow injection of malicious scripts, but no evidence of such injection in the observed display.",
+        "S1": "Missing permissions-policy header could enable privileged features, but no direct impact on the observed data display.",
+        "S10": "Missing cross-origin-opener-policy header could allow cross-origin windows to share a browsing context group, but no evidence of cross-origin interaction in the observed flow."
+      }
+    },
+    "provider": [
+      "[llm_client] \u2713 Received hypothesis from openai/gpt-oss-20b"
+    ]
+  }
+]

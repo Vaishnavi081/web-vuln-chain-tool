@@ -1,0 +1,5 @@
+{
+  "F1": "The scheduled database export used a client incompatible with the database version.",
+  "F2": "The mail receiver rejected scheduled job alerts due to an authentication configuration issue.",
+  "E1": "During recovery the team searched for database exports and found the backup storage empty. Responders also examined snapshot availability."
+}

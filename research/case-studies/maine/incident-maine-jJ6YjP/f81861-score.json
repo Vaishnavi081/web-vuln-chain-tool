@@ -1,0 +1,40 @@
+{
+  "har_index": 624,
+  "method": "POST",
+  "status": 204,
+  "event": "scroll",
+  "documented_field_present": false,
+  "origin_in_referer": true,
+  "wrapper_value_matches": 0,
+  "model_calls": 1,
+  "results": [
+    {
+      "pair": [
+        "E2",
+        "E3"
+      ],
+      "status": "pending_review",
+      "links": [
+        {
+          "evidence": [
+            "S5",
+            "E2",
+            "E3"
+          ],
+          "status": "corroborated_configuration",
+          "support": "Both observations record missing referrer-policy. Referrer-policy directly governs the outbound Referer header, matching the observed behavior.",
+          "verify": "Confirm applicability to this response and audience. The match does not establish impact."
+        },
+        {
+          "evidence": [
+            "E2",
+            "E3"
+          ],
+          "status": "observed_match",
+          "support": "POST to https://www.google-analytics.com:443: outgoing Referer contains initiating origin.",
+          "verify": "Check whether sharing the document origin with this recipient is intended. Document headers alone do not establish the effective request policy."
+        }
+      ]
+    }
+  ]
+}

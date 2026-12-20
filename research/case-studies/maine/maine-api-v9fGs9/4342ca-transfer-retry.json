@@ -1,0 +1,27 @@
+{
+  "status": "pending_review",
+  "evidence": [
+    "E12",
+    "E18"
+  ],
+  "attribution": "browser_value_match",
+  "model_input": {
+    "evidence": [
+      "E12",
+      "E18"
+    ],
+    "source": "configured API JSON",
+    "match": "joined_record_fields",
+    "destination": "another origin",
+    "location": "query",
+    "comparison": "exact after trimming; joined fields use one space",
+    "browser_outcome": "response_observed"
+  },
+  "reply": {
+    "decision": "review",
+    "evidence": [
+      "E12",
+      "E18"
+    ]
+  }
+}

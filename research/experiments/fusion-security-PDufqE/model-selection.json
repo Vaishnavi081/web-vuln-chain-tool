@@ -1,0 +1,41 @@
+{
+  "input": {
+    "observed": [
+      "json_value",
+      "visible_text"
+    ],
+    "category": "observed display of API data",
+    "same_source_route": true,
+    "scanner_records": [
+      {
+        "id": "S1",
+        "type": "access_control",
+        "source": "nuclei"
+      },
+      {
+        "id": "S2",
+        "type": "access_control",
+        "source": "nuclei"
+      },
+      {
+        "id": "S3",
+        "type": "access_control",
+        "source": "nuclei"
+      },
+      {
+        "id": "S4",
+        "type": "access_control",
+        "source": "nuclei"
+      },
+      {
+        "id": "S5",
+        "type": "access_control",
+        "source": "nuclei"
+      }
+    ]
+  },
+  "selection": null,
+  "provider_log": [
+    "[llm_client] \u2713 Received hypothesis from openai/gpt-oss-20b"
+  ]
+}

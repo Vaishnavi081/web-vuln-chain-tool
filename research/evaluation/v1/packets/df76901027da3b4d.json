@@ -1,0 +1,5 @@
+{
+  "F1": "The original database site retained writes that had not reached the secondary site.",
+  "F2": "Leadership moved to the secondary site during a connectivity interruption.",
+  "E1": "Applications wrote to the promoted site after reconnection. Each site now held unique writes, preventing safe immediate failback."
+}

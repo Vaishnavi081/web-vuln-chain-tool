@@ -1,0 +1,205 @@
+{
+  "mode": "live_browser",
+  "origin": [
+    "http",
+    "127.0.0.1",
+    58765
+  ],
+  "profile": "generic",
+  "marker_source": null,
+  "observations": [
+    {
+      "id": "E1",
+      "kind": "json_value",
+      "route_id": "07c4a0fe72824030",
+      "elapsed_s": 2.97,
+      "personal": false,
+      "public_cache_directive": true
+    },
+    {
+      "id": "E2",
+      "kind": "json_value",
+      "route_id": "cfd7b2b822b8400b",
+      "elapsed_s": 2.98,
+      "personal": false,
+      "public_cache_directive": false
+    },
+    {
+      "id": "E3",
+      "kind": "visible_text",
+      "route_id": "0781a5c389185f50",
+      "elapsed_s": 3.04
+    },
+    {
+      "id": "E4",
+      "kind": "json_value",
+      "route_id": "4b265aef1c8797fd",
+      "elapsed_s": 3.05,
+      "personal": false,
+      "public_cache_directive": false
+    },
+    {
+      "id": "E5",
+      "kind": "json_value",
+      "route_id": "4b265aef1c8797fd",
+      "elapsed_s": 3.05,
+      "personal": true,
+      "public_cache_directive": false
+    },
+    {
+      "id": "E6",
+      "kind": "json_value",
+      "route_id": "e29dd62d364b397c",
+      "elapsed_s": 3.15,
+      "personal": false,
+      "public_cache_directive": false
+    },
+    {
+      "id": "E7",
+      "kind": "json_value",
+      "route_id": "4b3927c8202b2108",
+      "elapsed_s": 3.19,
+      "personal": false,
+      "public_cache_directive": false
+    },
+    {
+      "id": "E8",
+      "kind": "json_value",
+      "route_id": "fd66a4ee8bea570d",
+      "elapsed_s": 3.22,
+      "personal": false,
+      "public_cache_directive": false
+    },
+    {
+      "id": "E9",
+      "kind": "json_value",
+      "route_id": "e4bdd56427ecf3e3",
+      "elapsed_s": 3.28,
+      "personal": false,
+      "public_cache_directive": false
+    },
+    {
+      "id": "E10",
+      "kind": "visible_text",
+      "route_id": "0781a5c389185f50",
+      "elapsed_s": 3.34
+    },
+    {
+      "id": "E11",
+      "kind": "visible_text",
+      "route_id": "0781a5c389185f50",
+      "elapsed_s": 3.34
+    }
+  ],
+  "candidates": [
+    {
+      "evidence": [
+        "E1",
+        "E3"
+      ],
+      "category": "observed display of API data",
+      "basis": "Exact JSON string matched a subsequently sampled visible line.",
+      "review_question": "This may be ordinary rendering. Confirm the value identifies the same record and its intended audience."
+    },
+    {
+      "evidence": [
+        "E4",
+        "E10"
+      ],
+      "category": "observed display of API data",
+      "basis": "Exact JSON string matched a subsequently sampled visible line.",
+      "review_question": "This may be ordinary rendering. Confirm the value identifies the same record and its intended audience."
+    },
+    {
+      "evidence": [
+        "E7",
+        "E11"
+      ],
+      "category": "observed display of API data",
+      "basis": "Exact JSON string matched a subsequently sampled visible line.",
+      "review_question": "This may be ordinary rendering. Confirm the value identifies the same record and its intended audience."
+    }
+  ],
+  "reviews": [
+    {
+      "evidence": [
+        "E1",
+        "E3"
+      ],
+      "verdict": "unresolved",
+      "reason": "Review incomplete"
+    },
+    {
+      "evidence": [
+        "E4",
+        "E10"
+      ],
+      "verdict": "unresolved",
+      "reason": "Review incomplete"
+    },
+    {
+      "evidence": [
+        "E7",
+        "E11"
+      ],
+      "verdict": "unresolved",
+      "reason": "Review incomplete"
+    }
+  ],
+  "candidate_count": 3,
+  "effect": "unverified",
+  "scanner_review": {
+    "input_file": "scan.json",
+    "retrieval": "same origin/path, then TF-IDF over finding labels",
+    "results": [
+      {
+        "browser_evidence": [
+          "E1",
+          "E3"
+        ],
+        "retrieved": [
+          {
+            "id": "S3",
+            "type": "endpoint",
+            "route_id": "07c4a0fe72824030",
+            "source": "katana",
+            "retrieval_score": 0.5774
+          }
+        ],
+        "status": "model_unavailable_or_invalid"
+      },
+      {
+        "browser_evidence": [
+          "E4",
+          "E10"
+        ],
+        "retrieved": [
+          {
+            "id": "S1",
+            "type": "endpoint",
+            "route_id": "4b265aef1c8797fd",
+            "source": "katana",
+            "retrieval_score": 0.5774
+          }
+        ],
+        "status": "model_unavailable_or_invalid"
+      },
+      {
+        "browser_evidence": [
+          "E7",
+          "E11"
+        ],
+        "retrieved": [
+          {
+            "id": "S2",
+            "type": "endpoint",
+            "route_id": "4b3927c8202b2108",
+            "source": "katana",
+            "retrieval_score": 0.5774
+          }
+        ],
+        "status": "model_unavailable_or_invalid"
+      }
+    ]
+  }
+}

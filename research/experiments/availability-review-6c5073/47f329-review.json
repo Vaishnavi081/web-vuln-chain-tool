@@ -1,0 +1,33 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "retrieval": "TF-IDF",
+  "query": "firewall rule release CPU incident attribution",
+  "ranking": [
+    {
+      "id": "F1",
+      "score": 0.2578
+    },
+    {
+      "id": "F2",
+      "score": 0.1472
+    },
+    {
+      "id": "E1",
+      "score": 0.1003
+    }
+  ],
+  "context": {
+    "F1": "A new firewall rule could consume excessive CPU during evaluation.",
+    "F2": "The release procedure permitted routine firewall changes to reach all sites without a staged rollout.",
+    "E1": "The incident dashboard recorded network-wide CPU exhaustion. The dashboard records the affected sites and the time at which service recovered."
+  },
+  "review": {
+    "decision": "abstain",
+    "e1_quote": "The incident dashboard recorded network-wide CPU exhaustion. The dashboard records the affected sites and the time at which service recovered.",
+    "relation_to_f1": "E1 records network\u2011wide CPU exhaustion that could be caused by a new firewall rule, aligning with F1\u2019s claim but not proving causation.",
+    "relation_to_f2": "E1 shows CPU exhaustion across all sites, consistent with F2\u2019s statement of widespread changes, yet it does not attribute the exhaustion to the release procedure.",
+    "dependency_explanation": "E1 provides evidence of CPU exhaustion but lacks attribution to either F1 or F2; it only shows that the exhaustion occurred during the period when the new rule was evaluated and the release procedure was in effect, so no causal dependency is established.",
+    "joint_assessment": "F1 states that a new firewall rule could consume excessive CPU during evaluation; F2 states that the release procedure allowed routine firewall changes to reach all sites without staged rollout; E1 records network\u2011wide CPU exhaustion during the same period. Together they suggest that the widespread firewall change (per F2) may have triggered the CPU exhaustion observed (per E1), but the evidence does not specify whether the exhaustion was caused by the new rule (F1) or by the release procedure (F2). The common entity is the firewall change, but attribution remains missing.",
+    "e1_alone_limits": "E1 alone only observes CPU exhaustion and the affected sites; it does not identify the cause. Independent evidence is needed to confirm whether the new firewall rule (F1) or the release procedure (F2) caused the exhaustion. E1 provides temporal and spatial correlation but not causal inference."
+  }
+}

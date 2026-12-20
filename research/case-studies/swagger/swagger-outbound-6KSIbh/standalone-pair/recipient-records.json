@@ -1,0 +1,14 @@
+{
+  "6ad595": {
+    "requests": [],
+    "spec_loads": 1,
+    "spec_url": "http://spec.test:60761/openapi.json"
+  },
+  "0fbb00": {
+    "requests": [
+      "/validator?url=http%3A%2F%2Fspec.test%3A60761%2Fopenapi.json"
+    ],
+    "spec_loads": 1,
+    "spec_url": "http://spec.test:60761/openapi.json"
+  }
+}

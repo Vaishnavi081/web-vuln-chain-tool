@@ -1,0 +1,145 @@
+{
+  "target": "http://127.0.0.1:58141",
+  "findings": [
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-frame-options",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "referrer-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-embedder-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "strict-transport-security",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "content-security-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-content-type-options",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-permitted-cross-domain-policies",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-opener-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-resource-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:58141/openapi.json",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "permissions-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    }
+  ]
+}

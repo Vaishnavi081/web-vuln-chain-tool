@@ -1,0 +1,20 @@
+[
+  {
+    "attempt": "reports/scans/django-7e29-frozen-retry1.json.attempt-efc3cf40db594fe0a27a2d43fbc5e9d1.json",
+    "v2_retrospective_check": "Citation must quote an exact substring from this packet",
+    "original_result": "rejected_under_v1",
+    "relationship": "co_occurs"
+  },
+  {
+    "attempt": "reports/scans/django-7e29-frozen-retry2.json.attempt-5885f530b590418ebcfc1766c5ded9e1.json",
+    "v2_retrospective_check": "passes_v2_retrospectively",
+    "original_result": "rejected_under_v1",
+    "relationship": "co_occurs"
+  },
+  {
+    "attempt": "reports/scans/django-7e29-frozen-retry3.json.attempt-cd768fc15fe641929eae2b5b32089f81.json",
+    "v2_retrospective_check": "Assessment must cite F1, F2 and E1",
+    "original_result": "rejected_under_v1",
+    "relationship": "co_occurs"
+  }
+]

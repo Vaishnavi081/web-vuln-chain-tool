@@ -1,0 +1,168 @@
+{
+  "scope": "development_pilot",
+  "prompt_sha256": "d10e7c8ad7e727aa625782ccb11abd37a0957ee9243cc4e3c725dd8eb948b4fc",
+  "model": {
+    "packet_n": 5,
+    "incident_n": 5,
+    "dependency_class_accuracy": {
+      "numerator": 2,
+      "denominator": 2,
+      "value": 1.0
+    },
+    "negative_variant_fp_rate": {
+      "cooccurrence_only": {
+        "numerator": 0,
+        "denominator": 1,
+        "value": 0.0
+      },
+      "insufficient_bridge": {
+        "numerator": 1,
+        "denominator": 1,
+        "value": 1.0
+      },
+      "scoped_unrelated_control": {
+        "numerator": 0,
+        "denominator": 1,
+        "value": 0.0
+      }
+    },
+    "insufficient_bridge_abstention": {
+      "numerator": 0,
+      "denominator": 1,
+      "value": 0.0
+    },
+    "complete_incident_accuracy": {
+      "numerator": 0,
+      "denominator": 0,
+      "value": null
+    },
+    "per_incident_correctness": {
+      "okta-packet-positive-e1-rule": {
+        "explicit_dependency": true,
+        "cooccurrence_only": null,
+        "insufficient_bridge": null,
+        "scoped_unrelated_control": null
+      },
+      "codecov-documented-frozen": {
+        "explicit_dependency": true,
+        "cooccurrence_only": null,
+        "insufficient_bridge": null,
+        "scoped_unrelated_control": null
+      },
+      "lastpass-november-frozen": {
+        "explicit_dependency": null,
+        "cooccurrence_only": null,
+        "insufficient_bridge": false,
+        "scoped_unrelated_control": null
+      },
+      "drupal-cooccurrence-frozen": {
+        "explicit_dependency": null,
+        "cooccurrence_only": true,
+        "insufficient_bridge": null,
+        "scoped_unrelated_control": null
+      },
+      "npm-scope-frozen": {
+        "explicit_dependency": null,
+        "cooccurrence_only": null,
+        "insufficient_bridge": null,
+        "scoped_unrelated_control": true
+      }
+    },
+    "specificity_constrained": {
+      "complete_incident_n": 0,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "success_rate_on_positive_incidents": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      }
+    },
+    "over_claims": 1
+  },
+  "always_enables": {
+    "packet_n": 5,
+    "incident_n": 5,
+    "dependency_class_accuracy": {
+      "numerator": 2,
+      "denominator": 2,
+      "value": 1.0
+    },
+    "negative_variant_fp_rate": {
+      "cooccurrence_only": {
+        "numerator": 1,
+        "denominator": 1,
+        "value": 1.0
+      },
+      "insufficient_bridge": {
+        "numerator": 1,
+        "denominator": 1,
+        "value": 1.0
+      },
+      "scoped_unrelated_control": {
+        "numerator": 1,
+        "denominator": 1,
+        "value": 1.0
+      }
+    },
+    "insufficient_bridge_abstention": {
+      "numerator": 0,
+      "denominator": 1,
+      "value": 0.0
+    },
+    "complete_incident_accuracy": {
+      "numerator": 0,
+      "denominator": 0,
+      "value": null
+    },
+    "per_incident_correctness": {
+      "okta-packet-positive-e1-rule": {
+        "explicit_dependency": true,
+        "cooccurrence_only": null,
+        "insufficient_bridge": null,
+        "scoped_unrelated_control": null
+      },
+      "codecov-documented-frozen": {
+        "explicit_dependency": true,
+        "cooccurrence_only": null,
+        "insufficient_bridge": null,
+        "scoped_unrelated_control": null
+      },
+      "lastpass-november-frozen": {
+        "explicit_dependency": null,
+        "cooccurrence_only": null,
+        "insufficient_bridge": false,
+        "scoped_unrelated_control": null
+      },
+      "drupal-cooccurrence-frozen": {
+        "explicit_dependency": null,
+        "cooccurrence_only": false,
+        "insufficient_bridge": null,
+        "scoped_unrelated_control": null
+      },
+      "npm-scope-frozen": {
+        "explicit_dependency": null,
+        "cooccurrence_only": null,
+        "insufficient_bridge": null,
+        "scoped_unrelated_control": false
+      }
+    },
+    "specificity_constrained": {
+      "complete_incident_n": 0,
+      "precision": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "success_rate_on_positive_incidents": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      }
+    },
+    "over_claims": 3
+  }
+}

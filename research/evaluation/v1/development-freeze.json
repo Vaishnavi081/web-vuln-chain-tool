@@ -1,0 +1,39 @@
+{
+  "development": [
+    "06217728166b4ddd",
+    "1277e227677454ea",
+    "16d352344c03f420",
+    "254f43f369d99063",
+    "29dc9454fb732eb8",
+    "809d86af9dd9db15",
+    "91a4a0b8cdf2729d",
+    "b678a40f80e4ce20",
+    "d966431992c3ef93",
+    "df76901027da3b4d",
+    "eb94b627ed787c45",
+    "efad2dd1c2c9d4f4"
+  ],
+  "held_out": [],
+  "sha256": {
+    "research/evaluation/v1/packets/06217728166b4ddd.json": "b5057aa16c951da2cb3642e4d94e1c54a57f3800555a94dbed3887b49dcf90e7",
+    "research/evaluation/v1/packets/1277e227677454ea.json": "ac8070f00a80a598dc03bc4b75d8b22ca253f9abd930d4891a475997ffc07aad",
+    "research/evaluation/v1/packets/16d352344c03f420.json": "bf9ab2c45d8032a73e7ee7bec0b7a1f109a11e79d877e1b46e5c305e37dc81d9",
+    "research/evaluation/v1/packets/254f43f369d99063.json": "a2d3763c91245aa4c74a12f088d1641cd54ae536e0637bd478b2dbca177675b9",
+    "research/evaluation/v1/packets/29dc9454fb732eb8.json": "ab99e3541224e502b202ed24e7f8fabee20414743924b5722613d44ae922960c",
+    "research/evaluation/v1/packets/809d86af9dd9db15.json": "9c54face581ee226e198440cf62bcc7cdefb297af0d93f0feba57b2e2d3ee30e",
+    "research/evaluation/v1/packets/91a4a0b8cdf2729d.json": "54dd5b09797a375db8f4a6001a1477fc4ccd1808eb7d771e95e1b74b0a2cc59e",
+    "research/evaluation/v1/packets/b678a40f80e4ce20.json": "e65b41adbe6d2269d679189d65520bdb2b58e3c9775e0e8b41ff1623c568e78d",
+    "research/evaluation/v1/packets/d966431992c3ef93.json": "79648555257b730c0b9e9029ed67927f2e40516103d1e123c75216f0c0efe26b",
+    "research/evaluation/v1/packets/df76901027da3b4d.json": "3a1763633bf5e859d5cb8946bb9928c978c15fcee7c3fb2f744d0a5112c8fa8c",
+    "research/evaluation/v1/packets/eb94b627ed787c45.json": "b563923b13d409eee23f97d2b854435683a38335e52f888a8882580289d5f888",
+    "research/evaluation/v1/packets/efad2dd1c2c9d4f4.json": "2f19c7036a76c39c5fbc6cfd35039881819ab7df7464866a9ac56b5914ad2d4e",
+    "research/evaluation/v1/scoring/key.json": "ef0e9f6fd5f47b437bdcbe98746eed14aac9af307b57f2b10be6f0f948b76e06",
+    "research/evaluation/v1/phase7.py": "dbc7406c18846a75b2522b58cdd12b3730247c60b71dbfa1607ffab27cd07e36",
+    "research/evaluation/v1/compare.py": "795e3568aa380d6e3ba34e1c71d9cc54d08a692b1005b4a96eab5478de249dd4",
+    "research/evaluation/v1/score.py": "cdc8e8e559938ae313c6e7c190173ccadbaaa7f69ecde6bd26a1e33da4933eca",
+    "reports/phase7-joint-v2/protocol.json": "59b6c3858dd1165254761288eb16b0d7937d099a7e8f1d7f1baa197500762652",
+    "web_chain_cli/dependency_review.py": "861bba2946a8f4099383128a992054fefc7dd8f49925390422c3fb25e8677489",
+    "web_chain_cli/ranking.py": "d0f8f55558ec286180fd3ec94d57599d9522e6e3f78395c856dbce2a23e6a8a8",
+    "web_chain_cli/evidence_schema.py": "2aca752c0fc03133b613cc8f816825ea4a8647ddf3eac5cb9e8c2174579c1b8a"
+  }
+}

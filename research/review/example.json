@@ -1,0 +1,17 @@
+{
+  "review_case": {
+    "evidence": {
+      "E1": "The sample policy allows images from another origin but disallows Set-Cookie on those responses.",
+      "E2": "The demo browser recorded one other-origin image response with Set-Cookie.",
+      "E3": "The demo browser recorded one same-origin document response without Set-Cookie."
+    },
+    "findings": [
+      {"id":"F1","claim":"The image request category was expected.","citations":["E1","E2"],"limits":"The category does not identify the operator."},
+      {"id":"F2","claim":"The image response attempted to set a cookie.","citations":["E2"],"limits":"Storage was not measured."},
+      {"id":"F3","claim":"The document response had no observed cookie-setting header.","citations":["E3"],"limits":"This covers only one response."}
+    ],
+    "hypotheses": [
+      {"id":"H1","findings":["F1","F2"],"claim":"The expected image response conflicted with the supplied cookie rule.","citations":["E1","E2"],"limits":"Confirm that the sample rule actually applied. Cookie storage and tracking are unproven."}
+    ]
+  }
+}

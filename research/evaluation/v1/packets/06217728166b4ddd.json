@@ -1,0 +1,5 @@
+{
+  "F1": "A maintenance input specified a larger removal than the operator intended.",
+  "F2": "The maintenance tool allowed rapid removal of capacity without a minimum capacity safeguard.",
+  "E1": "The tool processed that input and removed enough servers from two storage subsystems to force both to restart."
+}

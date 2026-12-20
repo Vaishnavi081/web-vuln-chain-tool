@@ -1,0 +1,527 @@
+window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+        plausible.init()
+Django security releases issued: 5.0.8 and 4.2.15 | Weblog | Django
+Skip to main content
+Django
+The web framework for perfectionists with deadlines.
+Menu
+Main navigation
+Overview
+Download
+Docs
+News
+Issues
+Community
+Foundation
+♥ Donate
+Sponsor
+Toggle theme (current theme: auto)
+Toggle theme (current theme: light)
+Toggle theme (current theme: dark)
+Toggle Light / Dark / Auto color theme
+Search
+Search
+News & Events
+Django security releases issued: 5.0.8 and 4.2.15
+Posted by
+Sarah Boyce
+on Aug. 6, 2024
+In accordance with
+our security release policy
+, the Django team
+is issuing releases for
+Django 5.0.8
+and
+Django 4.2.15
+.
+These releases address the security issues detailed below. We encourage all
+users of Django to upgrade as soon as possible.
+CVE-2024-41989: Memory exhaustion in
+django.utils.numberformat.floatformat()
+The
+floatformat
+template filter is subject to significant memory consumption
+when given a string representation of a number in scientific notation with a
+large exponent.
+Thanks to Elias Myllymäki for the report.
+This issue has severity "moderate" according to the Django security policy.
+CVE-2024-41990: Potential denial-of-service in
+django.utils.html.urlize()
+The
+urlize()
+and
+urlizetrunc()
+template filters are subject to a potential
+denial-of-service attack via very large inputs with a specific sequence of
+characters.
+Thanks to
+MProgrammer
+for the report.
+This issue has severity "moderate" according to the Django security policy.
+CVE-2024-41991: Potential denial-of-service vulnerability in
+django.utils.html.urlize()
+and
+AdminURLFieldWidget
+The
+urlize
+and
+urlizetrunc
+template filters, and the
+AdminURLFieldWidget
+widget, are subject to a potential denial-of-service attack via certain inputs
+with a very large number of Unicode characters.
+Thanks to Seokchan Yoon for the report.
+This issue has severity "moderate" according to the Django security policy.
+CVE-2024-42005: Potential SQL injection in
+QuerySet.values()
+and
+values_list()
+QuerySet.values()
+and
+values_list()
+methods on models with a
+JSONField
+are
+subject to SQL injection in column aliases via a crafted JSON object key as a
+passed
+*arg
+.
+Thanks to Eyal Gabay of EyalSec for the report.
+This issue has severity "high" according to the Django security policy.
+Affected supported versions
+Django main branch
+Django 5.1 (currently at release candidate status)
+Django 5.0
+Django 4.2
+Resolution
+Patches to resolve the issue have been applied to Django's
+main, 5.1, 5.0, and 4.2 branches.
+The patches may be obtained from the following changesets.
+CVE-2024-41989: Memory exhaustion in
+django.utils.numberformat.floatformat()
+On the
+main branch
+On the
+5.1 branch
+On the
+5.0 branch
+On the
+4.2 branch
+CVE-2024-41990: Potential denial-of-service in
+django.utils.html.urlize()
+On the
+main branch
+On the
+5.1 branch
+On the
+5.0 branch
+On the
+4.2 branch
+CVE-2024-41991: Potential denial-of-service vulnerability in
+django.utils.html.urlize()
+and
+AdminURLFieldWidget
+On the
+main branch
+On the
+5.1 branch
+On the
+5.0 branch
+On the
+4.2 branch
+CVE-2024-42005: Potential SQL injection in
+QuerySet.values()
+and
+values_list()
+On the
+main branch
+On the
+5.1 branch
+On the
+5.0 branch
+On the
+4.2 branch
+The following releases have been issued
+Django 5.0.8 (
+download Django 5.0.8
+|
+5.0.8 checksums
+)
+Django 4.2.15 (
+download Django 4.2.15
+|
+4.2.15 checksums
+)
+The PGP key ID used for this release is Sarah Boyce:
+3955B19851EA96EF
+General notes regarding security reporting
+As always, we ask that potential security issues be reported via private email
+to
+security@djangoproject.com
+, and not via Django's Trac instance, nor via
+the Django Forum, nor via the django-developers list. Please see
+our security
+policies
+for further information.
+Back to Top
+Additional Information
+Support Django!
+San Francisco Family Law Attorneys donated to the Django Software Foundation to support Django development. Donate today!
+Upcoming Events
+DjangoCon Europe 2027
+Feb. 17, 2027
+|  Innsbruck, Austria 🇦🇹
+DjangoCon US 2027
+Sept. 13, 2027
+|  Riverside, California, USA 🇺🇸
+Want your event listed here?
+Sponsored Fellow, Diamond and Platinum Members
+Sentry
+Monitor your Django Code
+Resolve performance bottlenecks and errors using monitoring, replays, logs and Seer an AI agent for debugging.
+Oracle
+JetBrains
+JetBrains delivers intelligent software solutions that make developers more productive by simplifying their challenging tasks, automating the routine, and helping them adopt the best development practices. PyCharm is the Python IDE for Professional Developers by JetBrains providing a complete set of tools for productive Python, Web and scientific development.
+Kraken Tech
+Kraken is the most-loved operating system for energy. Powered by our Utility-Grade AI™ and deep industry know-how, we help utilities transform their technology and operations so they can lead the energy transition. Delivering better outcomes from generation through distribution to supply, Kraken powers 70+ million accounts worldwide, and is on a mission to make a big, green dent in the universe.
+PostHog
+PostHog is an all-in-one developer platform for building successful products. We provide product analytics, web analytics, session replay, error tracking, feature flags, experiments, surveys, LLM observability, data warehouse, CDP, workflows, logs, and an AI product assistant to help debug your code, ship features faster, and keep all your usage and customer data in one stack.
+Become a sponsor
+Archives
+2026
+December 2026
+November 2026
+October 2026
+September 2026
+August 2026
+July 2026
+June 2026
+May 2026
+April 2026
+March 2026
+February 2026
+January 2026
+2025
+December 2025
+November 2025
+October 2025
+September 2025
+August 2025
+July 2025
+June 2025
+May 2025
+April 2025
+March 2025
+February 2025
+January 2025
+2024
+December 2024
+November 2024
+October 2024
+September 2024
+August 2024
+July 2024
+June 2024
+May 2024
+April 2024
+March 2024
+February 2024
+January 2024
+2023
+December 2023
+November 2023
+October 2023
+September 2023
+August 2023
+July 2023
+June 2023
+May 2023
+April 2023
+March 2023
+February 2023
+January 2023
+2022
+December 2022
+November 2022
+October 2022
+September 2022
+August 2022
+July 2022
+June 2022
+May 2022
+April 2022
+March 2022
+February 2022
+January 2022
+2021
+December 2021
+November 2021
+October 2021
+September 2021
+August 2021
+July 2021
+June 2021
+May 2021
+April 2021
+March 2021
+February 2021
+January 2021
+2020
+December 2020
+November 2020
+October 2020
+September 2020
+August 2020
+July 2020
+June 2020
+May 2020
+April 2020
+March 2020
+February 2020
+January 2020
+2019
+December 2019
+November 2019
+October 2019
+September 2019
+August 2019
+July 2019
+June 2019
+May 2019
+April 2019
+March 2019
+February 2019
+January 2019
+2018
+December 2018
+November 2018
+October 2018
+August 2018
+July 2018
+June 2018
+May 2018
+April 2018
+March 2018
+February 2018
+January 2018
+2017
+December 2017
+November 2017
+October 2017
+September 2017
+August 2017
+July 2017
+June 2017
+May 2017
+April 2017
+March 2017
+February 2017
+January 2017
+2016
+December 2016
+November 2016
+October 2016
+September 2016
+August 2016
+July 2016
+June 2016
+May 2016
+April 2016
+March 2016
+February 2016
+January 2016
+2015
+December 2015
+November 2015
+October 2015
+September 2015
+August 2015
+July 2015
+June 2015
+May 2015
+April 2015
+March 2015
+February 2015
+January 2015
+2014
+December 2014
+November 2014
+October 2014
+September 2014
+August 2014
+July 2014
+June 2014
+May 2014
+April 2014
+March 2014
+February 2014
+January 2014
+2013
+December 2013
+November 2013
+October 2013
+September 2013
+August 2013
+July 2013
+June 2013
+May 2013
+April 2013
+March 2013
+February 2013
+January 2013
+2012
+December 2012
+November 2012
+October 2012
+September 2012
+August 2012
+July 2012
+June 2012
+May 2012
+April 2012
+March 2012
+February 2012
+January 2012
+2011
+December 2011
+November 2011
+September 2011
+August 2011
+June 2011
+April 2011
+March 2011
+February 2011
+January 2011
+2010
+December 2010
+November 2010
+October 2010
+September 2010
+May 2010
+April 2010
+March 2010
+February 2010
+January 2010
+2009
+December 2009
+October 2009
+August 2009
+July 2009
+May 2009
+March 2009
+February 2009
+2008
+November 2008
+October 2008
+September 2008
+August 2008
+July 2008
+June 2008
+May 2008
+April 2008
+January 2008
+2007
+December 2007
+November 2007
+October 2007
+September 2007
+August 2007
+July 2007
+June 2007
+May 2007
+April 2007
+March 2007
+February 2007
+January 2007
+2006
+December 2006
+November 2006
+October 2006
+September 2006
+August 2006
+July 2006
+June 2006
+May 2006
+April 2006
+March 2006
+February 2006
+January 2006
+2005
+December 2005
+November 2005
+October 2005
+September 2005
+August 2005
+July 2005
+RSS Feeds
+Latest news entries
+Recent code changes
+Django Links
+Learn More
+About Django
+Getting Started with Django
+Team Organization
+Django Software Foundation
+Code of Conduct
+Diversity Statement
+Get Involved
+Join a Group
+Contribute
+              to Django
+Submit
+              a Bug
+Report
+              a Security Issue
+Individual membership
+Get Help
+Getting Help FAQ
+Django Discord
+Official Django Forum
+Follow Us
+GitHub
+X
+Fediverse (Mastodon)
+Bluesky
+LinkedIn
+News RSS
+Support Us
+Sponsor Django
+Donate to Django
+Corporate membership
+Official merchandise store
+Benevity Workplace Giving Program
+GitHub Sponsors
+Django
+Hosting by
+In-kind
+            donors
+Design by
+Threespot
+&
+andrevv
+© 2005-2026
+Django Software
+          Foundation
+and individual contributors. Django is a
+registered
+          trademark
+of the Django Software Foundation.
+function extless(input) {
+          return input.replace(/(.*)\.[^.]+$/, '$1');
+        }
+        var require = {
+          shim: {
+            'jquery': [],
+            'stripe': {
+              exports: 'Stripe'
+            }
+          },
+          paths: {
+            "jquery": extless("https://static.djangoproject.com/js/lib/jquery.min.5790ead7ad3b.js"),
+            "mod/list-collapsing": extless("https://static.djangoproject.com/js/mod/list-collapsing.2d844151b2ec.js"),
+            "mod/stripe-change-card": extless("https://static.djangoproject.com/js/mod/stripe-change-card.fb7229cdd9b0.js"),
+            "mod/switch-dark-mode": extless("https://static.djangoproject.com/js/mod/switch-dark-mode.139625c684db.js"),
+            "stripe-checkout": "https://checkout.stripe.com/checkout",
+            "stripe": "https://js.stripe.com/v3/?" // ? needed due to require.js
+          }
+        };

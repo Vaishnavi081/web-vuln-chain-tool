@@ -1,0 +1,52 @@
+{
+  "observations": [
+    {
+      "id": "E1",
+      "kind": "api_json_value",
+      "route_id": "c2b47902f9e64ee3",
+      "elapsed_s": 0.0,
+      "personal": false,
+      "match_type": "single_value",
+      "public_cache_directive": false
+    },
+    {
+      "id": "E2",
+      "kind": "json_value",
+      "route_id": "ed0d014d2e4dfbf6",
+      "elapsed_s": 0.0,
+      "personal": false,
+      "public_cache_directive": false
+    },
+    {
+      "id": "E3",
+      "kind": "initiating_document",
+      "route_id": "a88eda0d0110c654",
+      "elapsed_s": 0.0,
+      "missing_headers": [
+        "referrer-policy"
+      ]
+    },
+    {
+      "id": "E4",
+      "kind": "outbound_referrer",
+      "route_id": "8f915fb761877ed3",
+      "elapsed_s": 0.0,
+      "initiating_document": "E3",
+      "destination": "https://www.google-analytics.com:443",
+      "method": "POST",
+      "status": 204,
+      "referer_state": "contains initiating origin"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence": [
+        "E3",
+        "E4"
+      ],
+      "category": "cross-origin referrer observation",
+      "basis": "POST to https://www.google-analytics.com:443: outgoing Referer contains initiating origin.",
+      "review_question": "Check whether sharing the document origin with this recipient is intended. Document headers alone do not establish the effective request policy."
+    }
+  ]
+}

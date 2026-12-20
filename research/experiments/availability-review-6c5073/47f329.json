@@ -1,0 +1,5 @@
+{
+  "F1": "A new firewall rule could consume excessive CPU during evaluation.",
+  "F2": "The release procedure permitted routine firewall changes to reach all sites without a staged rollout.",
+  "E1": "The incident dashboard recorded network-wide CPU exhaustion. The dashboard records the affected sites and the time at which service recovered."
+}

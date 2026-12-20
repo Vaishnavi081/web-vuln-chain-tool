@@ -1,0 +1,14 @@
+id: chain-demo-authn
+info:
+  name: Chain demo login route observation
+  author: web-chain-tool
+  severity: info
+  tags: configuration
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/login"
+    matchers:
+      - type: word
+        words:
+          - "login endpoint"

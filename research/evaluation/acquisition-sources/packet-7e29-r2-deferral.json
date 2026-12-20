@@ -1,0 +1,15 @@
+{
+  "packet": "research/evaluation/acquisition-sources/packet-7e29-r2.json",
+  "recorded_on": "2026-12-19",
+  "adjudication_status": "deferred",
+  "evaluation_designation": "development_only",
+  "designation_reason": "The r2 packet revision was made after observed r1 citation failures. It corrected span minimality without changing the frozen prompt, but the source was exposed during development and is excluded from held-out metrics.",
+  "deferral_reason": "No human adjudicator has been assigned or confirmed; the provisional co_occurs label cannot be recorded as human ground truth.",
+  "deferred_until": "2027-01-02",
+  "human_adjudication": null,
+  "expected_class": null,
+  "sealed": false,
+  "scored": false,
+  "citation_valid_fresh_r2_assessments": 0,
+  "next_step": "Assign a human adjudicator to review F1, F2 and E1 without treating model proposals as ground truth; revise this status only after their recorded decision."
+}

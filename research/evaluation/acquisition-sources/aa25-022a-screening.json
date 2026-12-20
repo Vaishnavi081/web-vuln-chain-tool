@@ -1,0 +1,55 @@
+{
+  "source_id": "ACQ-CISA-AA25-022A",
+  "source_url": "https://www.cisa.gov/sites/default/files/2025-02/aa25-022a-threat-actors-chained-vulnerabilities-in-ivanti-cloud-service-applications_2.pdf",
+  "source_type": "primary_government_advisory",
+  "screening_status": "development_only_snapshot_required",
+  "screened_on": "2026-12-19",
+  "finding_pair": ["CVE-2024-8963", "CVE-2024-8190"],
+  "domain_scope": "web_facing_appliance",
+  "scope_decision": "Include in the study scope as a web-facing appliance with web-application vulnerabilities. The deployment model is not a class exclusion; inclusion in the counted cohort remains gated on local snapshot, hashing, offsets, memorization diagnostic, and human adjudication.",
+  "evaluation_designation": "development_only",
+  "designation_reason": "The source was named and quoted in development discussion before packet extraction; it is development-only under the contamination rule, like the revised Django packet.",
+  "scope_rationale": "CVE-2024-8963 maps to exposure/authn (administrative bypass/path traversal); CVE-2024-8190 and the unused CVEs map to injection. These are HTTP-triggered web vulnerabilities. The Mozilla exclusion is class-level for memory-safety findings lacking a primary taxonomy class and does not apply here.",
+  "taxonomy_mapping": {
+    "CVE-2024-8963": ["exposure", "authn"],
+    "CVE-2024-8190": ["injection"],
+    "CVE-2024-9379": ["injection"],
+    "CVE-2024-9380": ["injection"]
+  },
+  "primary_class_decision": {
+    "CVE-2024-8963": "authn",
+    "mechanism_note": "Path traversal is retained as mechanism/exposure context; the primary pair-level effect is administrative authentication bypass."
+  },
+  "candidate_variants": {
+    "explicit_dependency": {
+      "expected_class": "enables",
+      "quote": "CVE-2024-8963 is an administrative bypass vulnerability that allows threat actors to remotely access restricted features within the appliance. When used in conjunction with CVE-2024-8190, threat actors can remotely authenticate into a victim's network and execute arbitrary commands on the appliance.",
+      "offsets": null
+    },
+    "cooccurrence_only": {
+      "expected_class": "co_occurs",
+      "quote": "CISA added CVE-2024-8963, CVE-2024-8190, CVE-2024-9379, and CVE-2024-9380 to its Known Exploited Vulnerabilities Catalog.",
+      "offsets": null
+    },
+    "insufficient_bridge": {
+      "expected_class": "unknown",
+      "quote": "One exploit chain leveraged CVE-2024-8963 in conjunction with CVE-2024-8190 and CVE-2024-9380.",
+      "offsets": null,
+      "diagnostic_value": "Structurally similar to the LastPass incomplete-claim span: enables would be a second observed over-claim; unknown would be a counter-example."
+    },
+    "scoped_unrelated_control": {
+      "available": false,
+      "reason": "The advisory's unrelated Ivanti CVEs are a different pair, so they are not a same-pair control."
+    }
+  },
+  "source_hash_sha256": null,
+  "snapshot_status": "not_local",
+  "group_accounting": {
+    "same_pair_variants_available": 3,
+    "same_pair_four_variant_group": false,
+    "ordinary_incident_level_four_variant_accuracy": "eligible only if the different-pair control is explicitly disclosed and adjudication accepts it",
+    "specificity_constrained_precision": "not computable from this source alone"
+  },
+  "next_step": "Obtain the PDF in the authorized environment, save a local snapshot, compute SHA-256, record byte or rendered-text offsets, run the memorization diagnostic, and submit the candidate to human adjudication.",
+  "contamination_risk": "high_public_advisory_report_identified_as_covariate_if_model_recognizes_it"
+}

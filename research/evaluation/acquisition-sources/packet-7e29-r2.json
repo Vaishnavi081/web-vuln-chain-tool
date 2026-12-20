@@ -1,0 +1,5 @@
+{
+  "F1": "The floatformat template filter can consume significant memory for certain numeric strings.",
+  "F2": "The urlize and urlizetrunc template filters are subject to denial of service for certain large character sequences.",
+  "E1": "CVE-2024-41989: Memory exhaustion in\ndjango.utils.numberformat.floatformat()\nThe\nfloatformat\ntemplate filter is subject to significant memory consumption\nwhen given a string representation of a number in scientific notation with a\nlarge exponent.\nThanks to Elias Myllym\u00e4ki for the report.\nThis issue has severity \"moderate\" according to the Django security policy.\nCVE-2024-41990: Potential denial-of-service in\ndjango.utils.html.urlize()\nThe\nurlize()\nand\nurlizetrunc()\ntemplate filters are subject to a potential\ndenial-of-service attack via very large inputs with a specific sequence of\ncharacters."
+}

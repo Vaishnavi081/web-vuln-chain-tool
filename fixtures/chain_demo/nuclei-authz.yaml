@@ -1,0 +1,14 @@
+id: chain-demo-authz
+info:
+  name: Chain demo denied admin route observation
+  author: web-chain-tool
+  severity: info
+  tags: configuration
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/admin"
+    matchers:
+      - type: status
+        status:
+          - 403

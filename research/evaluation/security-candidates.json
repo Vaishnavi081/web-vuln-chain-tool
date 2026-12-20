@@ -1,0 +1,16 @@
+{
+  "status": "title_screened_candidates_only",
+  "screened_at": "2026-12-18",
+  "ground_truth_labels": null,
+  "held_out_status": "unconfirmed_requires_prior_use_audit_and_source_screening",
+  "candidates": [
+    {"id":"SEC01","name":"MOVEit 2023","url":"https://community.progress.com/s/article/MOVEit-Transfer-Critical-Vulnerability-31May2023","screen":"Vendor advisory located; SQL injection and exfiltration may be one weakness and an effect. Require a second distinct weakness before inclusion."},
+    {"id":"SEC02","name":"Storm-0558","url":"https://www.microsoft.com/en-us/msrc/blog/2023/07/microsoft-mitigates-china-based-threat-actor-storm-0558-targeting-of-customer-email/","screen":"Previously examined in this project. Development only; excluded from held-out evaluation."},
+    {"id":"SEC03","name":"Okta support system 2023","url":"https://sec.okta.com/articles/2023/11/unauthorized-access-oktas-support-case-management-system-root-cause/","screen":"Development only. The Okta outputs informed prompt revision. Excluded from Week 5 scoring."},
+    {"id":"SEC04","name":"CircleCI January 2023","url":"https://circleci.com/blog/jan-4-2023-incident-report/","screen":"Vendor incident report located. Check whether endpoint compromise and token handling supply two relevant web-security findings."},
+    {"id":"SEC05","name":"Codecov April 2021","url":"https://about.codecov.io/apr-2021-post-mortem/","screen":"Reserved for the frozen-prompt cross-source development pilot. Excluded from Week 5 held-out scoring."},
+    {"id":"SEC06","name":"LastPass 2022","url":"https://blog.lastpass.com/posts/notice-of-recent-security-incident","screen":"Vendor notice located. Multiple related events must remain in one leakage group. Distinct findings unconfirmed."},
+    {"id":"SEC07","name":"Log4j CVE series","url":"https://blogsarchive.apache.org/foundation/entry/apache-log4j-cves","screen":"Apache CVE account located. Multiple CVEs or an incomplete fix do not establish a two-weakness chain. Consider advisory controls only after evidence review."},
+    {"id":"SEC08","name":"Bitbucket CVE-2022-36804","url":"https://support.atlassian.com/atlassian-knowledge-base/kb/faq-for-cve-2022-36804/","screen":"Vendor FAQ located. A single command-injection vulnerability does not satisfy the two-finding inclusion rule."}
+  ]
+}

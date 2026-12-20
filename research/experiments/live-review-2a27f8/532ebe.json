@@ -1,0 +1,171 @@
+{
+  "mode": "live_header_and_browser_review",
+  "origin": [
+    "http",
+    "127.0.0.1",
+    53402
+  ],
+  "profile": "generic",
+  "marker_source": null,
+  "observations": [],
+  "candidates": [],
+  "reviews": [],
+  "candidate_count": 0,
+  "effect": "unverified",
+  "capture_status": "completed",
+  "scanner_review": {
+    "scan": {
+      "status": 200,
+      "media_type": "text/html",
+      "outcome": "completed"
+    },
+    "findings": [
+      {
+        "id": "S1",
+        "route_id": "89a0779b4aaab901",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-resource-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S2",
+        "route_id": "89a0779b4aaab901",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "content-security-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S3",
+        "route_id": "89a0779b4aaab901",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "referrer-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S4",
+        "route_id": "89a0779b4aaab901",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-embedder-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S5",
+        "route_id": "89a0779b4aaab901",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "cross-origin-opener-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S6",
+        "route_id": "89a0779b4aaab901",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "permissions-policy",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S7",
+        "route_id": "89a0779b4aaab901",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-permitted-cross-domain-policies",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S8",
+        "route_id": "89a0779b4aaab901",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-frame-options",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      },
+      {
+        "id": "S9",
+        "route_id": "89a0779b4aaab901",
+        "type": "access_control",
+        "source": "header_scan",
+        "rule": "http-missing-security-headers",
+        "matcher": "x-content-type-options",
+        "response_context": {
+          "type": "http",
+          "scheme": "http",
+          "status": 200,
+          "media_type": "text/html",
+          "matcher_status": true
+        }
+      }
+    ],
+    "results": []
+  },
+  "dependency_review": {
+    "source": "operator_selected_visible_excerpts",
+    "routes": {
+      "F1": "89a0779b4aaab901",
+      "F2": "89a0779b4aaab901",
+      "E1": "89a0779b4aaab901"
+    },
+    "status": "review_failed",
+    "error_type": "ValueError"
+  }
+}

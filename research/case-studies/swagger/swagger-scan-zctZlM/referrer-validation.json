@@ -1,0 +1,34 @@
+{
+  "finding": "S2 + E7 + E8",
+  "confirmed": true,
+  "runs": [
+    {
+      "control": false,
+      "policy": null,
+      "html_sha256": "bb9928afd0ea8c12e124c42fef58fb080f36770389684badb2a4dcf548624eeb",
+      "browser_status": 200,
+      "browser_referer": "http://127.0.0.1:58141/",
+      "api_ingress": {
+        "path": "/api/v3/pet/findByStatus?status=available",
+        "method": "GET",
+        "referer": "http://127.0.0.1:58141/",
+        "origin": "http://127.0.0.1:58141",
+        "backend_status": 200
+      }
+    },
+    {
+      "control": true,
+      "policy": "no-referrer",
+      "html_sha256": "bb9928afd0ea8c12e124c42fef58fb080f36770389684badb2a4dcf548624eeb",
+      "browser_status": 200,
+      "browser_referer": null,
+      "api_ingress": {
+        "path": "/api/v3/pet/findByStatus?status=available",
+        "method": "GET",
+        "referer": null,
+        "origin": "http://127.0.0.1:58141",
+        "backend_status": 200
+      }
+    }
+  ]
+}

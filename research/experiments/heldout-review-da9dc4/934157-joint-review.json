@@ -1,0 +1,33 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "retrieval": "TF-IDF",
+  "query": "credential rotation service account application session attribution",
+  "ranking": [
+    {
+      "id": "F2",
+      "score": 0.31
+    },
+    {
+      "id": "E1",
+      "score": 0.2863
+    },
+    {
+      "id": "F1",
+      "score": 0.2861
+    }
+  ],
+  "context": {
+    "F2": "The credential rotation after the supplier incident omitted the service account credential.",
+    "E1": "Investigators recorded a later unauthorized application session. The session record identifies the application and time of access.",
+    "F1": "A supplier incident exposed a service account credential."
+  },
+  "review": {
+    "decision": "abstain",
+    "e1_quote": "Investigators recorded a later unauthorized application session. The session record identifies the application and time of access.",
+    "relation_to_f1": "E1 shows an unauthorized session after the supplier incident that exposed the service account credential, but it does not establish that the exposed credential caused the session.",
+    "relation_to_f2": "E1 indicates an unauthorized session after the credential rotation omitted the service account credential, yet it does not prove that the omission led to the session.",
+    "dependency_explanation": "E1 links the timing of the unauthorized session with the events of F1 and F2, but it does not provide evidence of a causal dependency or attribution between the credential exposure/omission and the session.",
+    "joint_assessment": "The supplier incident (F1) exposed a service account credential, the subsequent credential rotation omitted that credential (F2), and investigators later recorded an unauthorized application session (E1). Together they suggest a temporal sequence involving the same service account credential, but the evidence does not confirm that the omitted credential caused the unauthorized session; the common entity is the service account credential, and the missing attribution is whether that credential was used in the session.",
+    "e1_alone_limits": "E1 only documents the existence and timing of an unauthorized session; it does not identify the credential used or link it to the earlier exposure or omission. Independent evidence would be required to show that the service account credential was actually employed in the session, thereby establishing causality."
+  }
+}

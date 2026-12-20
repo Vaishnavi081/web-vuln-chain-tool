@@ -1,0 +1,9 @@
+{
+  "target": "https://mixed.invalid",
+  "hypotheses_proposed": [
+    {"chain_type": "mass_assignment_to_admin", "status": "confirmed",
+     "evidence": [{"status_code": 200, "confirmation_ok": true}]},
+    {"chain_type": "jwt_forgery_to_admin", "status": "inconclusive",
+     "evidence": [{"error": "dependency"}]}
+  ]
+}

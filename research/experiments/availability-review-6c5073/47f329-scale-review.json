@@ -1,0 +1,37 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "retrieval": "TF-IDF",
+  "query": "firewall rule release CPU incident attribution",
+  "ranking": [
+    {
+      "id": "F1",
+      "score": 0.2578
+    },
+    {
+      "id": "F2",
+      "score": 0.1472
+    },
+    {
+      "id": "E1",
+      "score": 0.1003
+    }
+  ],
+  "context": {
+    "F1": "A new firewall rule could consume excessive CPU during evaluation.",
+    "F2": "The release procedure permitted routine firewall changes to reach all sites without a staged rollout.",
+    "E1": "The incident dashboard recorded network-wide CPU exhaustion. The dashboard records the affected sites and the time at which service recovered."
+  },
+  "review": {
+    "decision": "abstain",
+    "e1_quote": "The incident dashboard recorded network-wide CPU exhaustion. The dashboard records the affected sites and the time at which service recovered.",
+    "relation_to_f1": "E1 records network-wide CPU exhaustion, which could be consistent with a new firewall rule consuming CPU, but does not establish causation.",
+    "relation_to_f2": "E1 records CPU exhaustion across all sites, but does not document that the release procedure permitting routine firewall changes was used; thus no direct relation.",
+    "dependency_explanation": "E1 provides only an outcome; it does not link the outcome to the new firewall rule (F1) or to the release procedure (F2).",
+    "joint_assessment": "F1 suggests a new firewall rule could consume excessive CPU; F2 permits routine firewall changes to reach all sites without staged rollout; E1 records network-wide CPU exhaustion. The evidence shows the outcome but does not confirm that the new rule was deployed or that the release procedure was followed, leaving attribution uncertain.",
+    "e1_alone_limits": "E1 only observes CPU exhaustion and recovery; it does not provide evidence of the action taken or the cause. Independent evidence is required to attribute the exhaustion to the new firewall rule or to the release procedure. Observation of an outcome cannot be inferred as causal without additional data.",
+    "policy_permission": "The release procedure permits routine firewall changes to reach all sites without a staged rollout.",
+    "event_observed": "Network-wide CPU exhaustion was recorded, with affected sites and recovery time noted.",
+    "attributed_cause": "unknown",
+    "scale_assessment": "Observed extent: network-wide CPU exhaustion. Unproven: whether the new firewall rule or the release procedure caused or contributed to this extent."
+  }
+}

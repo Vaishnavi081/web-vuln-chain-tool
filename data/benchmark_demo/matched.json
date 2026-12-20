@@ -1,0 +1,7 @@
+{
+  "target": "https://matched.invalid",
+  "hypotheses_proposed": [
+    {"chain_type": "mass_assignment_to_admin", "status": "confirmed",
+     "evidence": [{"status_code": 200, "confirmation_ok": true}]}
+  ]
+}

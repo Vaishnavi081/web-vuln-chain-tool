@@ -1,0 +1,173 @@
+{
+  "events": [
+    {
+      "id": "E1",
+      "kind": "page_query_value",
+      "route_id": "3c7c227a28112474",
+      "elapsed_s": 0.75
+    },
+    {
+      "id": "E2",
+      "kind": "initiating_document",
+      "route_id": "3c7c227a28112474",
+      "elapsed_s": 0.98,
+      "missing_headers": []
+    },
+    {
+      "id": "E3",
+      "kind": "outbound_referrer",
+      "route_id": "b0f1def370285907",
+      "elapsed_s": 0.98,
+      "initiating_document": "E2",
+      "destination": "http://127.0.0.1:61092",
+      "method": "GET",
+      "status": 200,
+      "referer_state": "absent"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence": [
+        "E2",
+        "E3"
+      ],
+      "category": "cross-origin referrer observation",
+      "basis": "GET to http://127.0.0.1:61092: outgoing Referer absent.",
+      "review_question": "Check whether sharing the document origin with this recipient is intended. Document headers alone do not establish the effective request policy."
+    }
+  ],
+  "findings": [
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:61091/redoc?url=http%3A%2F%2F127.0.0.1%3A61092%2Fv2%2Fspecs%2Fgoogleapis.com%2Fcalendar%2Fv3%2Fopenapi.yaml&nocors",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "content-security-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:61091/redoc?url=http%3A%2F%2F127.0.0.1%3A61092%2Fv2%2Fspecs%2Fgoogleapis.com%2Fcalendar%2Fv3%2Fopenapi.yaml&nocors",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-embedder-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:61091/redoc?url=http%3A%2F%2F127.0.0.1%3A61092%2Fv2%2Fspecs%2Fgoogleapis.com%2Fcalendar%2Fv3%2Fopenapi.yaml&nocors",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-opener-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:61091/redoc?url=http%3A%2F%2F127.0.0.1%3A61092%2Fv2%2Fspecs%2Fgoogleapis.com%2Fcalendar%2Fv3%2Fopenapi.yaml&nocors",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "cross-origin-resource-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:61091/redoc?url=http%3A%2F%2F127.0.0.1%3A61092%2Fv2%2Fspecs%2Fgoogleapis.com%2Fcalendar%2Fv3%2Fopenapi.yaml&nocors",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "permissions-policy",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:61091/redoc?url=http%3A%2F%2F127.0.0.1%3A61092%2Fv2%2Fspecs%2Fgoogleapis.com%2Fcalendar%2Fv3%2Fopenapi.yaml&nocors",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "strict-transport-security",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:61091/redoc?url=http%3A%2F%2F127.0.0.1%3A61092%2Fv2%2Fspecs%2Fgoogleapis.com%2Fcalendar%2Fv3%2Fopenapi.yaml&nocors",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-content-type-options",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:61091/redoc?url=http%3A%2F%2F127.0.0.1%3A61092%2Fv2%2Fspecs%2Fgoogleapis.com%2Fcalendar%2Fv3%2Fopenapi.yaml&nocors",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-frame-options",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    },
+    {
+      "type": "access_control",
+      "value": "http://127.0.0.1:61091/redoc?url=http%3A%2F%2F127.0.0.1%3A61092%2Fv2%2Fspecs%2Fgoogleapis.com%2Fcalendar%2Fv3%2Fopenapi.yaml&nocors",
+      "source": "nuclei",
+      "rule": "http-missing-security-headers",
+      "matcher": "x-permitted-cross-domain-policies",
+      "response_context": {
+        "type": "http",
+        "scheme": "http",
+        "matcher_status": true
+      },
+      "severity": "info",
+      "detail": "HTTP Missing Security Headers"
+    }
+  ],
+  "receiver": [
+    {
+      "path": "/v2/specs/googleapis.com/calendar/v3/openapi.yaml",
+      "referer": null
+    }
+  ]
+}

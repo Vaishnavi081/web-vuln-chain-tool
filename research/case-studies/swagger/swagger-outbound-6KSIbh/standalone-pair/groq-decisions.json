@@ -1,0 +1,92 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "results": [
+    {
+      "case": "0fbb00",
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E1",
+          "E5"
+        ],
+        "assessments": {
+          "S10": "Same-origin display alone does not establish unauthorized effect; resource, direction, effect missing.",
+          "S11": "Missing observation: embedding context, direction, effect not observed.",
+          "S12": "Missing observation: top-level document, direction, effect not observed.",
+          "S13": "Missing observation: requested resource response, direction, effect not observed.",
+          "S14": "Missing observation: governing document, direction, effect not observed."
+        },
+        "scanner_id": null
+      }
+    },
+    {
+      "case": "6ad595",
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E1",
+          "E4"
+        ],
+        "assessments": {
+          "S10": "Missing observation: resource, direction, and effect not observed.",
+          "S11": "Missing observation: resource, direction, and effect not observed.",
+          "S12": "Missing observation: resource, direction, and effect not observed.",
+          "S13": "Missing observation: resource, direction, and effect not observed.",
+          "S14": "Missing observation: resource, direction, and effect not observed."
+        },
+        "scanner_id": null
+      }
+    },
+    {
+      "case": "0fbb00",
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E1",
+          "E2"
+        ],
+        "assessments": {
+          "S11": "Missing resource, direction, and effect observations.",
+          "S12": "Missing resource, direction, and effect observations.",
+          "S13": "Missing resource, direction, and effect observations.",
+          "S18": "Missing resource, direction, and effect observations."
+        },
+        "scanner_id": null
+      }
+    },
+    {
+      "case": "0fbb00",
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E3",
+          "E4"
+        ],
+        "assessments": {
+          "S2": "Missing resource, direction, and effect observations; cannot assess cross-origin-embedder-policy effect.",
+          "S3": "Missing resource, direction, and effect observations; cannot assess cross-origin-opener-policy effect.",
+          "S4": "Missing resource, direction, and effect observations; cannot assess cross-origin-resource-policy effect.",
+          "S9": "Missing resource, direction, and effect observations; cannot assess x-permitted-cross-domain-policies effect."
+        },
+        "scanner_id": null
+      }
+    },
+    {
+      "case": "6ad595",
+      "reply": {
+        "decision": "abstain",
+        "browser_link": [
+          "E2",
+          "E3"
+        ],
+        "assessments": {
+          "S2": "Missing resource, direction, and effect observations for cross-origin-embedder-policy.",
+          "S3": "Missing resource, direction, and effect observations for cross-origin-opener-policy.",
+          "S4": "Missing resource, direction, and effect observations for cross-origin-resource-policy.",
+          "S9": "Missing resource, direction, and effect observations for x-permitted-cross-domain-policies."
+        },
+        "scanner_id": null
+      }
+    }
+  ]
+}
