@@ -272,7 +272,7 @@ def execute_reviewed_candidate(candidate: dict, base_url: str, *,
 def _safe_run_record(candidate_id, hypothesis, *, request_made, reason=None):
     assessment = evidence_assessment(hypothesis.evidence, status=hypothesis.status)
     observations = []
-    for item in hypothesis.evidence:
+    for index, item in enumerate(hypothesis.evidence):
         if not isinstance(item, dict):
             continue
         status_code = item.get("status_code")
@@ -281,6 +281,9 @@ def _safe_run_record(candidate_id, hypothesis, *, request_made, reason=None):
             and type(status_code) is int and 100 <= status_code <= 599
         )
         observation = {
+            "step_id": (str(hypothesis.steps[index].get("step_id") or f"S{index + 1}")
+                        if index < len(hypothesis.steps)
+                        and isinstance(hypothesis.steps[index], dict) else f"S{index + 1}"),
             "request_completed": request_completed,
             "status_code": status_code,
             "ok": item.get("ok"),

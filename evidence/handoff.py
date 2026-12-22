@@ -43,6 +43,7 @@ class ValidationFeedback:
     reason_codes: tuple[str, ...]
     prerequisite_checks: tuple[tuple[str, str, tuple[str, ...]], ...]
     run_id: str
+    required_prerequisite_ids: tuple[str, ...]
 
 
 def build_handoff_manifest(candidate: CandidateProposal,
@@ -139,23 +140,31 @@ def feedback_from_run_record(record: dict,
         if raw_outcome == "confirmed" and grade != "E2":
             reasons.append("EVIDENCE_GRADE_BELOW_VERIFIED")
     identity = json.dumps([manifest.candidate_id, record.get("created_at"), raw_outcome,
-                           record["request_made"], completed, linked_status, grade,
-                           [(item["request_completed"], item.get("status_code"))
-                            for item in observations]],
+                           record["request_made"], completed,
+                           record.get("validation_context_id", "C-default"), linked_status, grade,
+                           [(item.get("step_id"), item["request_completed"], item.get("status_code"),
+                             item.get("confirmation_ok")) for item in observations]],
                           separators=(",", ":"))
     feedback_id = "VF-" + sha256(identity.encode()).hexdigest()[:16]
     final_checks = [item.get("confirmation_ok") for item in observations
                     if type(item.get("confirmation_ok")) is bool]
     run_id = "VR-" + sha256(identity.encode()).hexdigest()[:16]
+    final_step = next((item for item in reversed(observations)
+                       if type(item.get("confirmation_ok")) is bool), None)
+    final_outcome = ("inconclusive" if raw_outcome == "inconclusive" else
+                     "supported" if final_checks[-1] else "contradicted") if final_checks else "not_checked"
+    final_observation_id = None
+    if final_step is not None:
+        step_id = final_step.get("step_id")
+        if not isinstance(step_id, str) or not step_id:
+            step_id = "S" + str(observations.index(final_step) + 1)
+        ref = [run_id, step_id, final_step.get("status_code"), final_step["confirmation_ok"]]
+        final_observation_id = "VO-" + sha256(json.dumps(ref, separators=(",", ":")).encode()).hexdigest()[:16]
     prerequisite_checks = tuple(
-        (prerequisite, ("inconclusive" if raw_outcome == "inconclusive" else
-                        "supported" if final_checks[-1] else "contradicted")
-         if prerequisite == "effect.final_confirmation" and final_checks else "not_checked",
-         ("VO-" + sha256(json.dumps([run_id, prerequisite,
-                                      "inconclusive" if raw_outcome == "inconclusive" else
-                                      "supported" if final_checks[-1] else "contradicted"],
-                                     separators=(",", ":")).encode()).hexdigest()[:16],)
-         if prerequisite == "effect.final_confirmation" and final_checks else ())
+        (prerequisite, final_outcome if prerequisite == "effect.final_confirmation" and final_checks
+         else "not_checked",
+         (final_observation_id,) if prerequisite == "effect.final_confirmation"
+         and final_observation_id else ())
         for prerequisite in manifest.missing_prerequisites
     )
     return ValidationFeedback(
@@ -166,4 +175,5 @@ def feedback_from_run_record(record: dict,
         tuple(reasons),
         prerequisite_checks,
         run_id,
+        manifest.missing_prerequisites,
     )
