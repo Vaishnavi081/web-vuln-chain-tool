@@ -39,6 +39,35 @@ def test_verified_intermediate_effect_is_promoted_as_partial_finding():
     assert "code execution" in promoted[0]["what_this_does_not_establish"]
 
 
+def test_successful_mass_assignment_step_is_reported_when_next_step_is_deferred():
+    hypothesis = {
+        "chain_type": "mass_assignment_to_admin",
+        "status": "inconclusive",
+        "validation_reason": "Human reviewer stopped before this step; no request was sent",
+        "steps": [
+            {"method": "POST", "path": "/api/Users"},
+            {"method": "POST", "path": "/rest/user/login"},
+            {"method": "GET", "path": "/api/Users"},
+        ],
+        "evidence": [
+            {"ok": True, "method": "POST", "url": "http://127.0.0.1:3000/api/Users",
+             "status_code": 201,
+             "reason": "status in [200, 201]:True, json_equals 'data.role':True"},
+            {"ok": False, "error": "review",
+             "reason": "Human reviewer stopped before this step; no request was sent"},
+        ],
+    }
+
+    promoted = promote_partial_findings([], [hypothesis])
+
+    assert len(promoted) == 1
+    assert promoted[0]["type"] == "partial_finding"
+    assert promoted[0]["family"] == "mass_assignment_to_admin"
+    assert "privileged field" in promoted[0]["what_this_establishes"]
+    assert "effective admin privileges" in promoted[0]["what_this_does_not_establish"]
+    assert promoted[0]["suggested_manual_tests"]
+
+
 def test_unauthenticated_baseline_does_not_count_as_partial_effect():
     hypothesis = {
         "chain_type": "file_upload_to_rce",

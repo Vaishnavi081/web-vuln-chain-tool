@@ -55,6 +55,19 @@ FAMILY_CLASS_HINTS = {
 # construction.  Keep this data-driven so future families can add their own
 # bounded, non-executing follow-up guidance without changing the validator.
 FAMILY_PARTIAL_GUIDANCE = {
+    "mass_assignment_to_admin": {
+        "what_this_establishes": (
+            "The registration response returned the requested privileged field for the test account."
+        ),
+        "what_this_does_not_establish": (
+            "It does not establish that the account received effective admin privileges or can access "
+            "admin-only resources. The login and protected-resource checks were not completed."
+        ),
+        "suggested_manual_tests": (
+            "Finish the reviewed login step for the test account, then compare its access to a "
+            "protected resource with the unauthenticated response.",
+        ),
+    },
     "file_upload_to_rce": {
         "what_this_establishes": (
             "The upload workflow accepted and/or made a submitted file retrievable; "
@@ -497,9 +510,10 @@ def hypothesis_outcome(hypothesis: dict) -> str:
         evidence = hypothesis.get("evidence") or []
     if status == "confirmed":
         return "confirmed"
-    # A meaningful intermediate assertion plus a failed final assertion is
-    # useful partial evidence, while status-only static asset responses are not.
-    if has_partial_evidence(evidence) and status not in {"inconclusive", "pending"}:
+    # A meaningful intermediate assertion remains useful when a later step
+    # fails or is deferred. The chain can stay inconclusive while the report
+    # preserves the effect that was actually observed.
+    if has_partial_evidence(evidence) and status != "pending":
         return "partial"
     if status in {"observed", "suspected"}:
         return "observed"
