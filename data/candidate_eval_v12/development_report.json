@@ -58,6 +58,7 @@
             "FINAL_EFFECT_UNVERIFIED"
           ],
           "resource_relationship": {
+            "claim_evidence": [],
             "contradicting_evidence_ids": [],
             "left_operation_id": "OP-b55b4f0488616c65",
             "observation_ids": [],
@@ -205,6 +206,7 @@
             "FINAL_EFFECT_UNVERIFIED"
           ],
           "resource_relationship": {
+            "claim_evidence": [],
             "contradicting_evidence_ids": [],
             "left_operation_id": "OP-b8182654baf03807",
             "observation_ids": [],
@@ -362,6 +364,7 @@
             "FINAL_EFFECT_UNVERIFIED"
           ],
           "resource_relationship": {
+            "claim_evidence": [],
             "contradicting_evidence_ids": [],
             "left_operation_id": "OP-e9fc7f9a9c7e0737",
             "observation_ids": [],
@@ -524,6 +527,7 @@
             "FINAL_EFFECT_UNVERIFIED"
           ],
           "resource_relationship": {
+            "claim_evidence": [],
             "contradicting_evidence_ids": [],
             "left_operation_id": "OP-4c6c843504d680da",
             "observation_ids": [],

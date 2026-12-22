@@ -41,7 +41,8 @@ class ValidationFeedback:
     linked_evidence_status: str | None
     evidence_grade: str | None
     reason_codes: tuple[str, ...]
-    prerequisite_checks: tuple[tuple[str, str], ...]
+    prerequisite_checks: tuple[tuple[str, str, tuple[str, ...]], ...]
+    run_id: str
 
 
 def build_handoff_manifest(candidate: CandidateProposal,
@@ -145,9 +146,16 @@ def feedback_from_run_record(record: dict,
     feedback_id = "VF-" + sha256(identity.encode()).hexdigest()[:16]
     final_checks = [item.get("confirmation_ok") for item in observations
                     if type(item.get("confirmation_ok")) is bool]
+    run_id = "VR-" + sha256(identity.encode()).hexdigest()[:16]
     prerequisite_checks = tuple(
-        (prerequisite, ("checked_passed" if final_checks[-1] else "checked_failed")
-         if prerequisite == "effect.final_confirmation" and final_checks else "not_checked")
+        (prerequisite, ("inconclusive" if raw_outcome == "inconclusive" else
+                        "supported" if final_checks[-1] else "contradicted")
+         if prerequisite == "effect.final_confirmation" and final_checks else "not_checked",
+         ("VO-" + sha256(json.dumps([run_id, prerequisite,
+                                      "inconclusive" if raw_outcome == "inconclusive" else
+                                      "supported" if final_checks[-1] else "contradicted"],
+                                     separators=(",", ":")).encode()).hexdigest()[:16],)
+         if prerequisite == "effect.final_confirmation" and final_checks else ())
         for prerequisite in manifest.missing_prerequisites
     )
     return ValidationFeedback(
@@ -157,4 +165,5 @@ def feedback_from_run_record(record: dict,
         grade,
         tuple(reasons),
         prerequisite_checks,
+        run_id,
     )

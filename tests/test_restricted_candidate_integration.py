@@ -78,8 +78,8 @@ def test_manual_lab_bridge_preserves_candidate_and_projects_separate_feedback(mo
     assert result.manifest.ready_for_handoff is False
     assert result.feedback.validation_outcome == "inconclusive"
     assert result.feedback.supporting_observation_ids == candidate.observation_ids
-    assert result.feedback.prerequisite_checks[-1] == (
-        "effect.final_confirmation", "checked_failed")
+    assert result.feedback.prerequisite_checks[-1][0:2] == (
+        "effect.final_confirmation", "contradicted")
     assert result.reassessed_lifecycle.validation_eligibility == "ineligible"
     assert result.reassessed_lifecycle.validation_outcome == "inconclusive"
     assert result.passive_diagnostics_changed is False

@@ -63,6 +63,7 @@ class ResourceRelationshipAssessment:
     observation_ids: tuple[str, ...]
     principal_context_relation: str
     reason_codes: tuple[str, ...]
+    claim_evidence: tuple[ResourceRelationshipEvidence, ...]
 
 
 @dataclass(frozen=True)
@@ -111,6 +112,7 @@ class ResourceRelationshipModel:
             tuple(sorted({observation_id for item in claims
                           for observation_id in (item.left_observation_id, item.right_observation_id)})),
             principal_relation, (reason,),
+            tuple(sorted(claims, key=lambda item: item.evidence_id)),
         )
 
 

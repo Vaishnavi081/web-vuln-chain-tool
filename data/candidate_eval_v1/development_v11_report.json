@@ -295,6 +295,7 @@
             "FINAL_EFFECT_UNVERIFIED"
           ],
           "resource_relationship": {
+            "claim_evidence": [],
             "contradicting_evidence_ids": [],
             "left_operation_id": "OP-fb4f1a70ede4a057",
             "observation_ids": [],
@@ -453,6 +454,7 @@
             "FINAL_EFFECT_UNVERIFIED"
           ],
           "resource_relationship": {
+            "claim_evidence": [],
             "contradicting_evidence_ids": [],
             "left_operation_id": "OP-9000d9ff5dd63dca",
             "observation_ids": [],

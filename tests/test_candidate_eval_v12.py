@@ -106,6 +106,8 @@ def test_feedback_projection_keeps_inconclusive_and_confirmed_distinct():
     assert feedback.validator_outcome == "failed"
     assert feedback.supporting_observation_ids == candidate.observation_ids
     assert feedback.source == "adaptive_validator"
+    assert feedback.run_id.startswith("VR-")
+    assert feedback.prerequisite_checks
     record["chain_outcome"] = "confirmed"
     assert feedback_from_run_record(record, manifest).validation_outcome == "inconclusive"
     record["linked_evidence_status"] = "projected"

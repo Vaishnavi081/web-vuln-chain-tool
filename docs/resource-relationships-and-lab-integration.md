@@ -6,6 +6,8 @@
 
 Resource references are opaque `R-` tokens supplied by the caller. The model does not derive them from field names or raw identifier values. It records principal references separately as same, distinct, conflicting, or unknown context. A shared resource reference does not prove ownership. Distinct principal references do not prove authorization failure.
 
+Every relationship assessment retains the sorted individual claims alongside their evidence IDs. Conflicting assessments therefore preserve both supporting and contradicting claims. A same principal reference means only that observations carry the same caller-provided opaque reference; it does not prove the same authenticated person.
+
 Candidate proposals now include the relationship assessment. Explicit observed or documented links can suggest semantic support. Inferred links remain labelled as inferred in the relationship record. A conflict marks semantic assessment as conflicting. Every candidate remains evidence-incomplete and validation-ineligible until the required account, principal, owner, and final-effect evidence is actually established.
 
 ## Restricted manual lab bridge
@@ -19,6 +21,10 @@ Candidate proposals now include the relationship assessment. Explicit observed o
 - Per-step approval passed to the existing validator.
 
 The adapter executes a copy of the reviewed hypothesis so the input hypothesis and passive proposal remain unchanged. It records the validator result separately through the existing sanitized run-record format. `ValidationFeedback` references the original candidate observations and records which listed prerequisites the run checked. It does not rewrite the original candidate lifecycle. A separate post-run lifecycle reports the validator outcome while preserving the pre-run eligibility decision. Feedback is not automatically inserted into the inventory, and the adapter does not invent new resource relationships from response field names.
+
+Prerequisite checks carry `supported`, `contradicted`, `inconclusive`, or `not_checked`, with validator observation IDs and a run ID. A failed or partial run is not proof of application-wide absence. A confirmed outcome requires completed requests, projected linked evidence, and verified E2 evidence.
+
+`evidence.feedback.ingest_validation_feedback` converts run records into separately identified `ValidatorObservation` entries in an append-only `FeedbackLedger`. It deduplicates identical observations by stable content ID and retains conflicting outcomes from distinct runs. `reconsider_candidate` appends a deterministic lifecycle event with prior and new states, feedback IDs, and policy ID. It keeps eligibility `ineligible` and `validation_authorized` false. Repeated feedback is idempotent. Inconclusive and policy-blocked evidence cannot authorize another run. Reconsideration currently updates lifecycle assessment fields; it does not rerun the relationship generator or add validator routes to the passive inventory.
 
 The bridge is a restricted integration prototype for explicitly reviewed loopback lab recipes. It is not a route from generated proposals to automatic requests. A human still has to construct or edit the executable recipe and approve each request.
 
