@@ -186,3 +186,55 @@ def test_different_contexts_are_not_collapsed_into_a_contradiction():
                                   ReconsiderationPolicy("policy-v1"))
     assert result.current_lifecycle.semantic_assessment != "conflicting"
 
+
+def test_prerequisites_split_across_contexts_remain_incomplete():
+    candidate, _ = _candidate()
+    records = tuple(ValidatorObservation(
+        f"VO-split-{index}", f"VR-{index}", f"VF-{index}", candidate.candidate_id,
+        prerequisite, "C-A" if index % 2 == 0 else "C-B", "supported", ("S-final",),
+        candidate.observation_ids, (200,), f"FP-split-{index}")
+        for index, prerequisite in enumerate(candidate.missing_prerequisites))
+    result = reconsider_candidate(candidate, FeedbackLedger(records),
+                                  ReconsiderationPolicy("policy-v1"))
+    assert result.current_lifecycle.evidence_completeness == "incomplete"
+    assert result.current_lifecycle.semantic_assessment == candidate.lifecycle.semantic_assessment
+    assert result.lifecycle_events[0].assessment_context_id is None
+
+
+def test_complete_support_in_one_context_survives_partial_other_context():
+    candidate, _ = _candidate()
+    records = tuple(ValidatorObservation(
+        f"VO-compatible-{index}", "VR-one", "VF-one", candidate.candidate_id,
+        prerequisite, "C-complete", "supported", ("S-final",),
+        candidate.observation_ids, (200,), f"FP-compatible-{index}")
+        for index, prerequisite in enumerate(candidate.missing_prerequisites))
+    records += (ValidatorObservation(
+        "VO-other-context", "VR-two", "VF-two", candidate.candidate_id,
+        candidate.missing_prerequisites[0], "C-other", "contradicted", ("S-final",),
+        candidate.observation_ids, (403,), "FP-other"),)
+    result = reconsider_candidate(candidate, FeedbackLedger(records),
+                                  ReconsiderationPolicy("policy-v1"))
+    assert result.current_lifecycle.evidence_completeness == "sufficient"
+    assert result.current_lifecycle.semantic_assessment == "suggested"
+    assert result.lifecycle_events[0].assessment_context_id == "C-complete"
+
+
+def test_decisive_feedback_requires_observation_reference_but_inconclusive_may_omit_it():
+    from dataclasses import replace
+    import pytest
+
+    candidate, manifest = _candidate()
+    feedback, record = _feedback(candidate, manifest, checked=True)
+    missing_ref = replace(feedback, prerequisite_checks=tuple(
+        (prerequisite, outcome, ()) if outcome in {"supported", "contradicted"}
+        else (prerequisite, outcome, refs)
+        for prerequisite, outcome, refs in feedback.prerequisite_checks))
+    with pytest.raises(ValueError, match="require validator observation references"):
+        ingest_validation_feedback(missing_ref, record, FeedbackLedger())
+    inconclusive, record = _feedback(candidate, manifest, outcome="inconclusive", checked=True)
+    without_ref = replace(inconclusive, prerequisite_checks=tuple(
+        (prerequisite, "inconclusive", ()) if outcome == "inconclusive"
+        else (prerequisite, outcome, refs)
+        for prerequisite, outcome, refs in inconclusive.prerequisite_checks))
+    assert ingest_validation_feedback(without_ref, record, FeedbackLedger()).ledger.observations
+

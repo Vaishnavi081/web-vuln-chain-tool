@@ -69,6 +69,7 @@ class LifecycleEvent:
     feedback_ids: tuple[str, ...]
     reason_codes: tuple[str, ...]
     policy_id: str
+    assessment_context_id: str | None
     validation_authorized: bool = False
 
 
@@ -133,6 +134,12 @@ def ingest_validation_feedback(feedback: ValidationFeedback, run_record: dict,
             raise ValueError("feedback references validator observations absent from run")
         if outcome not in _PREREQUISITE_OUTCOMES:
             raise ValueError("feedback has an unsupported prerequisite outcome")
+        if outcome in {"supported", "contradicted"} and not source_ids:
+            raise ValueError("decisive prerequisite outcomes require validator observation references")
+        if outcome == "not_checked" and source_ids:
+            raise ValueError("unchecked prerequisite cannot cite validator observations")
+        if any(not isinstance(item, str) for item in source_ids):
+            raise ValueError("validator observation references must be strings")
         content = [feedback.run_id, feedback.feedback_id, feedback.candidate_id,
                    prerequisite, context_id, outcome, step_ids, source_ids, statuses]
         observation_id = (source_ids[0] if len(source_ids) == 1
@@ -197,13 +204,19 @@ def reconsider_candidate(candidate: CandidateProposal, feedback: FeedbackLedger,
     for item in relevant:
         grouped.setdefault((item.prerequisite_id, item.context_id), set()).add(item.outcome)
     contradictory = any({"supported", "contradicted"} <= outcomes for outcomes in grouped.values())
+    complete_contexts = tuple(sorted(
+        context_id for context_id in {item.context_id for item in relevant}
+        if candidate.missing_prerequisites
+        and all(any(item.prerequisite_id == prerequisite
+                    and item.context_id == context_id and item.outcome == "supported"
+                    for item in relevant)
+                for prerequisite in candidate.missing_prerequisites)
+        and not any(item.context_id == context_id and item.outcome == "contradicted"
+                    for item in relevant)
+    ))
     if contradictory:
         semantic, reasons = "conflicting", ("FEEDBACK_CONTRADICTS_ACROSS_RUNS",)
-    elif (candidate.missing_prerequisites
-          and all(any(prereq == item.prerequisite_id and item.outcome == "supported"
-                      for item in relevant)
-                  for prereq in candidate.missing_prerequisites)
-          and not any(item.outcome == "contradicted" for item in relevant)):
+    elif complete_contexts:
         semantic, reasons = "suggested", ("VALIDATOR_FEEDBACK_ADDED",)
     elif any(item.outcome == "supported" for item in relevant):
         semantic, reasons = candidate.lifecycle.semantic_assessment, ("PARTIAL_PREREQUISITE_SUPPORT",)
@@ -216,23 +229,20 @@ def reconsider_candidate(candidate: CandidateProposal, feedback: FeedbackLedger,
         reasons += ("RECONSIDERATION_POLICY_BLOCKED",)
     new = CandidateLifecycle(
         candidate.lifecycle.structural_assessment, semantic,
-        "sufficient" if (candidate.missing_prerequisites
-                         and all(any(item.prerequisite_id == prereq and item.outcome == "supported"
-                                     for item in relevant)
-                                 for prereq in candidate.missing_prerequisites)
-                         and not any(item.outcome == "contradicted" for item in relevant)
-                         and not contradictory)
+        "sufficient" if complete_contexts
         else candidate.lifecycle.evidence_completeness,
         "ineligible", candidate.lifecycle.validation_outcome,
     )
     if new == candidate.lifecycle and not blocked and not relevant:
         return CandidateReassessment(candidate.candidate_id, candidate.lifecycle, new, (), False)
+    assessment_context = complete_contexts[0] if complete_contexts else None
     event_content = [candidate.candidate_id, candidate.lifecycle, new,
-                     sorted({item.feedback_id for item in relevant}), policy.policy_id, reasons]
+                     sorted({item.feedback_id for item in relevant}), policy.policy_id,
+                     assessment_context, reasons]
     event = LifecycleEvent(
         _identifier("LE-", event_content), candidate.candidate_id,
         candidate.lifecycle, new, tuple(sorted({item.feedback_id for item in relevant})),
-        reasons, policy.policy_id, False,
+        reasons, policy.policy_id, assessment_context, False,
     )
     return CandidateReassessment(candidate.candidate_id, candidate.lifecycle, new,
                                  (event,), blocked, False)
