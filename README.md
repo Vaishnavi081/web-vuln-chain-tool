@@ -729,10 +729,13 @@ profile, normalized findings, proposed hypotheses, confirmed chains, execution e
 curl examples, and benchmark metrics. A run with no normalized findings still writes
 an empty-result report and continues through final reporting. When `--output report.json`
 is supplied, the live run writes only the requested JSON file. The default terminal
-summary starts with a clear chain verdict. Confirmed chains are highlighted with
-reproduction commands. If no chain is confirmed, it shows any successful intermediate
-checks and then the strongest individual findings or unconfirmed leads with available
-reproduction commands. Repeated scanner observations stay in the JSON report.
+summary starts with a clear chain verdict. Confirmed chains are highlighted with a
+bold plain-language explanation of how the vulnerabilities connect, followed by
+numbered reproduction steps, commands, and observed results. Redacted test values are
+explained so users know which values to carry between steps. If no chain is confirmed,
+the summary shows successful intermediate checks and the strongest individual findings
+or unconfirmed leads with available reproduction commands. Repeated scanner observations
+stay in the JSON report.
 Use `--verbose-report` to print the full technical finding and validation detail in the
 terminal. `--summary-only` keeps the terminal and JSON output aggregate-only. Missing
 findings do not establish that the target is secure.

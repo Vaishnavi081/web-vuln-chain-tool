@@ -810,6 +810,28 @@ def _friendly_name(value):
     return (words[:1].upper() + words[1:]) if words else "Unknown"
 
 
+_CHAIN_PLAIN_EXPLANATIONS = {
+    "sqli_auth_bypass_to_idor": "A login-query flaw can create a session without valid credentials. A separate access-control flaw can then expose another user's data.",
+    "nosql_injection_login": "Login input changes the database query, which can let someone sign in without the right credentials.",
+    "credential_login": "A credential exposed by one part of the application is reused to sign in to an account.",
+    "jwt_forgery_to_admin": "A token-checking flaw lets a changed session token claim admin access, and a protected feature accepts it.",
+    "mass_assignment_to_admin": "The sign-up request accepted an admin role that should have been protected. That account then signed in and reached user data reserved for privileged access.",
+    "path_traversal_to_secret_leak": "A file-path flaw exposes a server file. Secrets in that file may then unlock another protected service or account.",
+    "ssrf_to_internal_metadata": "A server-side fetch flaw reaches an internal service that ordinary visitors cannot access, potentially exposing its data or credentials.",
+    "cors_misconfig_to_data_theft": "A browser trust-setting flaw lets an untrusted site read data from a user's signed-in session.",
+    "open_redirect_to_auth_theft": "An unsafe redirect in a sign-in flow sends a sensitive login code or token to an outside site.",
+    "idor_to_account_takeover": "An access-control flaw lets one user change another user's account details, which can lead to account takeover.",
+    "ssti_to_rce": "A template-processing flaw evaluates user input. If the input can reach server commands, that can lead to code execution.",
+    "python_eval_to_rce": "A Python expression endpoint evaluates user input. That can become server code execution if the input is not safely restricted.",
+    "php_type_juggling_to_auth_bypass": "Loose type comparisons treat different login values as equal, which can bypass the sign-in check.",
+    "insecure_deserialization_to_rce": "The server trusts a crafted serialized object. Processing it can trigger unintended server-side actions or code execution.",
+    "race_condition_to_privilege": "Two requests arrive before the app records the first change, allowing a repeated action to grant an extra benefit or privilege.",
+    "graphql_introspection_to_bola": "The GraphQL schema reveals object operations, and a separate access-control flaw can expose another user's objects.",
+    "prototype_pollution_to_privilege": "Untrusted input changes shared object properties that authorization checks rely on, potentially granting extra access.",
+    "file_upload_to_rce": "An upload rule may accept a dangerous file. Acceptance alone does not show that the server executed it.",
+}
+
+
 def _finding_title(finding):
     kind = str(finding.get("type") or "observation").casefold()
     known = {
@@ -824,6 +846,86 @@ def _finding_title(finding):
         "endpoint": "Application endpoint observed",
     }
     return known.get(kind, _friendly_name(kind))
+
+
+def _step_result_summary(step, event, index):
+    """Explain the recorded result without exposing response data or secrets."""
+    if not isinstance(event, dict):
+        return "Not run in this scan."
+    status = event.get("status_code")
+    status_text = f"HTTP {status}" if type(status) is int else "no HTTP status recorded"
+    if event.get("confirmation_ok") is False:
+        return f"Request completed with {status_text}, but the final-effect check failed."
+    if event.get("ok") is not True:
+        return f"The step did not pass. {status_text}."
+
+    expect = step.get("expect") if isinstance(step, dict) and isinstance(step.get("expect"), dict) else {}
+    if expect.get("body_differs_from_unauthenticated"):
+        check_text = "the signed-in response differed from the signed-out baseline"
+    elif isinstance(expect.get("json_equals"), dict) and expect["json_equals"]:
+        fields = ", ".join(_clean(field, 48) for field in list(expect["json_equals"])[:3])
+        check_text = f"the expected response field check passed for {fields}"
+    elif isinstance(expect.get("json_has"), str):
+        field = expect["json_has"].rsplit(".", 1)[-1]
+        check_text = f"the response included the expected {_clean(field, 48)} field"
+    elif expect.get("body_contains"):
+        check_text = "the expected response marker was present"
+    elif expect.get("body_regex"):
+        check_text = "the expected response pattern was present"
+    else:
+        assertions = event.get("assertions") if isinstance(event.get("assertions"), list) else []
+        passed = sum(isinstance(item, dict) and item.get("passed") is True for item in assertions)
+        total = sum(isinstance(item, dict) for item in assertions)
+        check_text = f"{passed} of {total} response checks passed" if total else "the step passed"
+    confirmation = " The final-effect check also passed." if event.get("confirmation_ok") is True else ""
+    return f"Passed with {status_text}; {check_text}.{confirmation}"
+
+
+def _step_event_map(steps, evidence):
+    """Match planned steps to responses, skipping inserted baseline observations."""
+    events = [item if isinstance(item, dict) else {} for item in (evidence or [])]
+    used = set()
+    matched = []
+    for index, step in enumerate(steps or []):
+        method = str((step or {}).get("method", "GET")).upper()
+        expected_route = _route((step or {}).get("path") or (step or {}).get("url"))
+        candidates = []
+        for event_index, event in enumerate(events):
+            if event_index in used:
+                continue
+            event_method = str(event.get("method") or "").upper()
+            event_route = _route(event.get("url"))
+            if event_method == method and event_route == expected_route:
+                candidates.append(event_index)
+        confirmation_candidates = [event_index for event_index in candidates
+                                   if type(events[event_index].get("confirmation_ok")) is bool
+                                   or bool(events[event_index].get("confirmation_assertions"))]
+        if confirmation_candidates:
+            selected = confirmation_candidates[-1]
+        elif index == len(steps or []) - 1 and candidates:
+            selected = candidates[-1]
+        elif candidates:
+            selected = candidates[0]
+        else:
+            selected = None
+        if selected is not None:
+            used.add(selected)
+            matched.append(events[selected])
+        else:
+            matched.append(None)
+    return matched
+
+
+def _simple_step_note(chain, step, index):
+    """Use short, plain-language purpose labels for supported chain steps."""
+    mass_assignment_steps = {
+        1: "Create a test account and request an admin role",
+        2: "Sign in with the new account and get its session token",
+        3: "Use the session token to open protected user data",
+    }
+    if str(chain) == "mass_assignment_to_admin" and index in mass_assignment_steps:
+        return mass_assignment_steps[index]
+    return _clean((step or {}).get("note") or "Send the request and inspect the result.", 180)
 
 
 def _compact_step_result(step, event, index, target):
@@ -950,13 +1052,39 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                     lines.append("     A strong final-effect check passed once; independent corroboration is still missing.")
                 else:
                     lines.append(f"     Evidence review is still needed (grade {grade}).")
+                definition = _CHAIN_PLAIN_EXPLANATIONS.get(str(chain))
+                if definition:
+                    lines.append("     " + _bold("*** HOW THE VULNERABILITIES CONNECT ***", color))
+                    lines.append("     " + _bold(definition, color))
                 steps = _field(hypothesis, "steps", []) or []
                 evidence = _field(hypothesis, "evidence", []) or []
-                lines.append("     Reproduce the chain")
+                step_events = _step_event_map(steps, evidence)
+                lines.append("     " + _bold("*** STEP-BY-STEP REPRODUCTION ***", color))
+                commands = []
                 for step_index, step in enumerate(steps, 1):
-                    event = evidence[step_index - 1] if step_index <= len(evidence) else None
-                    result = "PASSED" if isinstance(event, dict) and event.get("ok") is True else "CHECK"
-                    lines.append(f"       {step_index}. [{result}] {_curl_command(step, target)}")
+                    event = step_events[step_index - 1] if step_index <= len(step_events) else None
+                    note = _simple_step_note(chain, step, step_index)
+                    lines.append("       " + _bold(f"STEP {step_index} — {note}", color))
+                    command = _curl_command(step, target)
+                    commands.append(command)
+                    lines.append("         Run: " + command)
+                    lines.append("         Observed: " + _step_result_summary(step, event, step_index))
+                    if step_index == len(steps):
+                        step_route = _route((step or {}).get("path") or (step or {}).get("url"))
+                        baseline = next((item for item in evidence
+                                         if isinstance(item, dict)
+                                         and item.get("independent_observation") is True
+                                         and _route(item.get("url")) == step_route
+                                         and type(item.get("status_code")) is int), None)
+                        if baseline:
+                            lines.append("         Comparison baseline: signed-out request returned "
+                                         f"HTTP {baseline['status_code']}.")
+                if any("<AUTHORIZED_TEST_VALUE>" in command for command in commands):
+                    lines.append("     Reproduction note: replace redacted test values locally and reuse the same test password at sign-in.")
+                if any("<CAPTURED_SESSION>" in command for command in commands):
+                    lines.append("     Reproduction note: use the session or token from the sign-in step in the later authenticated request.")
+                if any("email" in command.casefold() or "username" in command.casefold() for command in commands):
+                    lines.append("     If the shown test account is already registered, use a fresh test account identifier in the creation and sign-in steps.")
             if len(confirmed) > 5:
                 lines.append(f"  Plus {len(confirmed) - 5} more confirmed chain(s).")
     else:

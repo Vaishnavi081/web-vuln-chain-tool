@@ -1,6 +1,6 @@
 from reasoning.hypothesis import Hypothesis
-from web_chain_cli.terminal_summary import render_summary
-from web_chain_cli.terminal_summary import _curl_command
+from config.settings import CHAIN_TYPES
+from web_chain_cli.terminal_summary import _CHAIN_PLAIN_EXPLANATIONS, _curl_command, render_summary
 
 
 def test_form_replay_uses_form_encoding_and_redacts_secret():
@@ -167,6 +167,65 @@ def test_confirmed_chain_is_prominent_and_includes_reproduction_steps():
                             target="https://example.test")
     assert "*** CONFIRMED CHAIN(S) ***" in output
     assert "IDOR" in output
-    assert "Reproduce the chain" in output
+    assert "*** STEP-BY-STEP REPRODUCTION ***" in output
+    assert "STEP 1" in output
     assert "curl -sS -i -X GET https://example.test/api/item/1" in output
     assert "*** NO CHAINS CONFIRMED ***" not in output
+
+
+def test_confirmed_mass_assignment_explains_vulnerability_links_and_each_result():
+    hypothesis = Hypothesis(
+        "mass_assignment_to_admin", [], "",
+        steps=[
+            {"method": "POST", "path": "/api/Users", "note": "Create the account with a role field",
+             "headers": {"Content-Type": "application/json"},
+             "body": {"email": "test@example.test", "password": "secret", "role": "admin"},
+             "expect": {"status_in": [200, 201], "json_equals": {"data.role": "admin"}}},
+            {"method": "POST", "path": "/rest/user/login", "note": "Sign in with that account",
+             "headers": {"Content-Type": "application/json"},
+             "body": {"email": "test@example.test", "password": "secret"},
+             "expect": {"status_in": [200, 201], "json_has": "authentication.token"}},
+            {"method": "GET", "path": "/api/Users", "note": "Check protected user-data access",
+             "headers": {"Authorization": "Bearer {{authentication.token}}"},
+             "expect": {"status": 200, "body_differs_from_unauthenticated": True},
+             "confirm": {"body_differs_from_unauthenticated": True}},
+        ],
+        status="confirmed",
+        evidence=[
+            {"method": "POST", "url": "https://example.test/api/Users", "status_code": 201,
+             "ok": True, "assertions": [{"name": "json_equals", "passed": True, "strength": "strong"}]},
+            {"method": "POST", "url": "https://example.test/rest/user/login", "status_code": 200,
+             "ok": True, "assertions": [{"name": "json_has", "passed": True, "strength": "medium"}]},
+            {"method": "GET", "url": "https://example.test/api/Users", "status_code": 401,
+             "ok": True, "independent_observation": True},
+            {"method": "GET", "url": "https://example.test/api/Users", "status_code": 200,
+             "ok": True, "confirmation_ok": True,
+             "assertions": [{"name": "body_differs_from_unauthenticated", "passed": True,
+                             "strength": "strong"}],
+             "confirmation_assertions": [{"name": "body_differs_from_unauthenticated",
+                                          "passed": True, "strength": "strong"}]},
+        ],
+    )
+    output = render_summary(0, {}, {}, ["confirmed"], hypotheses=[hypothesis],
+                            target="https://example.test", color=True)
+    assert "*** HOW THE VULNERABILITIES CONNECT ***" in output
+    assert "The sign-up request accepted an admin role that should have been protected" in output
+    assert "*** STEP-BY-STEP REPRODUCTION ***" in output
+    assert "STEP 1 — Create a test account and request an admin role" in output
+    assert "STEP 2 — Sign in with the new account and get its session token" in output
+    assert "STEP 3 — Use the session token to open protected user data" in output
+    assert "passed for data.role" in output
+    assert "expected token field" in output
+    assert "signed-in response differed from the signed-out baseline" in output
+    assert "Comparison baseline: signed-out request returned HTTP 401" in output
+    assert "reuse the same test password at sign-in" in output
+    assert "use the session or token from the sign-in step" in output
+    assert "use a fresh test account identifier" in output
+    assert output.count("curl -sS -i -X") == 3
+    assert "\033[1mThe sign-up request accepted an admin role that should have been protected" in output
+
+
+def test_every_registered_chain_family_has_a_plain_language_summary():
+    assert set(CHAIN_TYPES) == set(_CHAIN_PLAIN_EXPLANATIONS)
+    assert all(len(explanation.split()) < 40
+               for explanation in _CHAIN_PLAIN_EXPLANATIONS.values())
