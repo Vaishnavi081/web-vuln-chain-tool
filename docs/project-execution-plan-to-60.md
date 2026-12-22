@@ -1,177 +1,107 @@
-# Execution plan: from the current baseline to a measured 60%
+# Execution plan: close the unattended limited-scope loop
 
-## Purpose
+## Product acceptance condition
 
-Use the supplied 35–40% assessment as a planning baseline, then advance only
-when an artifact or run meets a stated acceptance condition. The percentage
-weights are subjective project tracking; they are not a measured probability
-of completion.
+One unattended run starts from an explicitly scoped target and scanner set,
+captures and normalizes observations, selects findings, generates and audits
+candidates, applies an automatic class-scoped review decision, validates
+eligible candidates through the existing scope checks, and writes a report.
+There is no manual stage transition. Anything outside the run's explicit
+allowlist stops before validation and is recorded.
 
-The capability catalog is sequenced in the
-[solo researcher roadmap](solo-research-roadmap.md). This work order keeps its
-measurement and saved-response prerequisites ahead of additional feature work.
+The run must end cleanly on provider failure, malformed or empty output,
+scope-denied requests, rate or request-budget limits, and a kill-switch event.
+The resulting report must show what ran, what stopped, and why. Closing this
+loop is an orchestration and safety result; it is not a ranking-quality result.
 
-## Current baseline from the repository
+## Baseline in the repository
 
-- Two post-hoc positive-control replays exist: Basket IDOR and Forged Review.
-  Both recover the known path at rank 1, and each returns exactly one
-  candidate. This confirms replay on those fixtures; it does not measure
-  precision among competing paths. See
-  [`positive-control-summary.json`](../research/chain-recovery/positive-control-summary.json).
-- The saved Juice Shop report produces 2,844 paths. Its structural audit found
-  no unsupported edges or invalid paths among those outputs. That is a useful
-  exclusion check, but it cannot supply ranking negatives. Cross-host and
-  predicate-mismatch cases rejected before path generation test rule
-  enforcement, not score calibration. See
-  [`juice-shop-structural-audit.json`](../research/chain-recovery/juice-shop-structural-audit.json).
-- Ranking is not completely tied: all top 100 share weakest-hop score 0.35,
-  while mean hop strength splits them into groups at 0.475 and 0.4. This is
-  still an uncalibrated prior without independent labels. See
-  [`graph-build-measurement.md`](graph-build-measurement.md).
-- Forged Review F1 has captured linked evidence but no normalized candidate.
-  The records show Gemini parse and DNS failures, a Groq HTTP 400, and a later
-  Gemini response that failed local citation validation. These attempts use
-  one evidence input, not independent cases. See the
-  [held-out measurement record](tier-a-rate-measurement-plan.md#f1-result).
-- Tier A automatic approval and scoped execution are implemented and covered
-  by existing tests. No saved run shows an unedited, model-generated F1
-  candidate passing that path through E1.
+- The live pipeline in `main.py` already joins scanner execution, finding
+  normalization, reasoning, candidate generation, review, validation, and
+  reporting. Structurally eligible Tier A search candidates can auto-pass
+  current preflight. Other hypotheses still use interactive review.
+- `web_chain_cli.run_lifecycle` coordinates saved evidence through generation
+  or saved-response parsing, local audit, Tier A preflight, and optional
+  validation. It does not begin from a target or launch scanners.
+- Automatic Tier A preflight verifies current policy, recipe completeness,
+  scope, strong confirmation, citation state, and step safety. It has no
+  configuration-driven class allowlist. Search candidates also currently map
+  to a generic chain type, so class identity must be made explicit before a
+  class-based unattended policy can operate.
+- Partial citation parsing keeps cited support for review, but partial
+  candidates cannot reach Tier A. Saved provider-response text can be replayed
+  through the local parser without another provider call.
+- The recorded F1 provider response did not yield a normalized Tier A
+  candidate. No F1 validation request was made.
+- `SavedResponse` capture and replay are implemented in the validator API and
+  covered by a one-step mocked transport test. They are not connected to the
+  lifecycle CLI. Keep them as test infrastructure, with recipe binding as a
+  harness correctness fix.
+- Ranking evaluation code and two post-hoc positive controls exist, but labels
+  and decoys are outside this execution plan. They do not gate the live loop.
 
-## Work order and gates
+## Work order
 
-| Order | Work | Dependency | Done when | Evidence to save |
-|---|---|---|---|---|
-| 1 | Add a blinded labeled ranking evaluation set | Saved rankings and independent path judgments | Judge positive paths and matched decoys without scores, tier, partial state, or citation warnings. Report label coverage and precision@K by requested strata; do not call unjudged paths negative. | Versioned ranking digest, blind annotation packet, judgments, stratified results |
-| 2 | Add `SavedResponse` capture and offline HTTP replay | Existing validator assertion language and one local fixture | Capture status, bounded headers, and only recipe-referenced JSON paths; key records by candidate ID and step ID. Replay through the existing assertion code with zero network calls and label results as recorded-response replay. | Schema, response fixture, no-network replay report, redaction review |
-| 3 | Check structural rules with paired cases | Existing graph rules | For each closed rule, save one valid and one deliberately violating input (cross-host and exact predicate mismatch). Report rule conformance separately from rank quality. | Paired input/output artifacts and a short audit report |
-| 4 | Establish a parseable generation run | Frozen prompt/policy and a provider call with destination authorization | A single response records provider, model, prompt/policy hashes, attempts, accepted/partial/rejected counts, tier, readiness, and sanitized errors. | Generation record plus normalized candidate artifact or sanitized failure |
-| 5 | Exercise the Tier A path on F1 | Order 4 returns an eligible recipe; Juice Shop remains explicitly in scope | Preserve the recipe; use the current scope and per-request checks; record approval decisions and E1 assertions. Keep offline replay results distinct from new live observations. | Candidate hash, response/replay provenance, decision record, E1 summary |
-| 6 | Measure the second class and small cohort | Orders 1, 4, and 5; four held-out evidence bundles | Complete the registered cohort, including provider failures and zero-candidate inputs. Report per-input generation, Tier A, readiness, E1, and ranking metrics separately. | Immutable per-input records and cohort table |
-| 7 | Complete the run lifecycle around capture and replay | Existing capture, candidate, approval, and validation modules | Coordinate capture → generation/replay → audit → gated execution → report with durable status, hashes, and safe stop behavior. | Stage-by-stage local run and failure-path records |
-| 8 | Add streaming only after lifecycle is replayable | Order 7 and a concrete event source | Events are deduplicated and routed through the same review and scope gates. | Replayable event fixture, event trace, duplicate and fail-closed results |
+| Order | Work | Done when | Evidence to save |
+|---|---|---|---|
+| 1 | Start lifecycle from target and scanners | A single unattended run invokes existing capture, normalization, candidate, audit, and validation components under one explicit scope contract and produces a terminal report. No stage pauses for operator input. | Local target run, stage statuses, config/input hashes, scanner outputs, generation outcome, final report |
+| 2 | Add class-scoped automatic review | Candidates must be complete, scoped, strong, fully cited, non-partial, and in the configured class allowlist. Every decision and per-request scope check is recorded. Anything outside the allowlist is stopped before validation. | Allowed and rejected candidate fixtures, review-event ledger, zero-request assertions for rejected candidates |
+| 3 | Close unattended stop and accounting gaps | Kill switch cancels an in-flight request and terminates scanner children. Scanner request counts are enforced against budgets using reliable instrumentation. Unsupported accounting causes unattended mode to stop before dispatch. | Child-process and local-server cancellation runs, cap tests, request ledger reconciliation |
+| 4 | Add HAR and OpenAPI input | Imports feed normalized candidate evidence without replaying imported requests; the live loop applies the same class, scope, review, and budget gates. | Valid/malformed fixtures, redaction results, end-to-end local run |
+| 5 | Add multi-session IDOR and reviewed request re-entry | Each capability has a safe fixture and an unattended policy that preserves per-request approval and scope checks. | Positive/negative fixtures, review and request logs |
+| 6 | Reconsider deferred capabilities | Race, browser, upload, and OOB workflows each have explicit action limits and local fixtures before entering the allowlist. | Capability-specific safety and outcome reports |
 
-## Execution details
+## Implementation details
 
-### Progress recorded during execution
+### Lifecycle and generation
 
-The reusable, data-driven evaluator is available in
-[`benchmarking/chain_ranking_eval.py`](../benchmarking/chain_ranking_eval.py),
-with its label contract and command documented in
-[`chain-ranking-evaluation.md`](chain-ranking-evaluation.md). It binds labels
-to an exact ranking digest, reports score ties, leaves precision undefined
-when ranked candidates are unjudged, and accepts arbitrary dataset and finding
-IDs. It now also reports precision@K by arbitrary ranking metadata fields,
-which supports later review-tier and partial-citation analysis after blind
-judgments are frozen. This completes more of the evaluation-tooling portion of
-order 1, but the labeled
-candidate set is still outstanding: the repository has no blinded decoy labels,
-so no new precision or ranking-quality result is claimed.
+Reuse the existing `main.py` pipeline and the functions already called by
+`run_lifecycle`; do not build a parallel scanner, parser, or validator. Factor
+shared stages where needed so both entry points call the same normalization,
+candidate audit, scope policy, and reporting code.
 
-The rule-conformance runner is available in
-[`benchmarking/chain_structure_eval.py`](../benchmarking/chain_structure_eval.py).
-Its external manifest contains one exact same-host predicate match, one
-same-host predicate mismatch, and one cross-host match control. The saved run
-[`structural-rule-evaluation.json`](../research/chain-recovery/structural-rule-evaluation.json)
-passed all three expected edge outputs. This completes the synthetic rule
-control in order 2; it does not create ranking negatives or estimate accuracy
-on target findings.
+An unattended run requires an explicit scope file, scanner selection, and
+nonempty class allowlist. Provider errors, malformed JSON, parser rejection,
+partial candidates, and zero candidates become reason-coded terminal or
+candidate outcomes. The runner never waits for an interactive reviewer. It
+may continue with an independent candidate only if the run policy explicitly
+allows it and all gates pass.
 
-The configured Gemini call in the restricted workspace is recorded in
-[`candidate-generation-gemini-once.json`](../data/tier_a_measurement/f1/candidate-generation-gemini-once.json);
-it failed at DNS before returning a candidate. Automatic review rejected an
-initial network-enabled retry because it would send non-public security
-assessment evidence and derived findings to Gemini without specific
-destination authorization. After the user explicitly authorized one Gemini
-attempt, the provider returned valid JSON, but local parsing rejected the
-candidate because a supporting evidence record lacked a citation. The
-sanitized record is
-[`candidate-generation-gemini-authorized.json`](../data/tier_a_measurement/f1/candidate-generation-gemini-authorized.json).
-No candidate reached Tier A, and no validation requests were made.
+### Class review policy
 
-The candidate parser now isolates malformed response items, preserves valid
-siblings, and retains only cited support records when a candidate has
-incomplete citation coverage. Such candidates carry an evidence issue and
-cannot pass Tier A. Saved provider response text can be replayed locally
-through the current parser without another provider call. The new
-`web_chain_cli.run_lifecycle` module connects saved evidence to candidate
-generation or replay, local audit, Tier A preflight, and explicitly requested
-scoped live validation. Scanner capture is still a separate stage, and the
-F1 fixture contains redacted response summaries rather than full HTTP bodies;
-offline replay of validation responses is therefore not implemented or
-claimed. A labeled decoy set is also still outstanding, so ranking calibration
-remains blocked on independent path judgments.
+Store the class allowlist in run configuration, not in a code constant. Add a
+stable candidate class identity that is derived from audited evidence and
+recipe metadata. Preserve the existing structural gates and recheck scope
+immediately before every request. Class membership alone never grants
+approval.
 
-### 1. Separate rule controls from rank calibration
+### Stop behavior and scanner accounting
 
-Do not add rejected cross-host or predicate-mismatch paths to the 2,844-path
-ranking denominator: the current builder correctly excludes them before
-ranking. Use paired cases to measure those exclusions. For ranking, label paths
-that the current proposer actually emits. Start with the two known positive
-fixtures, then add decoys and blind review of a sampled candidate set. Keep the
-two positive-control records as development evidence unless independent labels
-are collected without seeing the expected paths.
+The current kill switch blocks later Python requests and terminates scanner
+children, but cannot interrupt a Python request already in flight. The current
+scanner integration also lacks complete request totals for opaque subprocesses.
+Treat these as release blockers for unattended mode. Use cancellable HTTP
+transport and an instrumented scanner egress path, or refuse unattended runs
+for scanners that cannot provide enforceable counts.
 
-The existing single-candidate replays give no meaningful P@K discrimination.
-Report their known-path hit separately. Do not pool them with the 2,844-path
-graph output as though they share a candidate universe.
+### Saved-response test harness
 
-### 2. Capture and replay only bounded response projections
+Keep offline HTTP replay for deterministic validator tests. Bind fixture
+records to the exact candidate recipe digest and assert a mismatch fails
+closed. This improves test validity; it is not a user workflow or a release
+gate for the target-to-report orchestration beyond its role in exercising the
+same validator code without target traffic.
 
-The versioned `SavedResponse` contract, opt-in capture hook, and exclusive
-`SavedResponseSource` are implemented. The validator-level fixture produces
-the same Tier A outcome in live-mock and saved replay, with zero replay
-transport calls. Records are keyed by candidate ID and step ID. The F1 fixture
-does not contain selected JSON values, so it cannot be replayed offline from
-its current redacted summaries. A new explicitly authorized capture is needed
-for F1-specific replay.
+## Claims and exclusions
 
-### 4. Resolve provider failure without changing the measurement protocol
+The product can claim an unattended limited-scope loop only after the first
+end-to-end local target run satisfies the acceptance condition and the failure
+fixtures prove that rejected or out-of-scope candidates send no requests.
+Existing positive-control rank-1 recoveries, the 2,844-path graph output,
+structural exclusions, and Tier A readiness do not establish that result.
 
-Keep the frozen prompt, audit policy and F1 evidence hash unchanged while
-diagnosing generation. First use a saved response or local stub to check the
-normalizer against the expected recipe schema. For a provider call, save only
-sanitized status and response diagnostics; never persist credentials or raw
-secrets. If a provider returns a parseable candidate, classify that response
-with the frozen local audit. Record any prompt or policy edits as a new
-version, and restart the held-out batch if those edits use F1 evidence.
-
-### 5. Validate only after generation succeeds
-
-Run a generated Tier A recipe only against the already scoped local Juice Shop
-target. Preserve the unedited candidate and its hash. Keep approval events,
-per-request scope checks, response redaction and fail-closed behavior in the
-existing execution path. The gate is an E1 assertion on the intended effect;
-Tier A classification or auto-approval alone does not count as validation.
-
-### 7. Build the live lifecycle in small, auditable stages
-
-The first orchestration milestone should coordinate existing modules and save
-stage outcomes; it should not create a second implementation of generation,
-classification, scope checks or evidence grading. Each stage needs a stable run
-ID and input hashes. A failure should stop downstream work and leave enough
-redacted context to resume diagnosis. Add streaming only when the staged
-lifecycle can replay and explain one complete local run.
-
-## Scorecard update rule
-
-Update the weighted estimate after each gate, with the artifact linked beside
-the changed dimension. Do not award the proposed point gains in advance. In
-particular:
-
-- Positive-control replay is already complete; do not count it again as new
-  progress.
-- Structural-rule conformance can improve confidence in guardrails, but it
-  does not calibrate ranking.
-- A provider response counts as generation progress only if it yields a
-  normalized candidate. A Tier A candidate counts as recipe progress; E1 is a
-  separate validation result.
-- Breadth increases only when another class reaches the stated validation
-  level. Captured effect evidence and post-hoc fixture recovery do not count as
-  model-authored class transfer.
-- A measured rate needs the complete pre-registered denominator, including
-  zero-candidate inputs and provider failures.
-
-The practical near-term target is therefore: finish a real ranking evaluation
-with honest labels, get one parseable F1 candidate, then exercise its guarded
-path to E1. The 60% checkpoint should be reconsidered only after the small
-cohort and live lifecycle gates have evidence.
+Labels, decoy sets, precision@K, and ranking calibration are separate research
+work. The project makes no discovery-rate or general class-transfer claim
+without that separate evaluation. SSTI/deserialization OOB verification stays
+disabled until controlled callback infrastructure and an outbound-callback
+review gate exist.
