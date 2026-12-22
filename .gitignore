@@ -15,6 +15,7 @@ data/raw/*
 !data/raw/.gitkeep
 reports/*
 !reports/.gitkeep
+scan-report.json
 *.jsonl
 nuclei_raw*
 ffuf_raw*
