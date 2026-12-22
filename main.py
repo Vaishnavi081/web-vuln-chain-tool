@@ -678,8 +678,14 @@ def main(argv=None):
                 if item.get("finding_id") in set(candidate.get("supporting_evidence_ids", []))
             ]
             hypotheses.append(hypothesis)
+        parse_summary = candidate_test_document.get("candidate_parse_summary")
+        rejected_count = (parse_summary.get("rejected_candidate_count", 0)
+                          if isinstance(parse_summary, dict) else 0)
+        partial_count = (parse_summary.get("partial_candidate_count", 0)
+                         if isinstance(parse_summary, dict) else 0)
         print(
-            f"      Search candidates: {candidate_test_document.get('candidate_count', 0)} generated, "
+            f"      Search candidates: {candidate_test_document.get('candidate_count', 0)} accepted "
+            f"({partial_count} partial), {rejected_count} rejected, "
             f"{len(ready_candidates)} recipe(s) ready for validation review"
         )
     elif use_llm and not findings:

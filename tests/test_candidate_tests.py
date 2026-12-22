@@ -6,7 +6,7 @@ from config.scope import ScopeContract
 from web_chain_cli.annotation_eval import digest
 from web_chain_cli.annotation_generator import build_annotation_evidence_bundle
 from web_chain_cli.candidate_tests import (
-    evaluate_candidate_test_structure, generate_candidate_tests,
+    REVIEW_TIER_POLICY_VERSION, evaluate_candidate_test_structure, generate_candidate_tests,
     parse_candidate_test_response,
 )
 
@@ -445,7 +445,7 @@ def test_candidate_prompt_receives_only_cited_safe_finding_evidence():
         findings, evidence, base_url="http://127.0.0.1:3000", llm_client=client, model="fixture",
     )
     assert result["status"] == "generated" and result["candidate_count"] == 0
-    assert result["run"]["review_tier_policy_version"] == "review_tier_v6"
+    assert result["run"]["review_tier_policy_version"] == REVIEW_TIER_POLICY_VERSION
     assert result["review_tier_counts"] == {"A": 0, "B": 0, "C": 0}
     assert result["tier_a_rate"] is None
     assert "private response text" not in captured[0][0]

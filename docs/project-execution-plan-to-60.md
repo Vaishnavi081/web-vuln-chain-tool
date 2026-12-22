@@ -39,7 +39,7 @@ of completion.
 |---|---|---|---|---|
 | 1 | Add a labeled ranking evaluation set | Saved findings and explicit review labels; no model provider required | At least two positive chains and a reviewed set of competing paths, including decoys. Report candidate count, label counts, top-1 hit, P@K, recall@K where labels support it, and ranking ties. Keep fixture-derived labels marked post-hoc. | Versioned input hashes, annotation instructions, per-path labels, ranking output, metric script and results |
 | 2 | Check structural rules with paired cases | Existing graph rules | For each closed rule, save one valid and one deliberately violating input (cross-host and exact predicate mismatch). Confirm the valid case is retained and the violation is rejected; report this as rule conformance, separately from rank quality. | Paired input/output artifacts and a short audit report |
-| 3 | Establish a parseable generation run | A provider that can be called; frozen `candidate_test_v12` and `review_tier_v6` | A single candidate response for F1 parses locally and records provider, model, prompt and policy hashes, attempt count, candidate count, tier, readiness and sanitized errors. Do not count provider retries as new evidence inputs. | F1 generation record plus normalized candidate artifact or sanitized failure record |
+| 3 | Establish a parseable generation run | A provider that can be called; frozen prompt and policy versions recorded per run | A single candidate response parses locally and records provider, model, prompt and policy hashes, attempt count, accepted, partial and rejected candidate counts, tier, readiness and sanitized errors. Do not count provider retries as new evidence inputs. | Generation record plus normalized candidate artifact or sanitized failure record |
 | 4 | Exercise the Tier A path on F1 | Order 3 returns an eligible Tier A recipe; Juice Shop remains explicitly in scope | Preserve the generated recipe without edits; run the existing scope and per-request checks; record automatic approval decisions and final E1 assertions. Any reviewer edit becomes a separate run. | Candidate hash, scoped execution log, requests and responses under existing redaction policy, decision record and E1 summary |
 | 5 | Measure the second class and small cohort | Orders 3–4; four held-out evidence bundles in the existing plan | F1 either reaches E1 unedited or is reported as a failed/zero-yield input. Complete the pre-registered four-input cohort before reporting yield. Report per-input generation, Tier A and review-ready counts; report E1 separately. | Updated cohort table linked to immutable per-input records |
 | 6 | Wrap live evidence and execution in one run lifecycle | Existing capture, candidate, approval and validation modules | A run can move through capture → candidate generation → parse/audit → tier → gated execution → E1 summary with durable stage status, provenance, and a safe stop on provider, scope, parse, or assertion failure. First run against the local target only. | Lifecycle design, one end-to-end local run, stage-by-stage report and failure-path records |
@@ -79,6 +79,19 @@ candidate because a supporting evidence record lacked a citation. The
 sanitized record is
 [`candidate-generation-gemini-authorized.json`](../data/tier_a_measurement/f1/candidate-generation-gemini-authorized.json).
 No candidate reached Tier A, and no validation requests were made.
+
+The candidate parser now isolates malformed response items, preserves valid
+siblings, and retains only cited support records when a candidate has
+incomplete citation coverage. Such candidates carry an evidence issue and
+cannot pass Tier A. Saved provider response text can be replayed locally
+through the current parser without another provider call. The new
+`web_chain_cli.run_lifecycle` module connects saved evidence to candidate
+generation or replay, local audit, Tier A preflight, and explicitly requested
+scoped live validation. Scanner capture is still a separate stage, and the
+F1 fixture contains redacted response summaries rather than full HTTP bodies;
+offline replay of validation responses is therefore not implemented or
+claimed. A labeled decoy set is also still outstanding, so ranking calibration
+remains blocked on independent path judgments.
 
 ### 1. Separate rule tests from rank calibration
 
