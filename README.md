@@ -249,6 +249,7 @@ The current version can:
 - use deterministic fallback workflows without an LLM when requested
 - automatically approve eligible, structurally complete Tier A search candidates under the current policy and active target scope, with a scope check before each request
 - retain cited portions of partially cited candidates for review while keeping them out of Tier A, accept valid siblings independently, and replay saved candidate responses offline ([guide](docs/candidate-response-replay.md))
+- capture reviewed Tier A response projections and replay them through the validator with an exclusive no-network response source ([guide](docs/saved-response-replay.md))
 - coordinate saved evidence through candidate generation, Tier A preflight, and optional scoped validation with [`run_lifecycle`](docs/run-lifecycle.md)
 - request one bounded model-generated repair after local repair fails
 - recognize multipart upload forms and run a benign canary upload validation; upload acceptance is reported as observed evidence, not proof of server-side execution

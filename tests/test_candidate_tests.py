@@ -9,6 +9,8 @@ from web_chain_cli.candidate_tests import (
     REVIEW_TIER_POLICY_VERSION, evaluate_candidate_test_structure, generate_candidate_tests,
     parse_candidate_test_response,
 )
+from web_chain_cli.candidate_execution import candidate_to_hypothesis, prepare_tier_a_auto_approval
+from web_chain_cli.candidate_replay import replay_saved_candidate_response
 
 
 def bundle():
@@ -133,6 +135,21 @@ def forged_review_candidate():
     return item
 
 
+def two_record_bundle():
+    findings = [{
+        "finding_id": "F-022", "type": "discovered_endpoint", "primary_class": "configuration",
+        "value": "http://127.0.0.1:3000/rest/user/login",
+        "detail": {"method": "POST", "reference_kind": "script_request",
+                   "discovered_from": "http://127.0.0.1:3000/main.js"},
+    }, {
+        "finding_id": "F-023", "type": "discovered_endpoint", "primary_class": "configuration",
+        "value": "http://127.0.0.1:3000/rest/user/profile",
+        "detail": {"method": "GET", "reference_kind": "script_request",
+                   "discovered_from": "http://127.0.0.1:3000/main.js"},
+    }]
+    return build_annotation_evidence_bundle(findings, "candidate-partial-citation-fixture")
+
+
 def test_candidate_parser_derives_review_and_scope_state_locally():
     evidence, findings = bundle()
     result = parse_candidate_test_response(
@@ -254,6 +271,86 @@ def test_candidate_without_gaps_or_unbound_values_is_tier_a():
         "strong_in_scope_recipe_with_bound_variables_and_no_declared_gaps"
     ]
     assert result["review_gate"]["recipe_ready_for_validation_review"] is True
+
+
+def test_partial_citation_keeps_valid_candidate_and_only_cited_support():
+    evidence, findings = two_record_bundle()
+    item = basket_candidate()
+    item["supporting_evidence_ids"] = ["F-022", "F-023"]
+    item["evidence_refs"] = [{"record_id": "F-022", "refs": ["E01_route"]}]
+
+    result = parse_candidate_test_response(
+        json.dumps({"candidates": [item]}), findings, evidence,
+        ScopeContract.for_target("http://127.0.0.1:3000"), "http://127.0.0.1:3000",
+        allow_partial=True,
+    )
+
+    assert result["response_candidate_count"] == 1
+    assert len(result["candidates"]) == 1
+    accepted = result["candidates"][0]
+    assert accepted["supporting_evidence_ids"] == ["F-022"]
+    assert accepted["citation_coverage"] == {
+        "declared_support_count": 2,
+        "cited_support_count": 1,
+        "uncited_supporting_ids": ["F-023"],
+        "complete": False,
+    }
+    assert "uncited_supporting_evidence" in accepted["evidence_issues"]
+    assert result["partial_candidate_diagnostics"][0]["reason"] == "uncited_supporting_evidence"
+
+
+def test_all_unknown_citations_reject_candidate_in_partial_mode():
+    evidence, findings = bundle()
+    item = candidate(citations=[{"record_id": "F-022", "refs": ["E99_unknown"]}])
+
+    result = parse_candidate_test_response(
+        json.dumps({"candidates": [item]}), findings, evidence,
+        ScopeContract.for_target("http://127.0.0.1:3000"), "http://127.0.0.1:3000",
+        allow_partial=True,
+    )
+
+    assert result["candidates"] == []
+    assert result["rejected_candidate_diagnostics"][0]["candidate_index"] == 1
+    assert result["rejected_candidate_diagnostics"][0]["reason"] == "candidate cites an unknown evidence span"
+
+
+def test_partial_citation_cannot_pass_tier_a_approval():
+    evidence, findings = two_record_bundle()
+    item = basket_candidate()
+    item["supporting_evidence_ids"] = ["F-022", "F-023"]
+    item["evidence_refs"] = [{"record_id": "F-022", "refs": ["E01_route"]}]
+    parsed = parse_candidate_test_response(
+        json.dumps({"candidates": [item]}), findings, evidence,
+        ScopeContract.for_target("http://127.0.0.1:3000"), "http://127.0.0.1:3000",
+        allow_partial=True,
+    )["candidates"][0]
+    hypothesis = candidate_to_hypothesis(parsed)
+    events = []
+
+    assert parsed["review_tier"] != "A"
+    assert parsed["review_gate"]["recipe_ready_for_validation_review"] is False
+    assert prepare_tier_a_auto_approval(
+        parsed, hypothesis, "http://127.0.0.1:3000",
+        ScopeContract.for_target("http://127.0.0.1:3000"),
+        REVIEW_TIER_POLICY_VERSION, events,
+    ) is False
+    assert events == []
+
+
+def test_saved_candidate_response_replay_is_deterministic():
+    evidence, findings = bundle()
+    evidence_input = {
+        "dataset_id": evidence["dataset_id"],
+        "target_origin": "http://127.0.0.1:3000",
+        "evidence": evidence,
+        "findings": findings,
+    }
+    saved_response = json.dumps({"candidates": [basket_candidate()]})
+
+    first = replay_saved_candidate_response(saved_response, evidence_input)
+    second = replay_saved_candidate_response(saved_response, evidence_input)
+
+    assert first == second
 
 
 def test_candidate_with_uncalibrated_confirmation_shape_is_tier_b():

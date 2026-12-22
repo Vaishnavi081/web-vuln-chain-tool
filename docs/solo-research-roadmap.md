@@ -26,16 +26,16 @@ labels remain post-hoc controls.
 
 Define a versioned `SavedResponse` contract and an opt-in capture hook. Store
 status, a bounded header allowlist, and only the JSON paths referenced by the
-recipe's assertions or extraction steps. Bind a response bundle to the exact
-candidate and recipe hashes. Redact secrets and personal values before writing
-it. Offline replay must run through the existing validator assertion code,
-make zero network requests, and report that it replayed recorded observations
-rather than making a new live observation.
+recipe's assertions or extraction steps. Offline replay runs through the
+existing validator assertion code, makes zero network requests, and reports
+recorded-response provenance instead of claiming a new live observation.
 
-The current F1 evidence has redacted response summaries, not the selected
-values needed for this replay. This gate needs a local fixture or a newly
-captured, explicitly authorized run; it cannot be satisfied by treating the
-current summary as a full response.
+The validator-level contract, capture hook, and exclusive `SavedResponseSource`
+are implemented in `validation/saved_response.py`. A local Tier A fixture
+records one response and replays to the same outcome with zero replay
+transport calls. The F1 evidence still has redacted summaries rather than
+selected response values, so F1-specific replay needs a newly captured,
+explicitly authorized fixture.
 
 ## Capability sequence
 
@@ -62,8 +62,8 @@ time-delay or DNS placeholder is not a substitute for that infrastructure.
 ## Existing progress
 
 The repository already has the evidence-grounded candidate parser, guarded
-Tier A execution, saved provider-response parsing, and a lifecycle CLI. The
-lifecycle currently starts from saved evidence; it does not perform scanner
-capture or offline replay of saved HTTP responses. The partial citation path
-prevents affected candidates from reaching Tier A. These changes establish
-workflow controls; they do not establish class breadth or ranking quality.
+Tier A execution, saved provider-response parsing, a lifecycle CLI, and
+validator-level saved HTTP response capture/replay. The lifecycle CLI does not
+yet expose the new HTTP response source. Scanner capture remains separate.
+Partial citations cannot reach Tier A. These changes establish workflow and
+measurement controls; they do not establish class breadth or ranking quality.

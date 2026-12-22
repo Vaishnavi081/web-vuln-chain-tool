@@ -44,6 +44,9 @@ from validation.principal_controls import (
     chain_control_issue, privilege_rank, principal_summary,
 )
 from config.scope import ScopeContract, scoped_session
+from validation.saved_response import (
+    LiveResponseSource, ReplayMiss, ResponseSource, SavedResponseRecorder,
+)
 
 _VAR_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
 _SENSITIVE_CONTEXT_KEY = re.compile(r"token|secret|password|passwd|cookie|authorization|api[_-]?key", re.I)
@@ -894,13 +897,19 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                scope: ScopeContract | None = None,
                before_step: Callable[[int, dict], bool] | None = None,
                step_offset: int = 0,
-               spa_fallback_routes=None) -> tuple[bool, dict]:
+               spa_fallback_routes=None,
+               response_source: ResponseSource | None = None,
+               candidate_id: str = "",
+               saved_response_recorder: SavedResponseRecorder | None = None,
+               capture_gate: Callable[[int, dict], bool] | None = None) -> tuple[bool, dict]:
     """Execute a list of steps sequentially. Returns (success, context_dict).
     Handles JSON vs Form encoding, header assertions, and multi-modal variable extraction."""
     context = dict(initial_context or {})
     redaction_values = redact_values if isinstance(redact_values, list) else list(redact_values or ())
     if evidence is None:
         evidence = []
+    source_was_supplied = response_source is not None
+    source = response_source or LiveResponseSource(session)
 
     if not steps:
         return False, context
@@ -916,11 +925,13 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
         # any_of is a container. Its actual HTTP alternatives are gated below,
         # so the reviewer sees each route and can decline the chain before a
         # later branch is attempted.
-        if (before_step is not None and raw_step.get("action") != "any_of"
-                and not before_step(step_number, raw_step)):
-            evidence.append({"ok": False, "error": "review",
-                             "reason": "Human reviewer stopped before this step; no request was sent"})
-            return False, context
+        review_approved = False
+        if before_step is not None and raw_step.get("action") != "any_of":
+            review_approved = bool(before_step(step_number, raw_step))
+            if not review_approved:
+                evidence.append({"ok": False, "error": "review",
+                                 "reason": "Human reviewer stopped before this step; no request was sent"})
+                return False, context
         if raw_step.get("action") == "any_of":
             alternatives = raw_step.get("alternatives", [])
             matched = False
@@ -937,6 +948,10 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                     before_step=before_step,
                     step_offset=step_number - 1,
                     spa_fallback_routes=spa_fallback_routes,
+                    response_source=response_source,
+                    candidate_id=candidate_id,
+                    saved_response_recorder=saved_response_recorder,
+                    capture_gate=capture_gate,
                 )
                 if matched:
                     context = branch_context
@@ -1155,13 +1170,28 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
             if step.get("params"):
                 baseline_kwargs["params"] = step["params"]
             try:
-                with scoped_session(baseline_scope, "validator_unauthenticated_baseline") as baseline_session:
-                    baseline_response = baseline_session.request(method, url, **baseline_kwargs)
+                baseline_step_id = str(raw_step.get("step_id") or f"S{step_number}") + ":baseline"
+                if source_was_supplied:
+                    baseline_response = source.request(
+                        candidate_id, baseline_step_id, method, url,
+                        step={"expect": {}, "confirm": None}, **baseline_kwargs,
+                    )
+                else:
+                    baseline_scope = scope or ScopeContract.for_target(base_url)
+                    with scoped_session(baseline_scope, "validator_unauthenticated_baseline") as baseline_session:
+                        baseline_source = LiveResponseSource(baseline_session)
+                        baseline_response = baseline_source.request(
+                            candidate_id, baseline_step_id, method, url,
+                            step={"expect": {}, "confirm": None}, **baseline_kwargs,
+                        )
             except requests.RequestException as exc:
                 reason = f"unauthenticated baseline unavailable: {exc}"
                 evidence.append({"ok": False, "error": "transport", "reason": reason})
                 print(f"[validation] step {i} FAILED — {reason}")
                 return False, context
+            if (saved_response_recorder is not None and review_approved
+                    and capture_gate is not None and capture_gate(step_number, raw_step)):
+                saved_response_recorder.capture(baseline_step_id, baseline_response, {"expect": {}})
             step["_unauthenticated_response"] = baseline_response
             evidence.append({
                 "method": method,
@@ -1180,11 +1210,20 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
             })
 
         try:
-            response = session.request(method, url, **kwargs)
+            step_id = raw_step.get("step_id")
+            if not isinstance(step_id, str) or not step_id:
+                step_id = f"S{step_number}"
+            response = source.request(
+                candidate_id, step_id, method, url, step=step, **kwargs,
+            )
         except requests.RequestException as e:
             print(f"[validation] step {i} request failed: {e}")
             evidence.append({"ok": False, "reason": str(e), "error": "transport"})
             return False, context
+
+        if (saved_response_recorder is not None and review_approved
+                and capture_gate is not None and capture_gate(step_number, raw_step)):
+            saved_response_recorder.capture(step_id, response, step)
 
         ok, reason = _check_expect(response, step, prior_responses)
         # Bind extracted values before saving the response that supplied them,
@@ -1248,7 +1287,9 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
                         scope: ScopeContract | None = None,
                         lab_oracle=None,
                         spa_fallback_routes=None,
-                        approve_step: Callable[[Hypothesis, int, dict], bool] | None = None) -> bool:
+                        approve_step: Callable[[Hypothesis, int, dict], bool] | None = None,
+                        response_source: ResponseSource | None = None,
+                        saved_response_recorder: SavedResponseRecorder | None = None) -> bool:
     """Executes each step in order using a shared session, substituting
     extracted variables as it goes. Sets hypothesis.validated and returns it."""
     hypothesis.validated = False
@@ -1273,6 +1314,24 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
         hypothesis.validation_reason = "No executable steps"
         return False
 
+    candidate_id = getattr(hypothesis, "candidate_id", "")
+    if (saved_response_recorder is not None
+            and saved_response_recorder.candidate_id != candidate_id):
+        raise ValueError("SavedResponse recorder candidate ID does not match hypothesis")
+    if response_source is not None:
+        forbidden_actions = {"upload_variants", "concurrent_burst"}
+        stack = list(hypothesis.steps)
+        while stack:
+            step = stack.pop()
+            if not isinstance(step, dict):
+                continue
+            if step.get("action") in forbidden_actions:
+                step_id = step.get("step_id") if isinstance(step.get("step_id"), str) else "unknown"
+                raise ReplayMiss(str(candidate_id), step_id,
+                                 "action uses a parallel or multipart executor")
+            if isinstance(step.get("alternatives"), list):
+                stack.extend(step["alternatives"])
+
     scope = scope or ScopeContract.for_target(base_url)
     with scoped_session(scope, "validator") as session:
         if initial_headers:
@@ -1283,6 +1342,17 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
             (lambda step_index, step: approve_step(hypothesis, step_index - 1, step))
             if approve_step is not None else None
         )
+        def capture_gate(step_index, _step):
+            review = hypothesis.human_review if isinstance(hypothesis.human_review, dict) else {}
+            if (getattr(hypothesis, "candidate_review_tier", None) != "A"
+                    or review.get("status") != "approved_tier_a_auto"
+                    or review.get("review_tier") != "A"):
+                return False
+            return any(
+                isinstance(item, dict) and item.get("step_index") == step_index
+                and item.get("action") == "auto_approve"
+                for item in review.get("steps", [])
+            )
         initial_context = {**principal_summary(hypothesis.principal_context), **runtime_secrets}
         success, context = _run_steps(
             hypothesis.steps, base_url, session, timeout=timeout, verify_ssl=verify_ssl,
@@ -1292,6 +1362,10 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
             scope=scope,
             before_step=before_step,
             spa_fallback_routes=spa_fallback_routes,
+            response_source=response_source,
+            candidate_id=str(candidate_id),
+            saved_response_recorder=saved_response_recorder,
+            capture_gate=capture_gate,
         )
         hypothesis.extracted_context = _safe_extracted_context(context, runtime_secrets)
         hypothesis.principal_context = principal_summary(context)

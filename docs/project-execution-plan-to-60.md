@@ -42,7 +42,7 @@ measurement and saved-response prerequisites ahead of additional feature work.
 | Order | Work | Dependency | Done when | Evidence to save |
 |---|---|---|---|---|
 | 1 | Add a blinded labeled ranking evaluation set | Saved rankings and independent path judgments | Judge positive paths and matched decoys without scores, tier, partial state, or citation warnings. Report label coverage and precision@K by requested strata; do not call unjudged paths negative. | Versioned ranking digest, blind annotation packet, judgments, stratified results |
-| 2 | Add `SavedResponse` capture and offline HTTP replay | Existing validator assertion language and one local fixture | Capture status, bounded headers, and only recipe-referenced JSON paths; bind to candidate and recipe hashes. Replay through the existing assertion code with zero network calls and label results as recorded-response replay. | Schema, response fixture, no-network replay report, redaction review |
+| 2 | Add `SavedResponse` capture and offline HTTP replay | Existing validator assertion language and one local fixture | Capture status, bounded headers, and only recipe-referenced JSON paths; key records by candidate ID and step ID. Replay through the existing assertion code with zero network calls and label results as recorded-response replay. | Schema, response fixture, no-network replay report, redaction review |
 | 3 | Check structural rules with paired cases | Existing graph rules | For each closed rule, save one valid and one deliberately violating input (cross-host and exact predicate mismatch). Report rule conformance separately from rank quality. | Paired input/output artifacts and a short audit report |
 | 4 | Establish a parseable generation run | Frozen prompt/policy and a provider call with destination authorization | A single response records provider, model, prompt/policy hashes, attempts, accepted/partial/rejected counts, tier, readiness, and sanitized errors. | Generation record plus normalized candidate artifact or sanitized failure |
 | 5 | Exercise the Tier A path on F1 | Order 4 returns an eligible recipe; Juice Shop remains explicitly in scope | Preserve the recipe; use the current scope and per-request checks; record approval decisions and E1 assertions. Keep offline replay results distinct from new live observations. | Candidate hash, response/replay provenance, decision record, E1 summary |
@@ -117,11 +117,13 @@ graph output as though they share a candidate universe.
 
 ### 2. Capture and replay only bounded response projections
 
-The F1 fixture does not contain the JSON values needed to replay candidate
-assertions. Add a versioned fixture and bind it to the candidate and recipe
-hashes. Store only referenced paths and the headers used by assertions. Offline
-replay must invoke the current validator assertion code through a no-network
-transport and preserve its provenance as recorded evidence.
+The versioned `SavedResponse` contract, opt-in capture hook, and exclusive
+`SavedResponseSource` are implemented. The validator-level fixture produces
+the same Tier A outcome in live-mock and saved replay, with zero replay
+transport calls. Records are keyed by candidate ID and step ID. The F1 fixture
+does not contain selected JSON values, so it cannot be replayed offline from
+its current redacted summaries. A new explicitly authorized capture is needed
+for F1-specific replay.
 
 ### 4. Resolve provider failure without changing the measurement protocol
 
