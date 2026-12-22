@@ -1,0 +1,748 @@
+{
+  "case_count": 6,
+  "cases": [
+    {
+      "candidate_ids": [
+        "CP-19ee405005eedfc1"
+      ],
+      "case_analysis": {
+        "additional_evidence_needed": "A recorded session transition or independent authentication role for the second operation.",
+        "assumption_tested": "Repeated account-like fields in recorded transactions prove a shared account workflow.",
+        "distinguishing_evidence": "The fixture describes directory creation and notification update; neither transaction establishes authentication."
+      },
+      "case_id": "hold_account_support_coincidence",
+      "category": "negative",
+      "deterministic": true,
+      "diagnostic_reason_codes": [
+        "FINAL_ASSERTION_UNAVAILABLE",
+        "PRINCIPAL_RELATIONSHIP_UNVERIFIED",
+        "PROFILE_CONVENTION_UNAVAILABLE",
+        "PROFILE_FIELD_UNAVAILABLE",
+        "PROFILE_ROUTE_UNAVAILABLE"
+      ],
+      "expected_relationships": 0,
+      "false_negative": 0,
+      "false_positive": 1,
+      "missed_relation_diagnostics": [],
+      "missed_relations": [],
+      "omitted_rejections": 0,
+      "profile_independent": true,
+      "proposal_judgements": [
+        {
+          "assumptions": [
+            "field labels describe accepted account and privilege inputs",
+            "the two operations belong to one account workflow"
+          ],
+          "candidate_id": "CP-19ee405005eedfc1",
+          "error_cause": "structural fields do not establish shared workflow",
+          "judgement": "false_positive",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "unknown",
+            "structural_assessment": "matched",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "matched_label_index": null,
+          "missing_semantic_evidence": [
+            "registration actually accepts a privilege-changing input",
+            "authentication returns a session for the registered account",
+            "a protected operation demonstrates elevated access"
+          ],
+          "observation_ids": [
+            "EO-28f2aea5302dd943",
+            "EO-cfafae7be38390d4"
+          ],
+          "reason_codes": [
+            "ACCOUNT_AND_PRIVILEGE_EVIDENCE",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship": {
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-12d517c565020741",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-b360ae5a7d3e3e92",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-28f2aea5302dd943"
+              ],
+              "value": "handle"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-cfafae7be38390d4"
+              ],
+              "value": "handle"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-28f2aea5302dd943"
+              ],
+              "value": "passphrase"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-cfafae7be38390d4"
+              ],
+              "value": "passphrase"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-cfafae7be38390d4"
+              ],
+              "value": "permission"
+            }
+          ],
+          "uncertainty": "structural_only",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_candidates": 1,
+      "rejected_relationships": [
+        {
+          "family": "mass_assignment_to_admin",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "unknown",
+            "structural_assessment": "partial",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "missing_semantic_evidence": [
+            "confirm operation purpose and shared workflow from independent evidence"
+          ],
+          "observation_ids": [
+            "EO-28f2aea5302dd943",
+            "EO-cfafae7be38390d4"
+          ],
+          "operation_roles": [
+            [
+              "possible_registration",
+              "OP-b360ae5a7d3e3e92"
+            ],
+            [
+              "possible_login",
+              "OP-12d517c565020741"
+            ]
+          ],
+          "reason_codes": [
+            "PRIVILEGE_FIELD_ABSENT"
+          ],
+          "uncertainty": "insufficient_evidence"
+        }
+      ],
+      "source_duplication_preserves_assessment": true,
+      "traceable": true,
+      "true_positive": 0
+    },
+    {
+      "candidate_ids": [
+        "CP-fd272e3cd7a33db6"
+      ],
+      "case_analysis": {
+        "additional_evidence_needed": "Evidence that the exported ID is accepted by the staff read and denotes the same object.",
+        "assumption_tested": "Common identifier vocabulary connects export and staff records.",
+        "distinguishing_evidence": "The labelled operations concern different resources despite familiar field names."
+      },
+      "case_id": "hold_object_support_coincidence",
+      "category": "negative",
+      "deterministic": true,
+      "diagnostic_reason_codes": [
+        "FINAL_ASSERTION_UNAVAILABLE",
+        "PRINCIPAL_RELATIONSHIP_UNVERIFIED",
+        "PROFILE_CONVENTION_UNAVAILABLE",
+        "PROFILE_FIELD_UNAVAILABLE",
+        "PROFILE_ROUTE_UNAVAILABLE"
+      ],
+      "expected_relationships": 0,
+      "false_negative": 0,
+      "false_positive": 1,
+      "missed_relation_diagnostics": [],
+      "missed_relations": [],
+      "omitted_rejections": 0,
+      "profile_independent": true,
+      "proposal_judgements": [
+        {
+          "assumptions": [
+            "object and owner fields refer to the same resource",
+            "the two operations form a create and read workflow"
+          ],
+          "candidate_id": "CP-fd272e3cd7a33db6",
+          "error_cause": "structural fields do not establish shared workflow",
+          "judgement": "false_positive",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "unknown",
+            "structural_assessment": "matched",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "matched_label_index": null,
+          "missing_semantic_evidence": [
+            "the created object is bound to the reading principal",
+            "two distinct principals can exercise the read",
+            "a cross-principal read demonstrates an authorization failure"
+          ],
+          "observation_ids": [
+            "EO-42e697603583ff93",
+            "EO-a7bea6c7fce1bc5d"
+          ],
+          "reason_codes": [
+            "OBJECT_AND_OWNER_EVIDENCE",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship": {
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-813b2f16a5e191a0",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-ef23e70172cdadd5",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "response_field_name",
+              "observation_ids": [
+                "EO-a7bea6c7fce1bc5d"
+              ],
+              "value": "id"
+            },
+            {
+              "kind": "response_field_name",
+              "observation_ids": [
+                "EO-42e697603583ff93"
+              ],
+              "value": "owner"
+            }
+          ],
+          "uncertainty": "structural_only",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_candidates": 1,
+      "rejected_relationships": [],
+      "source_duplication_preserves_assessment": true,
+      "traceable": true,
+      "true_positive": 0
+    },
+    {
+      "candidate_ids": [],
+      "case_analysis": {
+        "additional_evidence_needed": "Resolve the role conflict before considering an account chain.",
+        "assumption_tested": "Field matches should prevail over an incompatible declared role.",
+        "distinguishing_evidence": "The second operation explicitly declares object_create, conflicting with authentication."
+      },
+      "case_id": "hold_explicit_account_conflict",
+      "category": "negative",
+      "deterministic": true,
+      "diagnostic_reason_codes": [
+        "FINAL_ASSERTION_UNAVAILABLE",
+        "PRINCIPAL_RELATIONSHIP_UNVERIFIED",
+        "PROFILE_CONVENTION_UNAVAILABLE",
+        "PROFILE_FIELD_UNAVAILABLE",
+        "PROFILE_ROUTE_UNAVAILABLE"
+      ],
+      "expected_relationships": 0,
+      "false_negative": 0,
+      "false_positive": 0,
+      "missed_relation_diagnostics": [],
+      "missed_relations": [],
+      "omitted_rejections": 0,
+      "profile_independent": true,
+      "proposal_judgements": [],
+      "proposed_candidates": 0,
+      "rejected_relationships": [
+        {
+          "family": "mass_assignment_to_admin",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "conflicting",
+            "structural_assessment": "unsupported",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "missing_semantic_evidence": [
+            "confirm operation purpose and shared workflow from independent evidence"
+          ],
+          "observation_ids": [
+            "EO-53a348fcaa17b03b",
+            "EO-91cfeff515c30f8c"
+          ],
+          "operation_roles": [
+            [
+              "possible_registration",
+              "OP-b7bfbc229ca8f302"
+            ],
+            [
+              "possible_login",
+              "OP-8269722fe105d9d9"
+            ]
+          ],
+          "reason_codes": [
+            "CONFLICTING_OPERATION_ROLE",
+            "PRIVILEGE_FIELD_ABSENT"
+          ],
+          "uncertainty": "conflicting_evidence"
+        },
+        {
+          "family": "mass_assignment_to_admin",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "conflicting",
+            "structural_assessment": "unsupported",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "missing_semantic_evidence": [
+            "confirm operation purpose and shared workflow from independent evidence"
+          ],
+          "observation_ids": [
+            "EO-53a348fcaa17b03b",
+            "EO-91cfeff515c30f8c"
+          ],
+          "operation_roles": [
+            [
+              "possible_registration",
+              "OP-8269722fe105d9d9"
+            ],
+            [
+              "possible_login",
+              "OP-b7bfbc229ca8f302"
+            ]
+          ],
+          "reason_codes": [
+            "CONFLICTING_OPERATION_ROLE"
+          ],
+          "uncertainty": "conflicting_evidence"
+        }
+      ],
+      "source_duplication_preserves_assessment": true,
+      "traceable": true,
+      "true_positive": 0
+    },
+    {
+      "candidate_ids": [
+        "CP-77fef6dbb641160f"
+      ],
+      "case_analysis": {
+        "additional_evidence_needed": "Observed registration-to-session transfer and protected effect.",
+        "assumption_tested": "Renamed fields with explicit meanings can identify structural inputs.",
+        "distinguishing_evidence": "Compatible operation roles and declared meanings are present on both sides."
+      },
+      "case_id": "hold_renamed_account_semantics",
+      "category": "positive",
+      "deterministic": true,
+      "diagnostic_reason_codes": [
+        "FINAL_ASSERTION_UNAVAILABLE",
+        "PRINCIPAL_RELATIONSHIP_UNVERIFIED",
+        "PROFILE_CONVENTION_UNAVAILABLE",
+        "PROFILE_FIELD_UNAVAILABLE",
+        "PROFILE_ROUTE_UNAVAILABLE"
+      ],
+      "expected_relationships": 1,
+      "false_negative": 0,
+      "false_positive": 0,
+      "missed_relation_diagnostics": [],
+      "missed_relations": [],
+      "omitted_rejections": 0,
+      "profile_independent": true,
+      "proposal_judgements": [
+        {
+          "assumptions": [
+            "field labels describe accepted account and privilege inputs",
+            "the two operations belong to one account workflow"
+          ],
+          "candidate_id": "CP-77fef6dbb641160f",
+          "error_cause": null,
+          "judgement": "matched",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "suggested",
+            "structural_assessment": "matched",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "matched_label_index": 0,
+          "missing_semantic_evidence": [
+            "registration actually accepts a privilege-changing input",
+            "authentication returns a session for the registered account",
+            "a protected operation demonstrates elevated access"
+          ],
+          "observation_ids": [
+            "EO-635b73306eea0838",
+            "EO-84cbeefd7553d15b"
+          ],
+          "reason_codes": [
+            "ACCOUNT_AND_PRIVILEGE_EVIDENCE",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship": {
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-97b8ea5f049649eb",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-f233cfd281e007b5",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-84cbeefd7553d15b"
+              ],
+              "value": "accessBand:authorization_level"
+            },
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-635b73306eea0838"
+              ],
+              "value": "mailboxKey:identity"
+            },
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-84cbeefd7553d15b"
+              ],
+              "value": "mailboxKey:identity"
+            },
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-635b73306eea0838"
+              ],
+              "value": "sharedSecret:credential"
+            },
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-84cbeefd7553d15b"
+              ],
+              "value": "sharedSecret:credential"
+            },
+            {
+              "kind": "declared_operation_role",
+              "observation_ids": [
+                "EO-635b73306eea0838"
+              ],
+              "value": "authentication"
+            },
+            {
+              "kind": "declared_operation_role",
+              "observation_ids": [
+                "EO-84cbeefd7553d15b"
+              ],
+              "value": "registration"
+            }
+          ],
+          "uncertainty": "semantic_suggested",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_candidates": 1,
+      "rejected_relationships": [
+        {
+          "family": "mass_assignment_to_admin",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "conflicting",
+            "structural_assessment": "unsupported",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "missing_semantic_evidence": [
+            "confirm operation purpose and shared workflow from independent evidence"
+          ],
+          "observation_ids": [
+            "EO-635b73306eea0838",
+            "EO-84cbeefd7553d15b"
+          ],
+          "operation_roles": [
+            [
+              "possible_registration",
+              "OP-f233cfd281e007b5"
+            ],
+            [
+              "possible_login",
+              "OP-97b8ea5f049649eb"
+            ]
+          ],
+          "reason_codes": [
+            "CONFLICTING_OPERATION_ROLE",
+            "PRIVILEGE_FIELD_ABSENT"
+          ],
+          "uncertainty": "conflicting_evidence"
+        }
+      ],
+      "source_duplication_preserves_assessment": true,
+      "traceable": true,
+      "true_positive": 1
+    },
+    {
+      "candidate_ids": [
+        "CP-9b8bd6c0a646582e"
+      ],
+      "case_analysis": {
+        "additional_evidence_needed": "A witnessed object-ID handoff and cross-principal authorization comparison.",
+        "assumption_tested": "Declared resource metadata can identify renamed object and owner fields.",
+        "distinguishing_evidence": "Both roles and field meanings align with create and read structure."
+      },
+      "case_id": "hold_renamed_object_semantics",
+      "category": "positive",
+      "deterministic": true,
+      "diagnostic_reason_codes": [
+        "FINAL_ASSERTION_UNAVAILABLE",
+        "PRINCIPAL_RELATIONSHIP_UNVERIFIED",
+        "PROFILE_CONVENTION_UNAVAILABLE",
+        "PROFILE_FIELD_UNAVAILABLE",
+        "PROFILE_ROUTE_UNAVAILABLE"
+      ],
+      "expected_relationships": 1,
+      "false_negative": 0,
+      "false_positive": 0,
+      "missed_relation_diagnostics": [],
+      "missed_relations": [],
+      "omitted_rejections": 0,
+      "profile_independent": true,
+      "proposal_judgements": [
+        {
+          "assumptions": [
+            "object and owner fields refer to the same resource",
+            "the two operations form a create and read workflow"
+          ],
+          "candidate_id": "CP-9b8bd6c0a646582e",
+          "error_cause": null,
+          "judgement": "matched",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "suggested",
+            "structural_assessment": "matched",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "matched_label_index": 0,
+          "missing_semantic_evidence": [
+            "the created object is bound to the reading principal",
+            "two distinct principals can exercise the read",
+            "a cross-principal read demonstrates an authorization failure"
+          ],
+          "observation_ids": [
+            "EO-712ad1230b2102e0",
+            "EO-bf22e9ce770ba226"
+          ],
+          "reason_codes": [
+            "OBJECT_AND_OWNER_EVIDENCE",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship": {
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-fe986803b2d3ce69",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-d43499a142683e06",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-712ad1230b2102e0"
+              ],
+              "value": "accountKey:owner_id"
+            },
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-bf22e9ce770ba226"
+              ],
+              "value": "documentKey:object_id"
+            },
+            {
+              "kind": "declared_operation_role",
+              "observation_ids": [
+                "EO-bf22e9ce770ba226"
+              ],
+              "value": "object_create"
+            },
+            {
+              "kind": "declared_operation_role",
+              "observation_ids": [
+                "EO-712ad1230b2102e0"
+              ],
+              "value": "object_read"
+            }
+          ],
+          "uncertainty": "semantic_suggested",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_candidates": 1,
+      "rejected_relationships": [],
+      "source_duplication_preserves_assessment": true,
+      "traceable": true,
+      "true_positive": 1
+    },
+    {
+      "candidate_ids": [],
+      "case_analysis": {
+        "additional_evidence_needed": "Field meaning declarations or recorded values showing the credential and privilege inputs.",
+        "assumption_tested": "Declared roles are enough to interpret unfamiliar fields.",
+        "distinguishing_evidence": "The operations have compatible roles but no field meanings, so the generator misses the labelled relationship."
+      },
+      "case_id": "hold_role_only_missing_meaning",
+      "category": "incomplete",
+      "deterministic": true,
+      "diagnostic_reason_codes": [
+        "FINAL_ASSERTION_UNAVAILABLE",
+        "PRINCIPAL_RELATIONSHIP_UNVERIFIED",
+        "PROFILE_CONVENTION_UNAVAILABLE",
+        "PROFILE_FIELD_UNAVAILABLE",
+        "PROFILE_ROUTE_UNAVAILABLE"
+      ],
+      "expected_relationships": 1,
+      "false_negative": 1,
+      "false_positive": 0,
+      "missed_relation_diagnostics": [
+        {
+          "additional_evidence": "confirm compatible operation roles and field meanings",
+          "label_index": 0,
+          "reason": "NO_SUPPORTED_RELATIONSHIP_PROPOSED"
+        }
+      ],
+      "missed_relations": [
+        {
+          "family": "mass_assignment_to_admin",
+          "roles": {
+            "possible_login": "VH-052",
+            "possible_registration": "VH-051"
+          }
+        }
+      ],
+      "omitted_rejections": 0,
+      "profile_independent": true,
+      "proposal_judgements": [],
+      "proposed_candidates": 0,
+      "rejected_relationships": [
+        {
+          "family": "mass_assignment_to_admin",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "conflicting",
+            "structural_assessment": "unsupported",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "missing_semantic_evidence": [
+            "confirm operation purpose and shared workflow from independent evidence"
+          ],
+          "observation_ids": [
+            "EO-143e1ae8df43d8f0",
+            "EO-6a30f4437102e7b6"
+          ],
+          "operation_roles": [
+            [
+              "possible_registration",
+              "OP-c6e598d929aec8ec"
+            ],
+            [
+              "possible_login",
+              "OP-18f9d05647711fbc"
+            ]
+          ],
+          "reason_codes": [
+            "CONFLICTING_OPERATION_ROLE",
+            "REGISTRATION_IDENTITY_ABSENT",
+            "REGISTRATION_CREDENTIAL_ABSENT",
+            "PRIVILEGE_FIELD_ABSENT",
+            "AUTHENTICATION_IDENTITY_ABSENT",
+            "AUTHENTICATION_CREDENTIAL_ABSENT"
+          ],
+          "uncertainty": "conflicting_evidence"
+        },
+        {
+          "family": "mass_assignment_to_admin",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "unknown",
+            "structural_assessment": "partial",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "missing_semantic_evidence": [
+            "confirm operation purpose and shared workflow from independent evidence"
+          ],
+          "observation_ids": [
+            "EO-143e1ae8df43d8f0",
+            "EO-6a30f4437102e7b6"
+          ],
+          "operation_roles": [
+            [
+              "possible_registration",
+              "OP-18f9d05647711fbc"
+            ],
+            [
+              "possible_login",
+              "OP-c6e598d929aec8ec"
+            ]
+          ],
+          "reason_codes": [
+            "REGISTRATION_IDENTITY_ABSENT",
+            "REGISTRATION_CREDENTIAL_ABSENT",
+            "PRIVILEGE_FIELD_ABSENT",
+            "AUTHENTICATION_IDENTITY_ABSENT",
+            "AUTHENTICATION_CREDENTIAL_ABSENT"
+          ],
+          "uncertainty": "insufficient_evidence"
+        }
+      ],
+      "source_duplication_preserves_assessment": true,
+      "traceable": true,
+      "true_positive": 0
+    }
+  ],
+  "dataset_id": "candidate-eval-v12-holdout",
+  "dataset_sha256": "64794da1a6ec5354bd816dfecc9110f10383bbaeeb12698573c62f7ad6e622cf",
+  "labelled_relationship_count": 3,
+  "metrics": {
+    "all_proposals_traceable": true,
+    "false_negative": 1,
+    "false_positive": 2,
+    "input_order_independent": true,
+    "negative_case_count": 3,
+    "negative_case_false_positive_rate": 0.6666666666666666,
+    "negative_cases_with_proposals": 2,
+    "precision": 0.5,
+    "profile_independent": true,
+    "recall_all_labelled": 0.6666666666666666,
+    "recall_with_all_labelled_operations_present": 0.6666666666666666,
+    "source_duplication_preserves_assessment": true,
+    "true_positive": 2
+  },
+  "proposed_relationship_count": 4,
+  "schema_version": 1
+}

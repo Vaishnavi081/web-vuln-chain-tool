@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "dataset_id": "candidate-eval-v11-development",
+  "cases": [
+    {
+      "case_id": "negative_declared_account_conflict",
+      "category": "negative",
+      "findings": [
+        {
+          "finding_id": "D-001",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-a.example/accounts",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password",
+              "role"
+            ],
+            "operation_role": "registration"
+          }
+        },
+        {
+          "finding_id": "D-002",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-a.example/admin/settings",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ],
+            "operation_role": "privileged_access"
+          }
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "negative_declared_resource_conflict",
+      "category": "negative",
+      "findings": [
+        {
+          "finding_id": "D-011",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-b.example/audit",
+          "detail": {
+            "method": "POST",
+            "response_json_paths": [
+              "id"
+            ],
+            "operation_role": "authentication"
+          }
+        },
+        {
+          "finding_id": "D-012",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-b.example/catalog/{id}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": [
+              "owner_id"
+            ],
+            "operation_role": "object_read"
+          }
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "negative_partial_account_metadata",
+      "category": "negative",
+      "findings": [
+        {
+          "finding_id": "D-021",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-c.example/profiles",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "role"
+            ]
+          }
+        },
+        {
+          "finding_id": "D-022",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-c.example/tokens",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ]
+          }
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "positive_declared_renamed_account",
+      "category": "positive",
+      "findings": [
+        {
+          "finding_id": "D-031",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-d.example/join",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "contactKey",
+              "secretCode",
+              "accessTier"
+            ],
+            "operation_role": "registration",
+            "field_semantics": {
+              "contactKey": "identity",
+              "secretCode": "credential",
+              "accessTier": "privilege"
+            }
+          }
+        },
+        {
+          "finding_id": "D-032",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-d.example/enter",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "contactKey",
+              "secretCode"
+            ],
+            "operation_role": "authentication",
+            "field_semantics": {
+              "contactKey": "identity",
+              "secretCode": "credential"
+            }
+          }
+        }
+      ],
+      "expected_relations": [
+        {
+          "family": "mass_assignment_to_admin",
+          "roles": {
+            "possible_registration": "D-031",
+            "possible_login": "D-032"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "positive_declared_renamed_resource",
+      "category": "positive",
+      "findings": [
+        {
+          "finding_id": "D-041",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-e.example/parcels",
+          "detail": {
+            "method": "POST",
+            "response_json_paths": [
+              "parcelToken"
+            ],
+            "operation_role": "object_create",
+            "field_semantics": {
+              "parcelToken": "object_id"
+            }
+          }
+        },
+        {
+          "finding_id": "D-042",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://dev-e.example/parcels/{parcel}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": [
+              "custodianKey"
+            ],
+            "operation_role": "object_read",
+            "field_semantics": {
+              "custodianKey": "owner_id"
+            }
+          }
+        }
+      ],
+      "expected_relations": [
+        {
+          "family": "multi_session_idor_read",
+          "roles": {
+            "possible_object_create": "D-041",
+            "possible_object_read": "D-042"
+          }
+        }
+      ]
+    }
+  ]
+}

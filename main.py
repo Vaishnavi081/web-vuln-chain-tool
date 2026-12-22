@@ -379,7 +379,7 @@ Examples:
         "--reasoning-mode",
         choices=("hybrid", "fallback", "llm"),
         default=os.getenv("REASONING_MODE", "hybrid"),
-        help="Use model plus deterministic plans, deterministic plans only, or model plans only.",
+        help="Set default model use for advisory proposals; executable chain plans remain deterministic.",
     )
     adaptive_group = parser.add_mutually_exclusive_group()
     adaptive_group.add_argument(
@@ -391,14 +391,14 @@ Examples:
         help="Use the batch validator instead of the adaptive workflow executor.",
     )
     parser.add_argument("--continuation-policy", choices=("llm", "deterministic"), default="llm",
-                        help="Choose the adaptive continuation policy; does not change hypothesis generation.")
+                        help="Request an adaptive continuation policy; the main live pipeline uses deterministic continuation.")
     for name, help_text in (
-        ("generation", "Use LLM hypothesis generation"),
-        ("repair", "Use LLM repair proposals"),
-        ("continuation", "Enable LLM continuation decisions"),
+        ("generation", "Use LLM for advisory finding proposals"),
+        ("repair", "Record an LLM repair request. Main live validation keeps it disabled"),
+        ("continuation", "Record an LLM continuation request. Main live validation keeps it disabled"),
     ):
         parser.add_argument(f"--use-llm-{name}", action=argparse.BooleanOptionalAction,
-                            default=None, help=help_text + "; defaults to the reasoning mode.")
+                            default=None, help=help_text + ". Default follows the reasoning mode.")
 
     parser.add_argument("--baseline", action="store_true",
                         help="Explicitly request an additional Nuclei comparison run.")
@@ -421,6 +421,62 @@ def write_private_report(path, data):
         finally:
             if os.path.exists(stream.name):
                 os.unlink(stream.name)
+
+
+def validation_configuration(*, adaptive, repair_with_llm, continuation_with_llm,
+                             continuation_policy):
+    """Describe requested validation settings and the settings the live CLI uses."""
+    requested = {
+        "adaptive": bool(adaptive),
+        "repair_with_llm": bool(repair_with_llm),
+        "continuation_with_llm": bool(continuation_with_llm),
+        "continuation_policy": continuation_policy,
+    }
+    if adaptive:
+        effective = {
+            "adaptive": True,
+            "repair_with_llm": False,
+            "continuation_with_llm": False,
+            "continuation_policy": "deterministic",
+        }
+    else:
+        effective = {
+            "adaptive": False,
+            "repair_with_llm": False,
+            "continuation_with_llm": False,
+            "continuation_policy": "batch",
+        }
+
+    overrides = []
+    if requested["repair_with_llm"] and not effective["repair_with_llm"]:
+        overrides.append({
+            "setting": "repair_with_llm",
+            "requested": True,
+            "effective": False,
+            "reason": "LLM validation repair is disabled in the main live pipeline.",
+        })
+    if requested["continuation_with_llm"] and not effective["continuation_with_llm"]:
+        overrides.append({
+            "setting": "continuation_with_llm",
+            "requested": True,
+            "effective": False,
+            "reason": "LLM validation continuation is disabled in the main live pipeline.",
+        })
+    if adaptive and requested["continuation_policy"] != effective["continuation_policy"]:
+        overrides.append({
+            "setting": "continuation_policy",
+            "requested": requested["continuation_policy"],
+            "effective": effective["continuation_policy"],
+            "reason": "Adaptive validation uses deterministic assertion-based continuation.",
+        })
+    elif not adaptive and requested["continuation_policy"] != effective["continuation_policy"]:
+        overrides.append({
+            "setting": "continuation_policy",
+            "requested": requested["continuation_policy"],
+            "effective": effective["continuation_policy"],
+            "reason": "Continuation policy is not applied when adaptive validation is disabled.",
+        })
+    return {"requested": requested, "effective": effective, "overrides": overrides}
 
 
 def main(argv=None):
@@ -552,11 +608,18 @@ def main(argv=None):
     use_llm = mode_llm if args.use_llm_generation is None else args.use_llm_generation
     use_llm_repair = mode_llm if args.use_llm_repair is None else args.use_llm_repair
     use_llm_continuation = mode_llm if args.use_llm_continuation is None else args.use_llm_continuation
+    validation_config = validation_configuration(
+        adaptive=use_adaptive,
+        repair_with_llm=use_llm_repair,
+        continuation_with_llm=use_llm_continuation,
+        continuation_policy=args.continuation_policy,
+    )
     continuation_warning = None
-    if use_adaptive and args.continuation_policy == "llm" and not use_llm_continuation:
-        continuation_warning = ("LLM continuation is disabled; successful steps continue without "
-                                "a continuation decision. Enable --use-llm-continuation or select "
-                                "--continuation-policy deterministic.")
+    if use_adaptive and args.continuation_policy == "llm":
+        continuation_warning = (
+            "LLM continuation is disabled in the main live pipeline; "
+            "deterministic assertion-based continuation is effective."
+        )
         print(f"[!] {continuation_warning}")
 
     print(f"\n{'='*55}")
@@ -1096,11 +1159,8 @@ def main(argv=None):
     metrics["chain_hypothesis_generation"] = "deterministic_contracts"
     metrics["automated_chain_families"] = list(LIMITED_AUTOMATED_CHAIN_TYPES)
     metrics["chain_contract_diagnostics"] = chain_contract_diagnostics
-    metrics["continuation_policy"] = (
-        "batch" if not use_adaptive else
-        "disabled_no_llm" if args.continuation_policy == "llm" and not use_llm_continuation else
-        args.continuation_policy
-    )
+    metrics["continuation_policy"] = validation_config["effective"]["continuation_policy"]
+    metrics["validation_configuration"] = validation_config
     metrics["finding_first_status"] = proposal_status
     metrics["spa_fallback_route_count"] = len(spa_fallback_routes)
     metrics["llm_controls"] = {
@@ -1109,6 +1169,8 @@ def main(argv=None):
         "finding_first_advisory": use_llm,
         "validation_repair": False,
         "validation_continuation": False,
+        "requested_validation_repair": use_llm_repair,
+        "requested_validation_continuation": use_llm_continuation,
     }
     metrics["continuation_warning"] = continuation_warning
     metrics["finding_first_proposals"] = len(proposals)

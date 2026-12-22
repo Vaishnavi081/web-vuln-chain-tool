@@ -7,6 +7,26 @@ from web_chain_cli.live_review import append_review_ledger, review_final_outcome
 from web_chain_cli.terminal_summary import render_summary
 
 
+def test_validation_configuration_records_requested_and_effective_llm_flags():
+    from main import validation_configuration
+
+    config = validation_configuration(
+        adaptive=True,
+        repair_with_llm=True,
+        continuation_with_llm=True,
+        continuation_policy="llm",
+    )
+
+    assert config["requested"]["repair_with_llm"] is True
+    assert config["requested"]["continuation_with_llm"] is True
+    assert config["effective"]["repair_with_llm"] is False
+    assert config["effective"]["continuation_with_llm"] is False
+    assert config["effective"]["continuation_policy"] == "deterministic"
+    assert {item["setting"] for item in config["overrides"]} == {
+        "repair_with_llm", "continuation_with_llm", "continuation_policy",
+    }
+
+
 def test_finding_first_prompt_is_route_only_and_keeps_knowledge_local():
     findings = [{"finding_id": "F-1", "type": "cross site scripting", "primary_class": "injection",
                  "value": "https://example.test/search?q=private-value&token=secret", "cwe_id": "CWE-79"},
@@ -262,7 +282,7 @@ def test_live_pipeline_automatically_preflights_chain_and_step(monkeypatch, tmp_
     target = "https://example.test"
     report_path = tmp_path / "automated-report.json"
     hypothesis = Hypothesis(
-        "credential_login", [], "A route-based check.",
+        "mass_assignment_to_admin", [], "A route-based check.",
         steps=[{"method": "GET", "path": "/login", "expect": {"status": 200}}],
     )
     monkeypatch.setattr(main, "run_recon", lambda *a, **k: {
@@ -299,13 +319,40 @@ def test_live_pipeline_automatically_preflights_chain_and_step(monkeypatch, tmp_
     assert "[final review]" not in output
 
 
-def test_fallback_warns_and_records_disabled_continuation(monkeypatch, capsys):
+def test_fallback_warns_and_records_effective_deterministic_continuation(monkeypatch, capsys):
     import main
     monkeypatch.setattr(main, "run_recon", lambda *a, **k: {"scanner_status": {"katana": "completed"}})
     monkeypatch.setattr(main, "normalize", lambda **k: [])
     monkeypatch.setattr(main, "evaluate_deterministic_contracts", lambda *a, **k: ([], []))
     monkeypatch.setattr(main, "validate_all_adaptive", lambda *a, **k: [])
-    _, metrics = main.main(["https://example.test", "-y", "--scanners", "katana", "--reasoning-mode", "fallback"])
-    assert metrics["continuation_policy"] == "disabled_no_llm"
-    assert "successful steps continue without" in metrics["continuation_warning"]
+    _, metrics = main.main([
+        "https://example.test", "-y", "--scanners", "katana",
+        "--reasoning-mode", "fallback", "--adaptive",
+    ])
+    assert metrics["validation_configuration"]["effective"]["adaptive"] is True
+    assert metrics["continuation_policy"] == "deterministic"
+    assert metrics["validation_configuration"]["requested"]["continuation_policy"] == "llm"
+    assert metrics["validation_configuration"]["effective"]["continuation_policy"] == "deterministic"
+    assert metrics["llm_controls"]["validation_continuation"] is False
+    assert "deterministic assertion-based continuation is effective" in metrics["continuation_warning"]
     assert "LLM continuation is disabled" in capsys.readouterr().out
+
+
+def test_fallback_without_adaptive_validation_records_batch_mode(monkeypatch, capsys):
+    import main
+    monkeypatch.setattr(main, "run_recon", lambda *a, **k: {"scanner_status": {"katana": "completed"}})
+    monkeypatch.setattr(main, "normalize", lambda **k: [])
+    monkeypatch.setattr(main, "evaluate_deterministic_contracts", lambda *a, **k: ([], []))
+    monkeypatch.setattr(main, "validate_all", lambda *a, **k: [])
+
+    _, metrics = main.main([
+        "https://example.test", "-y", "--scanners", "katana",
+        "--reasoning-mode", "fallback", "--no-adaptive",
+    ])
+
+    assert metrics["validation_configuration"]["requested"]["continuation_policy"] == "llm"
+    assert metrics["validation_configuration"]["effective"]["continuation_policy"] == "batch"
+    assert metrics["validation_configuration"]["effective"]["adaptive"] is False
+    assert metrics["continuation_policy"] == "batch"
+    assert metrics["continuation_warning"] is None
+    assert "LLM continuation is disabled" not in capsys.readouterr().out

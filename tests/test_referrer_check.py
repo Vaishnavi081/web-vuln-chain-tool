@@ -1,8 +1,47 @@
+import builtins
+from pathlib import Path
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
 
 from benchmarking import referrer_check
+
+
+def test_referrer_module_does_not_require_playwright_for_import(monkeypatch):
+    real_import = builtins.__import__
+
+    def fail_playwright(name, *args, **kwargs):
+        if name.startswith("playwright"):
+            raise ModuleNotFoundError("No module named 'playwright'", name="playwright")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fail_playwright)
+    with pytest.raises(referrer_check.PlaywrightUnavailable):
+        referrer_check.control("https://app.example/", "https://recipient.example/data", 1, True)
+
+
+def test_compatibility_import_succeeds_in_fresh_process_without_playwright():
+    script = '''
+import builtins
+real_import = builtins.__import__
+def deny_playwright(name, *args, **kwargs):
+    if name == "playwright" or name.startswith("playwright."):
+        raise ModuleNotFoundError("No module named 'playwright'", name="playwright")
+    return real_import(name, *args, **kwargs)
+builtins.__import__ = deny_playwright
+import benchmarking.referrer_check as referrer_check
+assert referrer_check.PlaywrightUnavailable
+'''
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.parametrize("answer,after,outcome", [

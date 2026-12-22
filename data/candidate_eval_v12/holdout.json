@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "dataset_id": "candidate-eval-v12-holdout",
+  "cases": [
+    {
+      "case_id": "hold_account_support_coincidence",
+      "category": "negative",
+      "findings": [
+        {
+          "finding_id": "VH-001",
+          "type": "endpoint",
+          "source": "har",
+          "value": "https://v12h1.example/directory/create",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "handle",
+              "passphrase",
+              "permission"
+            ]
+          }
+        },
+        {
+          "finding_id": "VH-002",
+          "type": "endpoint",
+          "source": "har",
+          "value": "https://v12h1.example/notifications",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "handle",
+              "passphrase"
+            ]
+          }
+        }
+      ],
+      "expected_relations": [],
+      "case_analysis": {
+        "assumption_tested": "Repeated account-like fields in recorded transactions prove a shared account workflow.",
+        "distinguishing_evidence": "The fixture describes directory creation and notification update; neither transaction establishes authentication.",
+        "additional_evidence_needed": "A recorded session transition or independent authentication role for the second operation."
+      }
+    },
+    {
+      "case_id": "hold_object_support_coincidence",
+      "category": "negative",
+      "findings": [
+        {
+          "finding_id": "VH-011",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h2.example/payments/export",
+          "detail": {
+            "method": "POST",
+            "response_json_paths": [
+              "id"
+            ]
+          }
+        },
+        {
+          "finding_id": "VH-012",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h2.example/staff/{id}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": [
+              "owner"
+            ]
+          }
+        }
+      ],
+      "expected_relations": [],
+      "case_analysis": {
+        "assumption_tested": "Common identifier vocabulary connects export and staff records.",
+        "distinguishing_evidence": "The labelled operations concern different resources despite familiar field names.",
+        "additional_evidence_needed": "Evidence that the exported ID is accepted by the staff read and denotes the same object."
+      }
+    },
+    {
+      "case_id": "hold_explicit_account_conflict",
+      "category": "negative",
+      "findings": [
+        {
+          "finding_id": "VH-021",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h3.example/users",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password",
+              "role"
+            ],
+            "operation_role": "registration"
+          }
+        },
+        {
+          "finding_id": "VH-022",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h3.example/policy",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ],
+            "operation_role": "object_create"
+          }
+        }
+      ],
+      "expected_relations": [],
+      "case_analysis": {
+        "assumption_tested": "Field matches should prevail over an incompatible declared role.",
+        "distinguishing_evidence": "The second operation explicitly declares object_create, conflicting with authentication.",
+        "additional_evidence_needed": "Resolve the role conflict before considering an account chain."
+      }
+    },
+    {
+      "case_id": "hold_renamed_account_semantics",
+      "category": "positive",
+      "findings": [
+        {
+          "finding_id": "VH-031",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h4.example/members",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "mailboxKey",
+              "sharedSecret",
+              "accessBand"
+            ],
+            "operation_role": "registration",
+            "field_semantics": {
+              "mailboxKey": "identity",
+              "sharedSecret": "credential",
+              "accessBand": "authorization_level"
+            }
+          }
+        },
+        {
+          "finding_id": "VH-032",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h4.example/auth",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "mailboxKey",
+              "sharedSecret"
+            ],
+            "operation_role": "authentication",
+            "field_semantics": {
+              "mailboxKey": "identity",
+              "sharedSecret": "credential"
+            }
+          }
+        }
+      ],
+      "expected_relations": [
+        {
+          "family": "mass_assignment_to_admin",
+          "roles": {
+            "possible_registration": "VH-031",
+            "possible_login": "VH-032"
+          }
+        }
+      ],
+      "case_analysis": {
+        "assumption_tested": "Renamed fields with explicit meanings can identify structural inputs.",
+        "distinguishing_evidence": "Compatible operation roles and declared meanings are present on both sides.",
+        "additional_evidence_needed": "Observed registration-to-session transfer and protected effect."
+      }
+    },
+    {
+      "case_id": "hold_renamed_object_semantics",
+      "category": "positive",
+      "findings": [
+        {
+          "finding_id": "VH-041",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h5.example/documents",
+          "detail": {
+            "method": "POST",
+            "response_json_paths": [
+              "documentKey"
+            ],
+            "operation_role": "object_create",
+            "field_semantics": {
+              "documentKey": "object_id"
+            }
+          }
+        },
+        {
+          "finding_id": "VH-042",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h5.example/documents/{key}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": [
+              "accountKey"
+            ],
+            "operation_role": "object_read",
+            "field_semantics": {
+              "accountKey": "owner_id"
+            }
+          }
+        }
+      ],
+      "expected_relations": [
+        {
+          "family": "multi_session_idor_read",
+          "roles": {
+            "possible_object_create": "VH-041",
+            "possible_object_read": "VH-042"
+          }
+        }
+      ],
+      "case_analysis": {
+        "assumption_tested": "Declared resource metadata can identify renamed object and owner fields.",
+        "distinguishing_evidence": "Both roles and field meanings align with create and read structure.",
+        "additional_evidence_needed": "A witnessed object-ID handoff and cross-principal authorization comparison."
+      }
+    },
+    {
+      "case_id": "hold_role_only_missing_meaning",
+      "category": "incomplete",
+      "findings": [
+        {
+          "finding_id": "VH-051",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h6.example/onboard",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "mailboxKey",
+              "sharedSecret",
+              "accessBand"
+            ],
+            "operation_role": "registration"
+          }
+        },
+        {
+          "finding_id": "VH-052",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://v12h6.example/entry",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "mailboxKey",
+              "sharedSecret"
+            ],
+            "operation_role": "authentication"
+          }
+        }
+      ],
+      "expected_relations": [
+        {
+          "family": "mass_assignment_to_admin",
+          "roles": {
+            "possible_registration": "VH-051",
+            "possible_login": "VH-052"
+          }
+        }
+      ],
+      "case_analysis": {
+        "assumption_tested": "Declared roles are enough to interpret unfamiliar fields.",
+        "distinguishing_evidence": "The operations have compatible roles but no field meanings, so the generator misses the labelled relationship.",
+        "additional_evidence_needed": "Field meaning declarations or recorded values showing the credential and privilege inputs."
+      }
+    }
+  ]
+}

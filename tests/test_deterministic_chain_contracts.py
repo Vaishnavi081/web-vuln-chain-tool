@@ -4,11 +4,25 @@ import yaml
 
 from fixtures.positive_chain.alternate_mass_assignment import AlternateMassAssignmentServer
 from fixtures.positive_chain.portable_idor import PortableIdorServer
+from config.settings import LIMITED_AUTOMATED_CHAIN_TYPES
 from reasoning.chain_contracts import (
     evaluate_deterministic_contracts,
     generate_deterministic_hypotheses,
 )
 from validation.validator import validate_hypothesis
+
+
+def test_empty_selected_chain_set_does_not_restore_automated_families():
+    hypotheses, diagnostics = evaluate_deterministic_contracts([], target_chains=[])
+    assert hypotheses == []
+    assert diagnostics == []
+
+
+def test_none_selected_chain_set_uses_automated_defaults():
+    hypotheses, diagnostics = evaluate_deterministic_contracts([], target_chains=None)
+    assert hypotheses == []
+    assert {item["family"] for item in diagnostics} == set(LIMITED_AUTOMATED_CHAIN_TYPES)
+    assert all(item["state"] == "abstained" for item in diagnostics)
 
 
 def _portable_profile(path):

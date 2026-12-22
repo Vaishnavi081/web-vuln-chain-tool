@@ -20,6 +20,11 @@ def test_summary_accepts_derived_outcome_values():
     assert "Recorded validation outcomes: partial=1" in output
 
 
+def test_summary_renders_scanner_limits():
+    output = render_summary(0, {"nuclei": "timed_out"}, {}, [])
+    assert "Scanner limits: nuclei timed out" in output
+
+
 def test_hypothesis_derived_partial_outcome_is_available_to_cli():
     hypothesis = Hypothesis("example", [], "", status="failed", evidence=[{"ok": True}])
     assert hypothesis.to_dict()["outcome"] == "partial"

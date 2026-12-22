@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "dataset_id": "candidate-eval-v1-controlled",
+  "cases": [
+    {
+      "case_id": "positive_mass_assignment",
+      "category": "positive",
+      "profile": {"register_path": "/accounts", "login_path": "/sessions", "protected_path": "/control", "privilege_values": {"role": "admin"}},
+      "findings": [
+        {"finding_id": "F-001", "type": "endpoint", "source": "openapi", "value": "https://alpha.example/accounts", "detail": {"method": "POST", "body_fields": ["email", "password", "role"]}},
+        {"finding_id": "F-002", "type": "endpoint", "source": "openapi", "value": "https://alpha.example/sessions", "detail": {"method": "POST", "body_fields": ["email", "password"]}}
+      ],
+      "expected_relations": [
+        {"family": "mass_assignment_to_admin", "roles": {"possible_registration": "F-001", "possible_login": "F-002"}}
+      ]
+    },
+    {
+      "case_id": "positive_object_ownership",
+      "category": "positive",
+      "findings": [
+        {"finding_id": "F-011", "type": "endpoint", "source": "har", "value": "https://beta.example/records", "detail": {"method": "POST", "response_json_paths": ["record.id"]}},
+        {"finding_id": "F-012", "type": "endpoint", "source": "har", "value": "https://beta.example/records/{record_id}", "detail": {"method": "GET", "response_json_paths": ["item.owner.id"]}}
+      ],
+      "expected_relations": [
+        {"family": "multi_session_idor_read", "roles": {"possible_object_create": "F-011", "possible_object_read": "F-012"}}
+      ]
+    },
+    {
+      "case_id": "negative_account_field_coincidence",
+      "category": "negative",
+      "findings": [
+        {"finding_id": "F-021", "type": "endpoint", "source": "openapi", "value": "https://gamma.example/accounts", "detail": {"method": "POST", "body_fields": ["email", "password", "role"]}},
+        {"finding_id": "F-022", "type": "endpoint", "source": "openapi", "value": "https://gamma.example/admin/configuration", "detail": {"method": "POST", "body_fields": ["email", "password"]}}
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "negative_owner_field_coincidence",
+      "category": "negative",
+      "findings": [
+        {"finding_id": "F-031", "type": "endpoint", "source": "openapi", "value": "https://delta.example/audit", "detail": {"method": "POST", "response_json_paths": ["id"]}},
+        {"finding_id": "F-032", "type": "endpoint", "source": "openapi", "value": "https://delta.example/catalog", "detail": {"method": "GET", "response_json_paths": ["owner_id"]}}
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "negative_sparse_operations",
+      "category": "negative",
+      "findings": [
+        {"finding_id": "F-041", "type": "endpoint", "source": "katana", "value": "https://epsilon.example/catalog", "detail": {"method": "GET"}},
+        {"finding_id": "F-042", "type": "endpoint", "source": "katana", "value": "https://epsilon.example/search", "detail": {"method": "GET", "parameter_names": ["page"]}}
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "incomplete_missing_login",
+      "category": "incomplete",
+      "findings": [
+        {"finding_id": "F-051", "type": "endpoint", "source": "openapi", "value": "https://zeta.example/users", "detail": {"method": "POST", "body_fields": ["email", "password", "role"]}}
+      ],
+      "expected_relations": [
+        {"family": "mass_assignment_to_admin", "roles": {"possible_registration": "F-051", "possible_login": "F-052"}}
+      ]
+    },
+    {
+      "case_id": "conflicting_route_metadata",
+      "category": "conflicting",
+      "profile": {"register_path": "/accounts", "login_path": "/sessions"},
+      "findings": [
+        {"finding_id": "F-061", "type": "endpoint", "source": "openapi", "value": "https://eta.example/accounts", "detail": {"method": "POST", "route_template": "/other", "body_fields": ["email", "password", "role"]}},
+        {"finding_id": "F-062", "type": "endpoint", "source": "openapi", "value": "https://eta.example/sessions", "detail": {"method": "POST", "body_fields": ["email", "password"]}}
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "unfamiliar_routes_mass_assignment",
+      "category": "unfamiliar",
+      "findings": [
+        {"finding_id": "F-071", "type": "endpoint", "source": "har", "value": "https://theta.example/identity/new", "detail": {"method": "POST", "body_fields": ["handle", "passphrase", "permission"]}},
+        {"finding_id": "F-072", "type": "endpoint", "source": "har", "value": "https://theta.example/tickets/start", "detail": {"method": "POST", "body_fields": ["handle", "passphrase"]}}
+      ],
+      "expected_relations": [
+        {"family": "mass_assignment_to_admin", "roles": {"possible_registration": "F-071", "possible_login": "F-072"}}
+      ]
+    }
+  ]
+}

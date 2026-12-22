@@ -199,6 +199,7 @@ def test_linked_records_can_be_cited_as_candidate_evidence():
     evidence, records = build_linked_chain_observation(report, dataset_id="linked-parser-fixture")
     record = records[0]
     candidate = {
+        "class": "mass_assignment_privilege",
         "claim": "POST /api/Users accepts role admin and returns data.role admin",
         "capability_proposed": {"object_type": "account", "identity": "", "name": "admin_role"},
         "supporting_evidence_ids": [record["record_id"]],

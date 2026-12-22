@@ -1177,10 +1177,16 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
     scanner_problems = [(name, state) for name, state in sorted((scanner_status or {}).items())
                         if str(state).casefold() not in {"completed", "complete", "success", "ok"}]
     if scanner_problems:
+        scanner_state_labels = {
+            "empty": "returned no findings",
+            "timed_out": "timed out",
+            "unavailable": "unavailable",
+            "failed": "failed",
+            "disabled": "not selected",
+            "not_run": "not run",
+        }
         lines.append("Scanner limits: " + ", ".join(
-            f"{_clean(name, 24)} {dict(empty='returned no findings', timed_out='timed out',
-                                        unavailable='unavailable', failed='failed',
-                                        disabled='not selected', not_run='not run').get(str(state).casefold(), _clean(state, 32))}"
+            f"{_clean(name, 24)} {scanner_state_labels.get(str(state).casefold(), _clean(state, 32))}"
             for name, state in scanner_problems[:5]))
     lines.append("A result not confirmed in this run does not mean the target is safe.")
     if report_file:

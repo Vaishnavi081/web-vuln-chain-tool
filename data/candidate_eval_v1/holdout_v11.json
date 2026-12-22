@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "dataset_id": "candidate-eval-v11-holdout",
+  "cases": [
+    {
+      "case_id": "holdout_account_coincidence",
+      "category": "negative",
+      "findings": [
+        {
+          "finding_id": "H-001",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-a.example/billing/contact",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "username",
+              "passwd",
+              "permission"
+            ]
+          }
+        },
+        {
+          "finding_id": "H-002",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-a.example/alerts",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "username",
+              "passwd"
+            ]
+          }
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "holdout_owner_coincidence",
+      "category": "negative",
+      "findings": [
+        {
+          "finding_id": "H-011",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-b.example/export",
+          "detail": {
+            "method": "POST",
+            "response_json_paths": [
+              "object_id"
+            ]
+          }
+        },
+        {
+          "finding_id": "H-012",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-b.example/staff/{id}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": [
+              "owner"
+            ]
+          }
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "holdout_declared_role_conflict",
+      "category": "negative",
+      "findings": [
+        {
+          "finding_id": "H-021",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-c.example/users",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "handle",
+              "passphrase",
+              "permission"
+            ],
+            "operation_role": "registration"
+          }
+        },
+        {
+          "finding_id": "H-022",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-c.example/mail/preferences",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "handle",
+              "passphrase"
+            ],
+            "operation_role": "object_create"
+          }
+        }
+      ],
+      "expected_relations": []
+    },
+    {
+      "case_id": "holdout_renamed_account",
+      "category": "positive",
+      "findings": [
+        {
+          "finding_id": "H-031",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-d.example/enrol",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "accountHandle",
+              "proof",
+              "rank"
+            ],
+            "operation_role": "registration",
+            "field_semantics": {
+              "accountHandle": "identity",
+              "proof": "credential",
+              "rank": "authorization_level"
+            }
+          }
+        },
+        {
+          "finding_id": "H-032",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-d.example/authenticate",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "accountHandle",
+              "proof"
+            ],
+            "operation_role": "authentication",
+            "field_semantics": {
+              "accountHandle": "identity",
+              "proof": "credential"
+            }
+          }
+        }
+      ],
+      "expected_relations": [
+        {
+          "family": "mass_assignment_to_admin",
+          "roles": {
+            "possible_registration": "H-031",
+            "possible_login": "H-032"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "holdout_renamed_resource",
+      "category": "positive",
+      "findings": [
+        {
+          "finding_id": "H-041",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-e.example/notes",
+          "detail": {
+            "method": "POST",
+            "response_json_paths": [
+              "noteKey"
+            ],
+            "operation_role": "object_create",
+            "field_semantics": {
+              "noteKey": "object_id"
+            }
+          }
+        },
+        {
+          "finding_id": "H-042",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://hold-e.example/notes/{key}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": [
+              "authorKey"
+            ],
+            "operation_role": "object_read",
+            "field_semantics": {
+              "authorKey": "owner_id"
+            }
+          }
+        }
+      ],
+      "expected_relations": [
+        {
+          "family": "multi_session_idor_read",
+          "roles": {
+            "possible_object_create": "H-041",
+            "possible_object_read": "H-042"
+          }
+        }
+      ]
+    }
+  ]
+}

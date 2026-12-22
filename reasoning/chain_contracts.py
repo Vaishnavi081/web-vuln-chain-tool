@@ -401,7 +401,7 @@ def evaluate_deterministic_contracts(
         if isinstance(item.get("detail"), dict) else "",
         str(item.get("source") or ""), str(item.get("type") or ""),
     ))
-    selected = set(target_chains or LIMITED_AUTOMATED_CHAIN_TYPES)
+    selected = set(LIMITED_AUTOMATED_CHAIN_TYPES if target_chains is None else target_chains)
     # Keep the callable contract catalog broader than the unattended gate.
     # The main CLI passes only LIMITED_AUTOMATED_CHAIN_TYPES; callers that
     # explicitly request a non-automated contract may inspect it separately.

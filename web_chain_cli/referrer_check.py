@@ -1,44 +1,61 @@
 """Operator-approved browser comparison for an observed referrer-policy finding."""
-from playwright.sync_api import Error, sync_playwright
+
+
+class BrowserControlError(Exception):
+    """A browser control could not run or completed with a Playwright error."""
+
+
+class PlaywrightUnavailable(BrowserControlError):
+    """Playwright is required only when an operator starts a browser control."""
 
 
 def control(document, target, seconds, headless, receipt=None):
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=headless)
-        try:
-            page = browser.new_page(service_workers="block")
-            response = page.goto(document, wait_until="load", timeout=15000)
-            if not response or response.url != document or not response.ok:
-                return None
-            # Capture only requests issued after this specific document receives the control.
-            page.evaluate("""() => {
-                const meta = document.createElement('meta');
-                meta.name = 'referrer';
-                meta.content = 'no-referrer';
-                document.head.append(meta);
-            }""")
-            eligible = set()
-            active = True
+    try:
+        from playwright.sync_api import Error, sync_playwright
+    except ImportError as exc:
+        raise PlaywrightUnavailable(
+            "Install the evidence extra to run an approved browser control."
+        ) from exc
 
-            def issued(req):
-                nonlocal active
-                if req.is_navigation_request() and req.frame == page.main_frame:
-                    active = False
-                    eligible.clear()
-                if (active and req.url == target and req.method == "GET" and req.redirected_from is None
-                        and req.resource_type in {"fetch", "xhr"} and req.frame == page.main_frame
-                        and req.frame.url.split("#")[0] == document):
-                    eligible.add(req)
-            page.on("request", issued)
-            print("Control ready. Repeat the approved action in this tab.", flush=True)
-            response = page.wait_for_event("response", predicate=lambda r: r.request in eligible,
-                                           timeout=seconds * 1000)
-            req = response.request
-            if receipt is not None:
-                receipt.update(request_id=response.headers.get("x-request-id"), referer=req.header_value("referer"))
-            return response.status, req.header_value("origin"), req.header_value("referer")
-        finally:
-            browser.close()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(channel="chrome", headless=headless)
+            try:
+                page = browser.new_page(service_workers="block")
+                response = page.goto(document, wait_until="load", timeout=15000)
+                if not response or response.url != document or not response.ok:
+                    return None
+                # Capture only requests issued after this specific document receives the control.
+                page.evaluate("""() => {
+                    const meta = document.createElement('meta');
+                    meta.name = 'referrer';
+                    meta.content = 'no-referrer';
+                    document.head.append(meta);
+                }""")
+                eligible = set()
+                active = True
+
+                def issued(req):
+                    nonlocal active
+                    if req.is_navigation_request() and req.frame == page.main_frame:
+                        active = False
+                        eligible.clear()
+                    if (active and req.url == target and req.method == "GET" and req.redirected_from is None
+                            and req.resource_type in {"fetch", "xhr"} and req.frame == page.main_frame
+                            and req.frame.url.split("#")[0] == document):
+                        eligible.add(req)
+                page.on("request", issued)
+                print("Control ready. Repeat the approved action in this tab.", flush=True)
+                response = page.wait_for_event("response", predicate=lambda r: r.request in eligible,
+                                               timeout=seconds * 1000)
+                req = response.request
+                if receipt is not None:
+                    receipt.update(request_id=response.headers.get("x-request-id"), referer=req.header_value("referer"))
+                return response.status, req.header_value("origin"), req.header_value("referer")
+            finally:
+                browser.close()
+    except Error as exc:
+        raise BrowserControlError(str(exc)) from exc
 
 
 def approved_checks(session, findings, combined, seconds, headless):
@@ -77,9 +94,9 @@ def approved_checks(session, findings, combined, seconds, headless):
                     after = control(document, target, seconds, headless, receipt)
                     if after is not None:
                         observations.append(receipt)
-            except Error as exc:
+            except BrowserControlError as exc:
                 after = None
-                result["error_type"] = type(exc).__name__
+                result["error_type"] = type(exc.__cause__).__name__ if exc.__cause__ else type(exc).__name__
             if after is None:
                 result["reason"] = "No comparable response recorded within the control session."
             else:
