@@ -75,6 +75,25 @@ def test_sanitize_steps_login_token_path():
     assert cleaned[0]["extract"]["token"] == "authentication.token"
 
 
+def test_sanitize_steps_extracts_token_needed_by_later_authorization_header():
+    steps = [
+        {
+            "method": "POST",
+            "path": "/rest/user/login",
+            "body": {"email": "user@example.test", "password": "x"},
+            "expect": {"json_has": "authentication.token"},
+        },
+        {
+            "method": "GET",
+            "path": "/rest/basket/2",
+            "headers": {"Authorization": "Bearer {{token}}"},
+            "expect": {"status": 200},
+        },
+    ]
+    cleaned = _sanitize_steps(steps, profile="juice-shop")
+    assert cleaned[0]["extract"] == {"token": "authentication.token"}
+
+
 def test_ensure_login_steps_have_email():
     steps = [
         {"method": "POST", "path": "/rest/user/login", "body": {}}
@@ -293,12 +312,158 @@ def test_fixture_profile_uses_fixture_fields_without_juice_shop_routes():
     ], profile="test-fixture")
     assert steps[0]["path"] == "/register"
     assert steps[0]["body"]["password_confirmation"] == "x"
-    assert "role" not in steps[0]["body"]
+    assert steps[0]["body"]["role"] == "admin"
+    assert "isAdmin" not in steps[0]["body"]
     login = _ensure_login_steps_have_email(
         [{"method": "POST", "path": "/login", "body": {}}],
         profile="test-fixture",
     )[0]
     assert login["body"]["username"] == "' OR 1=1--"
+
+
+def test_login_route_inference_rejects_password_change_and_unobserved_fallbacks():
+    from reasoning.react_loop import _get_fallback_hypotheses, _infer_login_path
+
+    findings = [
+        {"type": "hidden_endpoint", "value": "https://shop.test/rest/user/change-password",
+         "detail": "status=401"},
+        {"type": "hidden_endpoint", "value": "https://shop.test/api/Users",
+         "detail": "status=401"},
+        {"type": "hidden_endpoint", "value": "https://shop.test/login",
+         "detail": "status=200 length=9984",
+         "response_context": {"status": 200, "media_type": "text/html"}},
+    ]
+    assert _infer_login_path(findings, profile="juice-shop") is None
+    mass_assignment = _get_fallback_hypotheses(findings, profile="juice-shop")[
+        "mass_assignment_to_admin"
+    ]
+    assert len(mass_assignment.steps) == 1
+    assert mass_assignment.steps[0]["path"] == "/api/Users"
+    assert mass_assignment.steps[0]["headers"]["Content-Type"] == "application/json"
+    assert mass_assignment.steps[0]["body"]["role"] == "admin"
+    assert "isAdmin" not in mass_assignment.steps[0]["body"]
+    assert mass_assignment.steps[0]["expect"]["json_equals"] == {"data.role": "admin"}
+
+
+def test_mass_assignment_uses_bounded_template_when_login_route_is_not_observed(monkeypatch):
+    from reasoning import react_loop
+
+    def unexpected_llm_call(*_args, **_kwargs):
+        raise AssertionError("mass-assignment plan must use the bounded template")
+
+    monkeypatch.setattr(react_loop, "ask_llm", unexpected_llm_call)
+    findings = [
+        {"type": "hidden_endpoint", "value": "https://shop.test/api/Users",
+         "detail": "status=401"},
+        {"type": "hidden_endpoint", "value": "https://shop.test/rest/user/change-password",
+         "detail": "status=401"},
+    ]
+    hypotheses = react_loop.generate_hypotheses(
+        findings, target_chains=["mass_assignment_to_admin"],
+        profile="juice-shop", use_llm=True,
+    )
+    assert len(hypotheses) == 1
+    assert hypotheses[0].source == "fallback"
+    assert [step["path"] for step in hypotheses[0].steps] == ["/api/Users"]
+
+
+def test_agentic_mass_assignment_uses_bounded_template_without_llm(monkeypatch):
+    import reasoning.agentic_loop as agentic
+
+    def unexpected_llm_call(*_args, **_kwargs):
+        raise AssertionError("mass-assignment plan must use the bounded template")
+
+    monkeypatch.setattr(agentic, "ask_llm", unexpected_llm_call)
+    monkeypatch.setattr(agentic, "_fit_tfidf_model", lambda _findings: (object(), object()))
+    monkeypatch.setattr(agentic, "retrieve_guidance", lambda *_args, **_kwargs: [])
+    findings = [
+        {"type": "hidden_endpoint", "value": "https://shop.test/api/Users",
+         "detail": "status=401"},
+        {"type": "hidden_endpoint", "value": "https://shop.test/rest/user/change-password",
+         "detail": "status=401"},
+    ]
+    hypotheses = agentic.generate_hypotheses(
+        findings, use_rag=True, target_chains=["mass_assignment_to_admin"],
+        profile="juice-shop", use_llm=True,
+    )
+    assert len(hypotheses) == 1
+    assert hypotheses[0].source == "fallback"
+    assert [step["path"] for step in hypotheses[0].steps] == ["/api/Users"]
+
+
+def test_mass_assignment_fallback_uses_observed_auth_and_admin_routes():
+    from reasoning.react_loop import _get_fallback_hypotheses
+
+    findings = [
+        {"type": "endpoint", "value": "https://shop.test/api/Users",
+         "detail": "status=401"},
+        {"type": "endpoint", "value": "https://shop.test/rest/user/login",
+         "detail": {"method": "POST", "content_type": "application/json",
+                     "body_fields": ["email", "password"]}},
+    ]
+    mass_assignment = _get_fallback_hypotheses(findings, profile="juice-shop")[
+        "mass_assignment_to_admin"
+    ]
+    assert [step["path"] for step in mass_assignment.steps] == [
+        "/api/Users", "/rest/user/login", "/api/Users"
+    ]
+    assert mass_assignment.steps[1]["body"] == {
+        "email": mass_assignment.steps[0]["body"]["email"],
+        "password": mass_assignment.steps[0]["body"]["password"],
+    }
+    assert mass_assignment.steps[1]["extract"] == {"token": "authentication.token"}
+    assert mass_assignment.steps[0]["extract"] == {"principal_role": "data.role"}
+
+
+def test_jwt_chain_gets_same_resource_denial_control_before_forgery():
+    from validation.principal_controls import ensure_chain_controls
+
+    steps = [
+        {"method": "POST", "path": "/login", "extract": {"token": "token"}},
+        {"action": "forge_jwt", "source": "{{token}}", "bind": "forged_token"},
+        {"method": "GET", "path": "/admin", "headers": {
+            "Authorization": "Bearer {{forged_token}}"},
+         "confirm": {"json_equals": {"role": "admin"}}},
+    ]
+    controlled = ensure_chain_controls("jwt_forgery_to_admin", steps)
+    assert [step.get("principal_control") for step in controlled] == [
+        None, "privilege_denied", None, None,
+    ]
+    assert controlled[1]["path"] == "/admin"
+    assert controlled[1]["headers"]["Authorization"] == "Bearer {{token}}"
+    assert controlled[1]["expect"]["status_in"] == [401, 403, 302, 303]
+
+
+def test_known_admin_principal_skips_duplicate_post_auth_claims():
+    from reasoning.react_loop import generate_hypotheses
+
+    hypotheses = generate_hypotheses(
+        [{"type": "endpoint", "value": "/api/users", "detail": "status=401"}],
+        target_chains=["jwt_forgery_to_admin", "idor_to_account_takeover"],
+        use_llm=False,
+        principal_context={"principal_role": "admin", "principal_id": 7},
+    )
+    assert hypotheses == []
+
+
+def test_known_non_regular_principal_skips_idor_claims():
+    from reasoning.react_loop import generate_hypotheses
+
+    hypotheses = generate_hypotheses(
+        [{"type": "endpoint", "value": "/objects/2", "detail": "status=401"}],
+        target_chains=["idor_to_account_takeover"],
+        use_llm=False,
+        principal_context={"principal_role": "moderator", "principal_id": 7},
+    )
+    assert hypotheses == []
+
+
+def test_generic_principal_role_rank_handles_common_role_prefixes_and_unknowns():
+    from validation.principal_controls import privilege_rank
+
+    assert privilege_rank("ROLE_USER") == 1
+    assert privilege_rank("administrator") == 3
+    assert privilege_rank("tenant-specific-tier-4") is None
 
 
 def test_clean_path():
@@ -520,6 +685,57 @@ def test_agentic_python_eval_family_never_promotes_model_steps(monkeypatch):
     assert [step["body"] for step in hypotheses[0].steps] == [
         {"code": "2**64"}, {"code": "999999*999999"}
     ]
+
+
+def test_initial_llm_plan_with_unobserved_route_is_rejected(monkeypatch):
+    import json
+    import reasoning.react_loop as react_loop
+
+    monkeypatch.setattr(react_loop, "_get_fallback_hypotheses", lambda *a, **k: {})
+    monkeypatch.setattr(react_loop, "_chain_is_supported", lambda *a, **k: True)
+    monkeypatch.setattr(react_loop, "_family_has_llm_signal", lambda *a, **k: True)
+    monkeypatch.setattr(react_loop, "_build_prompt", lambda *a, **k: "prompt")
+    monkeypatch.setattr(react_loop, "LLM_RATE_LIMIT_DELAY", 0)
+    monkeypatch.setattr(react_loop, "ask_llm", lambda *a, **k: json.dumps({
+        "confidence": 0.9,
+        "reasoning": "The path is known from prior product knowledge.",
+        "steps": [{"method": "GET", "path": "/rest/user/login",
+                   "expect": {"status": 200}}],
+    }))
+
+    hypotheses = react_loop.generate_hypotheses(
+        [{"type": "endpoint", "value": "/api/Users", "source": "katana"}],
+        target_chains=["sqli_auth_bypass_to_idor"],
+    )
+    assert hypotheses == []
+
+
+def test_agentic_initial_llm_plan_with_unobserved_route_is_rejected(monkeypatch):
+    import json
+    import reasoning.agentic_loop as agentic
+
+    monkeypatch.setattr(agentic, "_get_fallback_hypotheses", lambda *a, **k: {})
+    monkeypatch.setattr(agentic, "_chain_is_supported", lambda *a, **k: True)
+    monkeypatch.setattr(agentic, "_family_has_llm_signal", lambda *a, **k: True)
+    monkeypatch.setattr(agentic, "_fit_tfidf_model", lambda *a, **k: (object(), object()))
+    monkeypatch.setattr(agentic, "_tfidf_retrieve", lambda findings, **k: findings)
+    monkeypatch.setattr(agentic, "_build_prompt", lambda *a, **k: "prompt")
+    monkeypatch.setattr(agentic, "retrieve_guidance", lambda *a, **k: [])
+    monkeypatch.setattr(agentic, "LLM_RATE_LIMIT_DELAY", 0)
+    monkeypatch.setattr(agentic, "ask_llm", lambda *a, **k: json.dumps({
+        "confidence": 0.9,
+        "reasoning": "The path is known from prior product knowledge.",
+        "steps": [{"method": "GET", "path": "/rest/user/login",
+                   "expect": {"status": 200}}],
+    }))
+
+    hypotheses = agentic.generate_hypotheses(
+        [{"type": "endpoint", "value": "/api/Users", "source": "katana"}],
+        use_rag=True,
+        use_llm=True,
+        target_chains=["sqli_auth_bypass_to_idor"],
+    )
+    assert hypotheses == []
 
 
 

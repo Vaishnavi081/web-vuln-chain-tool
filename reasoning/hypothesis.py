@@ -21,6 +21,8 @@ class Hypothesis:
     source: str = "fallback"       # "llm", "fallback", or "llm+fallback" (hybrid)
     fallback_steps: list[dict] = field(default_factory=list)  # curated fallback steps (kept for retry)
     extracted_context: dict = field(default_factory=dict)     # captured variables/tokens from execution
+    # Non-secret identity facts carried from a prior authenticated workflow.
+    principal_context: dict = field(default_factory=dict)
     # Runtime-only candidate values. Hypothesis.to_dict deliberately excludes
     # this field so credentials cannot enter prompts, logs, or report JSON.
     runtime_secrets: dict = field(default_factory=dict, repr=False)
@@ -32,14 +34,20 @@ class Hypothesis:
     # Explain which observations the in-memory RAG retriever supplied to the
     # model.  This is provenance, not evidence and never contains raw bodies.
     rag_context: dict = field(default_factory=dict)
+    # Human decisions are stored separately from machine validation status.
+    human_review: dict = field(default_factory=dict)
+    # Bounded model decisions made from validation observations.
+    react_trace: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         """Serialise to a plain dict for JSON export / logging."""
-        from validation.evidence import evidence_assessment, sanitize_assertions
+        from validation.evidence import evidence_assessment, has_partial_evidence, sanitize_assertions
+        from reasoning.proposals import family_proposal
+        from validation.principal_controls import principal_summary
         assessment = evidence_assessment(self.evidence, status=self.status)
         if self.status == "confirmed":
             outcome = "confirmed"
-        elif any(item.get("ok") is True for item in self.evidence) and self.status not in {"pending", "inconclusive"}:
+        elif has_partial_evidence(self.evidence) and self.status not in {"pending", "inconclusive"}:
             outcome = "partial"
         elif self.status in {"observed", "suspected"}:
             outcome = "observed"
@@ -47,8 +55,12 @@ class Hypothesis:
             outcome = "inconclusive"
         else:
             outcome = "failed"
+        review_status = self.human_review.get("status") if isinstance(self.human_review, dict) else None
+        if review_status in {"rejected", "deferred"}:
+            outcome = "not_validated_by_review"
         return {
             "chain_type": self.chain_type,
+            "proposal": family_proposal(self),
             "findings_used": self.findings_used,
             "reasoning": self.reasoning,
             "steps": self.steps,
@@ -61,9 +73,12 @@ class Hypothesis:
             "confidence": self.confidence,
             "source": self.source,
             "extracted_context": self.extracted_context,
+            "principal_context": principal_summary(self.principal_context),
             "assertion_strengths": sanitize_assertions(assessment["assertions"]),
             "evidence_grade": assessment["grade"],
             "verification_state": assessment["verification_state"],
             "evidence_review_requirements": assessment["review_requirements"],
             "rag_context": self.rag_context,
+            "human_review": self.human_review,
+            "react_trace": self.react_trace,
         }

@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import shlex
+import shutil
 import sys
 import time
 import tempfile
@@ -31,6 +32,7 @@ from cascade.L5_executor.oracle import LabOracle
 from recon.recon_pipeline import run_recon
 from recon.katana_runner import run_katana
 from normalize.normalizer import normalize
+from normalize.profile_routes import declared_profile_routes
 from normalize.interpretation import annotate_findings, promote_partial_findings, hypothesis_outcome, FINDING_CLASSES
 from reasoning.agentic_loop import generate_hypotheses
 from validation.validator import validate_all
@@ -39,6 +41,18 @@ from validation.credentials import CredentialVault
 from benchmarking.baseline import count_baseline, remove_baseline_artifact, run_baseline
 from benchmarking.metrics import compute_metrics, load_labels, print_report, validation_health
 from web_chain_cli.live_planner import build_live_planning_report
+from web_chain_cli.candidate_evidence import build_evidence_from_findings, select_candidate_findings
+from web_chain_cli.candidate_tests import generate_candidate_tests
+from web_chain_cli.candidate_execution import candidate_to_hypothesis
+from web_chain_cli.live_review import (
+    approve_validation_step,
+    append_review_ledger,
+    review_hypotheses,
+    review_final_outcomes,
+)
+from reasoning.guidance import retrieve_guidance
+from reasoning.proposals import finding_first_proposals, attach_planner_context
+from benchmarking.live_review import summarize_review_ledger
 
 DISCLAIMER_BANNER = """
 ======================================================================
@@ -61,6 +75,22 @@ DISCLAIMER_BANNER = """
  written authorization from the owner to assess, the target system above.
 ======================================================================
 """
+
+SUPPORTED_SCANNERS = ("katana", "ffuf", "nuclei", "arjun")
+
+
+def available_scanners() -> list[str]:
+    """Return supported scanner binaries available in the current PATH."""
+    return [name for name in SUPPORTED_SCANNERS if shutil.which(name)]
+
+
+def is_bare_url_run(argv: list[str], args) -> bool:
+    """Whether the user selected the complete pipeline with only a URL."""
+    return (
+        len(argv) == 1
+        and bool(args.target_pos)
+        and not args.target_pos.startswith("-")
+    )
 
 
 def step_to_curl(step: dict, base_url: str) -> str:
@@ -267,6 +297,10 @@ Examples:
         "--lab-oracle", metavar="FILE",
         help="Require mapped seeded-canary checks from a private local-lab oracle manifest.",
     )
+    parser.add_argument(
+        "--audience", choices=("guided", "professional"), default="guided",
+        help="Review presentation for learners or professional assessors (default: guided).",
+    )
     scanner_group = parser.add_mutually_exclusive_group()
     scanner_group.add_argument(
         "-s",
@@ -274,7 +308,7 @@ Examples:
         default=None,
         help=(
             f"Comma-separated list of scanners to run (nuclei,ffuf,katana,arjun). "
-            f"Default: {','.join(ENABLED_SCANNERS)}"
+            "With only a positional URL, all supported scanner binaries found in PATH are selected."
         ),
     )
     scanner_group.add_argument(
@@ -290,6 +324,8 @@ Examples:
     )
 
     rag_group = parser.add_mutually_exclusive_group()
+    parser.add_argument("--knowledge-retrieval", choices=("bm25", "hybrid"), default="bm25",
+                        help="Finding-first knowledge ranking; hybrid requires a locally installed model")
     rag_group.add_argument(
         "--rag",
         dest="use_rag",
@@ -340,6 +376,15 @@ Examples:
         "--no-adaptive", dest="adaptive", action="store_false", default=None,
         help="Use the batch validator instead of the adaptive workflow executor.",
     )
+    parser.add_argument("--continuation-policy", choices=("llm", "deterministic"), default="llm",
+                        help="Choose the adaptive continuation policy; does not change hypothesis generation.")
+    for name, help_text in (
+        ("generation", "Use LLM hypothesis generation"),
+        ("repair", "Use LLM repair proposals"),
+        ("continuation", "Enable LLM continuation decisions"),
+    ):
+        parser.add_argument(f"--use-llm-{name}", action=argparse.BooleanOptionalAction,
+                            default=None, help=help_text + "; defaults to the reasoning mode.")
 
     parser.add_argument("--baseline", action="store_true",
                         help="Explicitly request an additional Nuclei comparison run.")
@@ -368,6 +413,16 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     parser = build_parser()
     args = parser.parse_args(argv)
+    # A bare URL is the convenience entry point for the complete live run.
+    # Explicit flags continue to provide control for partial or deterministic runs.
+    bare_url_run = is_bare_url_run(argv, args)
+    if bare_url_run:
+        args.reasoning_mode = "hybrid"
+        args.use_rag = True
+        args.adaptive = True
+        args.use_llm_generation = True
+        args.use_llm_repair = True
+        args.use_llm_continuation = True
     if os.getenv("SKIP_RECON", "").strip().lower() in ("true", "1", "yes"):
         parser.error("SKIP_RECON blocks live runs; unset it before starting the live pipeline.")
     start = time.monotonic()
@@ -409,9 +464,13 @@ def main(argv=None):
 
     # Scanners selection
     if args.aggressive:
-        enabled_scanners = ["katana", "ffuf", "nuclei", "arjun"]
+        enabled_scanners = list(SUPPORTED_SCANNERS)
     elif args.scanners is not None:
         enabled_scanners = [s.strip().lower() for s in args.scanners.split(",") if s.strip()]
+    elif bare_url_run:
+        enabled_scanners = available_scanners()
+        if not enabled_scanners:
+            parser.error("No supported scanner binaries were found in PATH")
     else:
         enabled_scanners = ENABLED_SCANNERS
     enabled_scanners = list(dict.fromkeys(enabled_scanners))
@@ -450,17 +509,31 @@ def main(argv=None):
     use_adaptive = args.adaptive if args.adaptive is not None else os.getenv(
         "ADAPTIVE_WORKFLOW_ENABLED", "true"
     ).lower() in ("1", "true", "yes")
-    use_llm = args.reasoning_mode != "fallback"
+    mode_llm = args.reasoning_mode != "fallback"
+    use_llm = mode_llm if args.use_llm_generation is None else args.use_llm_generation
+    use_llm_repair = mode_llm if args.use_llm_repair is None else args.use_llm_repair
+    use_llm_continuation = mode_llm if args.use_llm_continuation is None else args.use_llm_continuation
+    continuation_warning = None
+    if use_adaptive and args.continuation_policy == "llm" and not use_llm_continuation:
+        continuation_warning = ("LLM continuation is disabled; successful steps continue without "
+                                "a continuation decision. Enable --use-llm-continuation or select "
+                                "--continuation-policy deterministic.")
+        print(f"[!] {continuation_warning}")
 
     print(f"\n{'='*55}")
     print("  AUTOMATED WEB EXPLOIT CHAIN DISCOVERY TOOL")
     print(f"{'='*55}\n")
     print(f"Target:                   {target}")
     print(f"Active Scanners:          {', '.join(enabled_scanners)}")
+    if bare_url_run:
+        missing_scanners = [name for name in SUPPORTED_SCANNERS if name not in enabled_scanners]
+        if missing_scanners:
+            print(f"Unavailable Scanners:     {', '.join(missing_scanners)}")
     print(f"LLM Confidence Threshold: {confidence_thresh}")
     print(f"RAG Reasoning Layer:      {'ENABLED (TF-IDF)' if use_rag else 'DISABLED'}")
     print(f"Adaptive Workflow:        {'ENABLED' if use_adaptive else 'DISABLED'}")
     print(f"Reasoning Mode:           {args.reasoning_mode}")
+    print(f"Human Review Style:       {'Guided learning' if args.audience == 'guided' else 'Professional'}")
     if cookie_str:
         print("Session Authentication:   Active (credentials redacted)")
     print()
@@ -498,6 +571,28 @@ def main(argv=None):
         katana_path=recon_paths.get("katana"),
         arjun_path=recon_paths.get("arjun"),
     )
+    profile_route_findings = declared_profile_routes(
+        findings, get_profile(args.profile), target_url,
+    )
+    if profile_route_findings:
+        findings = annotate_findings([*findings, *profile_route_findings])
+        print("      ✓ Added profile-declared route(s) absent from scanner output: "
+              + ", ".join(str(item.get("value", "")) for item in profile_route_findings)
+              + " (operator-declared; not scanner observations)")
+    spa_fallback_routes = list(dict.fromkeys(
+        str(route)
+        for finding in findings
+        if isinstance(finding, dict) and finding.get("spa_fallback")
+        for route in finding.get("spa_fallback_routes", [])
+        if isinstance(route, str) and route
+    ))
+    if spa_fallback_routes:
+        print(f"      ⚠ ffuf grouped {len(spa_fallback_routes)} paths with a repeated SPA fallback signature")
+    if use_rag:
+        for finding in findings:
+            finding["guidance_sources"] = retrieve_guidance(
+                "standalone", [finding], limit=2,
+            )
     credential_vault = CredentialVault()
     credential_vault.capture(recon_paths.get("katana"), findings)
     print(f"      ✓ {len(findings)} normalized findings")
@@ -534,6 +629,44 @@ def main(argv=None):
         use_llm=use_llm,
         target_chains=pass1_chains,
     )
+    candidate_test_document = {
+        "status": "skipped", "candidate_count": 0, "candidates": [],
+        "reason": "model generation disabled" if not use_llm else None,
+    }
+    if use_llm and findings:
+        print("      Generating search candidates from recon-only evidence …")
+        selected_findings, candidate_selection = select_candidate_findings(findings)
+        candidate_evidence, candidate_findings = build_evidence_from_findings(
+            selected_findings, dataset_id=f"{run_id}-recon-candidate-evidence",
+        )
+        candidate_test_document = generate_candidate_tests(
+            candidate_findings, candidate_evidence, base_url=target_url, scope=scope,
+        )
+        candidate_test_document["input_selection"] = candidate_selection
+        ready_candidates = [item for item in candidate_test_document.get("candidates", [])
+                            if isinstance(item.get("review_gate"), dict)
+                            and item["review_gate"].get("recipe_ready_for_validation_review") is True]
+        for candidate in ready_candidates:
+            hypothesis = candidate_to_hypothesis(candidate)
+            hypothesis.findings_used = [
+                item for item in findings
+                if item.get("finding_id") in set(candidate.get("supporting_evidence_ids", []))
+            ]
+            hypotheses.append(hypothesis)
+        print(
+            f"      Search candidates: {candidate_test_document.get('candidate_count', 0)} generated, "
+            f"{len(ready_candidates)} recipe(s) ready for validation review"
+        )
+    elif use_llm and not findings:
+        candidate_test_document["reason"] = "no normalized findings"
+    proposals, proposal_status = finding_first_proposals(findings, enabled=use_llm, use_rag=use_rag,
+                                                        knowledge_method=args.knowledge_retrieval)
+    attach_planner_context(proposals, planner_report)
+    if use_rag and use_llm:
+        print(f"      Finding-first knowledge ranking requested: {args.knowledge_retrieval}")
+        if args.knowledge_retrieval == "hybrid":
+            print("      Hybrid uses a local embedding model when available and otherwise uses BM25.")
+    print(f"      Finding-first advisory proposals: {len(proposals)} ({proposal_status})")
     credential_vault.attach(hypotheses)
     credential_vault.clear()
     print(f"      ✓ {len(hypotheses)} hypotheses proposed")
@@ -542,22 +675,44 @@ def main(argv=None):
             source_tag = f"[{h.source}|{h.confidence:.2f}]"
             print(f"        • [{h.chain_type}] {source_tag} {h.reasoning[:70]}…")
 
+    review_events = []
+    for proposal in proposals:
+        review_events.append({"kind": "finding_first_proposal", "hypothesis_id": proposal["proposal_id"],
+                              "proposal_id": proposal["proposal_id"], "action": "advisory_only",
+                              "reason_code": "no_automated_validation",
+                              "timestamp": datetime.now(timezone.utc).isoformat()})
+    review_ledger_path = None
+    approved_hypotheses = review_hypotheses(
+        hypotheses, target_url, review_events, scope=scope, audience=args.audience,
+    )
+    print(f"      ✓ Human review approved {len(approved_hypotheses)}/{len(hypotheses)} hypotheses")
+
+    def approve_step(hypothesis, index, step):
+        return approve_validation_step(
+            hypothesis, index, step, target_url, review_events, scope=scope,
+            audience=args.audience,
+        )
+
     # ── Step 4: Validation (Pass 1) ─────────────────────────────────
-    print(f"\n[4/6] Validating hypotheses against live target ({target_url}) …")
+    print(f"\n[4/6] Validating human-approved hypotheses against live target ({target_url}) …")
     validate_fn = validate_all_adaptive if use_adaptive else validate_all
     validation_options = {
         "initial_headers": initial_headers,
         "initial_cookies": initial_cookies,
         "scope": scope,
+        "approve_step": approve_step,
+        "spa_fallback_routes": spa_fallback_routes,
     }
     if lab_oracle is not None:
         validation_options["lab_oracle"] = lab_oracle
     if use_adaptive:
         validation_options.update({
-            "repair_with_llm": use_llm,
+            "repair_with_llm": use_llm_repair,
+            "continuation_with_llm": use_llm_continuation,
             "profile": args.profile,
+            "continuation_policy": args.continuation_policy,
         })
-    confirmed = validate_fn(hypotheses, target_url, **validation_options)
+    confirmed = validate_fn(approved_hypotheses, target_url, **validation_options)
     # Adaptive validation can reveal live routes, response markers, and
     # authentication hints that were not present in scanner output. Feed those
     # observations into the next reasoning pass.
@@ -599,17 +754,29 @@ def main(argv=None):
     acquired_candidates = []
     for c in confirmed:
         chain_context = {}
+        principal_context = {
+            key: value for key, value in (c.principal_context or {}).items()
+            if key in {"principal_role", "principal_id"}
+            and isinstance(value, (str, int)) and not isinstance(value, bool)
+        }
         for key, val in c.extracted_context.items():
             if key.lower() in {k.lower() for k in _AUTH_KEYS} or "token" in key.lower() or "sess" in key.lower():
                 chain_context[key] = val
         if chain_context:
-            acquired_candidates.append((c.confidence, c.chain_type, chain_context))
+            principal_context["available_session_variables"] = sorted(chain_context)
+            acquired_candidates.append((c.confidence, c.chain_type, chain_context,
+                                        principal_context))
 
     acquired_context = {}
     acquired_source = None
+    acquired_principal_context = {}
     if acquired_candidates:
-        _, acquired_source, acquired_context = max(
-            acquired_candidates, key=lambda item: item[0]
+        _, acquired_source, acquired_context, acquired_principal_context = max(
+            acquired_candidates,
+            key=lambda item: (
+                bool(item[3].get("principal_role") or item[3].get("principal_id")),
+                item[0],
+            ),
         )
 
     if acquired_context and not has_initial_auth and "katana" in enabled_scanners:
@@ -665,26 +832,38 @@ def main(argv=None):
             profile=args.profile,
             use_llm=use_llm,
             target_chains=POST_AUTH_CHAINS,
+            principal_context=acquired_principal_context,
         )
+        for hypothesis in pass2_hypotheses:
+            hypothesis.runtime_secrets.update(acquired_context)
         print(f"      [loop] ✓ {len(pass2_hypotheses)} Pass 2 hypotheses")
         hypotheses.extend(pass2_hypotheses)
+        pass2_approved = review_hypotheses(
+            pass2_hypotheses, target_url, review_events, scope=scope,
+            audience=args.audience,
+        )
+        print(f"      [loop] ✓ Human review approved {len(pass2_approved)}/{len(pass2_hypotheses)} Pass 2 hypotheses")
 
         # Pass 2 validation with acquired session
-        if pass2_hypotheses:
+        if pass2_approved:
             print(f"      [loop] Validating Pass 2 against {target_url} …")
             pass2_options = {
                 "initial_headers": loop_headers,
                 "initial_cookies": loop_cookies,
                 "scope": scope,
+                "approve_step": approve_step,
+                "spa_fallback_routes": spa_fallback_routes,
             }
             if lab_oracle is not None:
                 pass2_options["lab_oracle"] = lab_oracle
             if use_adaptive:
                 pass2_options.update({
-                    "repair_with_llm": use_llm,
+                    "repair_with_llm": use_llm_repair,
+                    "continuation_with_llm": use_llm_continuation,
                     "profile": args.profile,
+                    "continuation_policy": args.continuation_policy,
                 })
-            pass2_confirmed = validate_fn(pass2_hypotheses, target_url, **pass2_options)
+            pass2_confirmed = validate_fn(pass2_approved, target_url, **pass2_options)
             print(f"      [loop] ✓ {len(pass2_confirmed)} Pass 2 chains confirmed")
 
             # Merge into main confirmed list (avoid duplicates)
@@ -708,10 +887,32 @@ def main(argv=None):
         annotate_findings(findings),
         [hypothesis.to_dict() for hypothesis in hypotheses],
     )
+    if use_rag:
+        for finding in findings:
+            if not finding.get("guidance_sources"):
+                finding["guidance_sources"] = retrieve_guidance(
+                    "standalone", [finding], limit=2,
+                )
     partial_count = sum(
         1 for hypothesis in hypotheses
         if hypothesis_outcome(hypothesis) == "partial"
     )
+
+    review_final_outcomes(hypotheses, proposals, review_events, audience=args.audience)
+    review_prompt_version = "guided-v2" if args.audience == "guided" else "professional-v1"
+    for event in review_events:
+        event.setdefault("audience", args.audience)
+        event.setdefault("prompt_version", review_prompt_version)
+        event.setdefault("review_prompt_version", review_prompt_version)
+    try:
+        review_ledger_path = append_review_ledger(
+            review_events, recon_paths.get("run_id", run_id), target_url,
+        )
+        if review_ledger_path:
+            print(f"      ✓ Human review decisions saved to {review_ledger_path}")
+    except OSError as exc:
+        print(f"      ⚠ Could not save the private human review ledger: {exc}", file=sys.stderr)
+
     finding_class_counts = _finding_class_counts(findings)
     coverage_gaps = _coverage_gaps(findings, hypotheses)
 
@@ -767,12 +968,49 @@ def main(argv=None):
     metrics["scope"] = scope.summary()
     metrics["lab_oracle_enabled"] = lab_oracle is not None
     metrics["planner"] = planner_report["comparison"]
+    metrics["human_review_counts"] = {
+        "hypotheses": {
+            action: sum(item.get("kind") == "hypothesis" and item.get("action") == action
+                        for item in review_events)
+            for action in ("approve", "edit", "reject", "defer")
+        },
+        "validation_steps": {
+            action: sum(item.get("kind") == "validation_step" and item.get("action") == action
+                        for item in review_events)
+            for action in ("approve", "edit", "stop", "blocked_scope", "defer")
+        },
+        "final_outcomes": {
+            action: sum(item.get("kind") == "final_outcome" and item.get("action") == action
+                        for item in review_events)
+            for action in ("validated", "rejected", "partial", "inconclusive", "deferred")
+        },
+    }
     # Keep the reasoning path visible in the terminal summary and JSON
     # metadata.  A reader can now tell whether a run used retrieval, an LLM,
     # or the deterministic fallback without inferring it from log lines.
     metrics["rag_enabled"] = use_rag
     metrics["llm_enabled"] = use_llm
     metrics["reasoning_mode"] = args.reasoning_mode
+    metrics["continuation_policy"] = (
+        "batch" if not use_adaptive else
+        "disabled_no_llm" if args.continuation_policy == "llm" and not use_llm_continuation else
+        args.continuation_policy
+    )
+    metrics["finding_first_status"] = proposal_status
+    metrics["spa_fallback_route_count"] = len(spa_fallback_routes)
+    metrics["review_audience"] = args.audience
+    metrics["review_prompt_version"] = review_prompt_version
+    metrics["llm_controls"] = {"generation": use_llm, "repair": use_llm_repair,
+                               "continuation": use_llm_continuation}
+    metrics["continuation_warning"] = continuation_warning
+    metrics["finding_first_proposals"] = len(proposals)
+    if review_ledger_path:
+        try:
+            metrics["review_ledger_evaluation"] = summarize_review_ledger(
+                review_ledger_path, recon_paths.get("run_id", run_id), hypotheses, proposals,
+            )
+        except (OSError, ValueError) as exc:
+            metrics["review_ledger_evaluation"] = {"error": type(exc).__name__}
     if lab_oracle is not None:
         metrics["lab_oracle_target_id"] = lab_oracle.target_id
     from cascade.L2_belief import build_belief_state
@@ -803,6 +1041,8 @@ def main(argv=None):
         summary_only=args.summary_only,
         belief_state=belief_state,
         planner_report=planner_report,
+        human_review_events=review_events,
+        proposals=proposals,
         color=sys.stdout.isatty() and "NO_COLOR" not in os.environ,
     ))
 
@@ -818,6 +1058,15 @@ def main(argv=None):
             "rag_enabled": use_rag,
             "adaptive_enabled": use_adaptive,
             "reasoning_mode": args.reasoning_mode,
+            "review_audience": args.audience,
+            "review_prompt_version": review_prompt_version,
+            "continuation_policy": metrics["continuation_policy"],
+            "finding_first_status": proposal_status,
+            "spa_fallback_route_count": len(spa_fallback_routes),
+            "human_review": {
+                "events": review_events,
+                "ledger_path": review_ledger_path,
+            },
             "authenticated": has_initial_auth,
             "profile": args.profile,
             "profile_adapter": get_profile(args.profile).get("adapter", "generic"),
@@ -857,7 +1106,9 @@ def main(argv=None):
                     "headers": sorted(k for k in initial_headers if k.lower() in _AUTH_HEADER_NAMES),
                 },
                 "findings": findings,
+                "finding_first_proposals": proposals,
                 "hypotheses_proposed": [h.to_dict() for h in hypotheses],
+                "search_candidate_generation": candidate_test_document,
                 "chains_confirmed": [
                     {**c.to_dict(), "curl_pocs": [step_to_curl(s, target_url) for s in c.steps]}
                     for c in confirmed

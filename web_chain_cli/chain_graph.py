@@ -96,6 +96,8 @@ def normalize_exports(exports):
         elif tool == "arjun": items = normalizer.arjun_records(rows[0])
         else: raise ValueError(f"Unsupported scanner export: {tool}")
         for index, item in enumerate(items, 1):
+            if item.get("spa_fallback") or item.get("type") == "spa_fallback_group":
+                continue
             value = item.get("value", "")
             record = {
                 "finding_id": f"F-{len(records)+1:03d}", "source_tool": tool,

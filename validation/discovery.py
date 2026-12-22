@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from html import unescape
 from html.parser import HTMLParser
+import json
 import re
 from urllib.parse import urldefrag, urljoin, urlsplit
 
@@ -29,11 +30,43 @@ _XHR_RE = re.compile(
     r"\.open\s*\(\s*(['\"])(?P<method>GET|POST|PUT|PATCH|DELETE|HEAD)\1\s*,\s*(['\"])(?P<ref>[^'\"]+)\3",
     re.IGNORECASE,
 )
+_HTTP_CLIENT_RE = re.compile(
+    r"\b(?:this\.)?(?:http|httpClient)\s*\.\s*"
+    r"(?P<method>get|post|put|patch|delete|head)\s*\(\s*(?P<args>[^)]{0,1200})\)",
+    re.IGNORECASE,
+)
+_API_ROUTE_LITERAL_RE = re.compile(
+    r"(?P<quote>['\"`])(?P<ref>/(?:api|rest|profile)(?:/[A-Za-z0-9._~!$&()*+,;=:@%?-]+)*)"
+    r"(?P=quote)",
+    re.IGNORECASE,
+)
 
 
 def contains_flag_pattern(body: str) -> bool:
     """Return whether a response contains a recognizable flag-shaped value."""
     return bool(body and _FLAG_PATTERN.search(body))
+
+
+def json_top_level_keys(body: str, *, limit: int = 50) -> list[str]:
+    """Return only safe JSON object key names, never response values.
+
+    Response bodies may contain credentials or personal data. This helper is
+    deliberately structural: malformed/truncated JSON yields no keys, and
+    unusual key names are omitted rather than copied into saved findings.
+    """
+    if not isinstance(body, str) or not body or len(body) > 131072 or limit <= 0:
+        return []
+    try:
+        parsed = json.loads(body)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return []
+    if not isinstance(parsed, dict):
+        return []
+    safe = {
+        key for key in parsed
+        if isinstance(key, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]{0,63}", key)
+    }
+    return sorted(safe)[:limit]
 
 
 class _ReferenceParser(HTMLParser):
@@ -111,6 +144,16 @@ def _script_requests(body: str, page_url: str) -> list[dict]:
     for match in _XHR_RE.finditer(body):
         found.append({"method": match.group("method").upper(), "ref": match.group("ref"),
                       "content_type": None, "body_variable": None})
+    # Angular HttpClient and similar wrappers often construct their base URL
+    # separately, for example `this.http.post(this.host + `/rest/user/login`, body)`.
+    # The explicit HTTP method plus a same-call API path literal is route
+    # evidence; the bundle body is never executed.
+    for match in _HTTP_CLIENT_RE.finditer(body):
+        route_match = _API_ROUTE_LITERAL_RE.search(match.group("args"))
+        if route_match:
+            found.append({"method": match.group("method").upper(),
+                          "ref": route_match.group("ref"),
+                          "content_type": None, "body_variable": None})
 
     results = []
     seen = set()

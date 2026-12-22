@@ -10,6 +10,7 @@ from normalize.normalizer import (
     normalize,
     deduplicate,
     _classify_nuclei_finding,
+    response_context,
 )
 
 
@@ -158,6 +159,34 @@ def test_normalize_ffuf_empty_or_corrupt_file(tmp_path):
     assert normalize_ffuf(str(corrupt_file)) == []
 
 
+def test_ffuf_spa_fallback_group_requires_html_200_response_signature():
+    from normalize.normalizer import ffuf_records
+
+    raw = {"results": [
+        *[{"url": f"https://target.test/unknown-{index}", "status": 200,
+           "content-type": "text/html; charset=utf-8", "length": 9984,
+           "words": 474, "lines": 34} for index in range(3)],
+        *[{"url": f"https://target.test/protected-{index}", "status": 401,
+           "content-type": "text/html", "length": 972, "words": 150,
+           "lines": 50} for index in range(6)],
+        *[{"url": f"https://target.test/json-{index}", "status": 200,
+           "content-type": "application/json", "length": 26411,
+           "words": 856, "lines": 1} for index in range(3)],
+    ]}
+
+    findings = ffuf_records(raw)
+    groups = [item for item in findings if item.get("spa_fallback")]
+    assert len(groups) == 1
+    assert groups[0]["spa_fallback_routes"] == [
+        "https://target.test/unknown-0",
+        "https://target.test/unknown-1",
+        "https://target.test/unknown-2",
+    ]
+    assert all(item["type"] == "hidden_endpoint" for item in findings if not item.get("spa_fallback"))
+    assert sum("protected-" in item["value"] for item in findings) == 6
+    assert sum("json-" in item["value"] for item in findings) == 3
+
+
 # ── Full normalize pipeline ─────────────────────────────────────────
 
 def test_normalize_full_pipeline():
@@ -279,8 +308,27 @@ def test_normalize_katana_records_bounded_code_surface_markers():
         assert "python" in root["detail"]["surface_markers"]
         assert execute["detail"]["input_names"] == ["code"]
         assert "execute" in execute["detail"]["surface_markers"]
+        assert "response_context" not in execute
+        assert execute["discovery_context"]["source_status"] == 200
     finally:
         os.unlink(path)
+
+
+def test_katana_labels_routes_extracted_from_javascript_bundles():
+    from normalize.normalizer import katana_records
+    results = katana_records([{
+        "request": {"endpoint": "http://localhost:3000/main.js", "method": "GET"},
+        "response": {
+            "status_code": 200,
+            "headers": {"Content-Type": "application/javascript; charset=UTF-8"},
+            "body": "this.http.post(this.hostServer+`/rest/user/login`,credentials)",
+        },
+    }])
+    login = next(item for item in results if item["value"].endswith("/rest/user/login"))
+    assert login["type"] == "discovered_endpoint"
+    assert login["source"] == "katana_js_route"
+    assert login["detail"]["method"] == "POST"
+    assert login["detail"]["reference_kind"] == "script_request"
 
 
 def test_normalize_arjun():
@@ -334,7 +382,22 @@ def test_named_matchers_and_distinct_response_contexts_survive(tmp_path):
     path.write_text("\n".join(json.dumps(row) for row in rows))
     result = normalize(nuclei_path=str(path))
     assert len(result) == 3
-    assert result[0]["response_context"] == {"status": 200, "media_type": "application/json"}
+    assert result[0]["response_context"] == {
+        "status": 200, "media_type": "application/json",
+        "header_names": ["content-type", "set-cookie"],
+    }
     assert result[-1]["response_context"] == {"status": 403}
     assert "secret" not in repr(result) and "private body" not in repr(result)
+
+
+def test_response_context_keeps_json_keys_without_response_values():
+    context = response_context({"response": {
+        "status_code": 200,
+        "headers": {"Content-Type": "application/json", "Set-Cookie": "session=private"},
+        "body": '{"role":"customer","token":"private-token-value"}',
+    }})
+    assert context["header_names"] == ["content-type", "set-cookie"]
+    assert context["json_top_level_keys"] == ["role", "token"]
+    assert "private-token-value" not in repr(context)
+    assert "session=private" not in repr(context)
 

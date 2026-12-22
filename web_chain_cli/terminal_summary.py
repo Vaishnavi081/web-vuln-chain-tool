@@ -182,7 +182,7 @@ def _event_label(event, index):
 def render_summary(finding_count, scanner_status, metrics, statuses, findings=None,
                    hypotheses=None, *, target=None, duration_seconds=None,
                    summary_only=False, guidance=False, belief_state=None,
-                   planner_report=None, color=False):
+                   planner_report=None, human_review_events=None, proposals=None, color=False):
     """Render a readable, evidence-bounded CLI summary.
 
     ``summary_only`` omits per-finding and per-hypothesis detail while keeping
@@ -190,6 +190,7 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
     """
     findings = findings or []
     hypotheses = hypotheses or []
+    proposals = proposals or []
     outcomes = Counter(statuses)
     lines = ["", "SCAN RESULT — " + _target_label(target)]
     if duration_seconds is not None:
@@ -199,6 +200,41 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
         for name, status in sorted((scanner_status or {}).items())
     ) or "status unavailable"))
     lines.append(f"Scanner completion: {metrics.get('scanner_completion', 'unknown')}")
+    review_audience = metrics.get("review_audience")
+    if review_audience in {"guided", "professional"}:
+        style = "Guided learning" if review_audience == "guided" else "Professional"
+        version = metrics.get("review_prompt_version")
+        lines.append("Review style: " + style + (f" ({version})" if version else ""))
+    review_events = human_review_events or []
+    plan_events = [item for item in review_events
+                   if isinstance(item, dict) and item.get("kind") == "hypothesis"]
+    step_events = [item for item in review_events
+                   if isinstance(item, dict) and item.get("kind") == "validation_step"]
+    if plan_events or step_events:
+        plan_counts = Counter(item.get("action", "unknown") for item in plan_events)
+        step_counts = Counter(item.get("action", "unknown") for item in step_events)
+        lines.append(
+            "Human review: "
+            f"plans approved={plan_counts.get('approve', 0)}, "
+            f"edited={plan_counts.get('edit', 0)}, "
+            f"rejected={plan_counts.get('reject', 0)}, "
+            f"deferred={plan_counts.get('defer', 0)}; "
+            f"steps approved={step_counts.get('approve', 0)}, "
+            f"edited={step_counts.get('edit', 0)}, "
+            f"stopped={step_counts.get('stop', 0)}, "
+            f"scope-blocked={step_counts.get('blocked_scope', 0)}"
+        )
+    else:
+        lines.append("Human review: no hypotheses required a decision")
+    final_events = [item for item in review_events
+                    if isinstance(item, dict) and item.get("kind") == "final_outcome"]
+    if final_events:
+        final_counts = Counter(item.get("action", "unknown") for item in final_events)
+        lines.append("Final human judgments: " + ", ".join(
+            f"{_clean(key, 24)}={count}" for key, count in sorted(final_counts.items())))
+    ledger = metrics.get("review_ledger_evaluation")
+    if isinstance(ledger, dict) and "joined" in ledger:
+        lines.append("Review ledger joined for this run; accuracy requires independent labels.")
     rag_enabled = metrics.get("rag_enabled")
     llm_enabled = metrics.get("llm_enabled")
     if rag_enabled is not None or llm_enabled is not None:
@@ -253,6 +289,37 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
     if gaps:
         lines.append("Gaps mean no finding or mapped hypothesis was recorded for those classes; they are unknowns.")
 
+    individual_grades = Counter(
+        item.get("evidence_grade", "E0") for item in findings
+        if isinstance(item, dict)
+    )
+    lines.append("Individual finding evidence (separate from chain evidence): " + ", ".join(
+        f"{grade}={individual_grades.get(grade, 0)}" for grade in ("NA", "E0", "E1", "E2")
+    ))
+    lines.append("E2 findings are independently corroborated; chain evidence is never copied onto a finding.")
+    confirmed_findings = [item for item in findings if isinstance(item, dict)
+                          and item.get("evidence_grade") == "E2"]
+    lines.append("Individually verified findings (E2): " + (
+        "; ".join(
+            f"[{_clean(item.get('finding_id') or item.get('id'), 32)}] "
+            f"{_clean(item.get('type', 'finding'), 64)} at {_route(item.get('value'))}"
+            for item in confirmed_findings[:8]
+        ) or "none independently corroborated"
+    ))
+    if len(confirmed_findings) > 8:
+        lines.append(f"  plus {len(confirmed_findings) - 8} more E2 finding(s)")
+    strong_single_findings = [item for item in findings if isinstance(item, dict)
+                              and item.get("evidence_grade") == "E1"]
+    if strong_single_findings:
+        lines.append("Strong single observations (E1; not independently verified): " + "; ".join(
+            f"[{_clean(item.get('finding_id') or item.get('id'), 32)}] "
+            f"{_clean(item.get('type', 'finding'), 64)} at {_route(item.get('value'))}"
+            for item in strong_single_findings[:8]
+        ))
+        if len(strong_single_findings) > 8:
+            lines.append(f"  plus {len(strong_single_findings) - 8} more E1 finding(s)")
+    lines.append("HTTP 200/201 reachability alone is E0, not a confirmed vulnerability.")
+
     lines.append(f"Chain hypotheses: {sum(outcomes.values())}")
     lines.append("Recorded validation outcomes: " + (", ".join(
         f"{_clean(status, 24)}={count}" for status, count in sorted(outcomes.items())
@@ -276,10 +343,10 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
         lines.append("NA = not assessable because no HTTP response was recorded before transport failure.")
     if metrics.get("lab_oracle_enabled"):
         lines.append("Seeded lab-oracle checks are separate from E0-E2 response grades; only signed, mapped canary matches set confirmed in oracle mode.")
-        lines.append("Validation limits: no callback oracle, negative controls, or per-hypothesis approval.")
+        lines.append("Validation limits: no callback oracle or negative controls; human approval is a review gate, not independent proof.")
     else:
         lines.append("A pipeline status of confirmed is not independent verification unless the grade is E2.")
-        lines.append("Validation limits: no lab/callback oracle, negative controls, or per-hypothesis approval; "
+        lines.append("Validation limits: no lab/callback oracle or negative controls; "
                      "a single passing final assertion can set pipeline status to confirmed.")
     belief_state = belief_state if isinstance(belief_state, dict) else {}
     belief_counts = belief_state.get("truth_counts", {})
@@ -320,12 +387,46 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                     lines.append("    Means: " + _clean(establishes, 240))
                 if unvalidated:
                     lines.append("    Still unvalidated: " + _clean(unvalidated, 240))
+                guidance_sources = finding.get("guidance_sources") or []
+                if guidance_sources:
+                    lines.append("    Related guidance (general reference):")
+                    for source_card in guidance_sources[:2]:
+                        if not isinstance(source_card, dict):
+                            continue
+                        lines.append(
+                            f"      [{_clean(source_card.get('id', 'source'), 40)}] "
+                            f"{_clean(source_card.get('title', 'Guidance'), 120)}"
+                        )
+                        lines.append("         " + _clean(source_card.get("summary"), 220))
+                        lines.append("         Limit: " + _clean(source_card.get("limit"), 200))
+                        if source_card.get("url"):
+                            lines.append("         Source: " + _clean(source_card.get("url"), 220))
                 context = finding.get("response_context")
+                for product in ((context.get("products") or []) if isinstance(context, dict) else []):
+                    if isinstance(product, dict):
+                        label = _clean(product.get("product"), 80)
+                        version = _clean(product.get("version") or "unknown", 80)
+                        lines.append(f"    Response header reports product {label}, version {version}.")
+                for product in finding.get("product_metadata") or []:
+                    if isinstance(product, dict):
+                        label = _clean(product.get("product") or "unknown", 80)
+                        version = _clean(product.get("version") or "unknown", 80)
+                        lines.append(f"    Scanner template metadata lists product {label}, version {version}.")
                 code = context.get("status") if isinstance(context, dict) else None
                 if type(code) is int and 100 <= code <= 599:
                     lines.append(f"    Recorded response: HTTP {code}; this is observation metadata, not proof of impact.")
                 if finding.get("evidence_status"):
                     lines.append("    Finding evidence status: " + _clean(finding["evidence_status"], 48))
+                if finding.get("evidence_grade"):
+                    lines.append(
+                        f"    Individual evidence grade: {_clean(finding['evidence_grade'], 8)} — "
+                        f"{_clean(finding.get('verification_state', 'unknown'), 40)}"
+                    )
+                    requirements = finding.get("evidence_review_requirements") or []
+                    if requirements:
+                        lines.append("    Still unvalidated: " + "; ".join(
+                            _clean(item, 100) for item in requirements
+                        ))
                 validation_steps = finding.get("validation_steps") or []
                 if validation_steps:
                     lines.append("    Reproducible validation steps (safe replay/comparison):")
@@ -357,6 +458,33 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                     status_label += f" | confidence: {confidence:.2f}"
                 lines.append("    " + _bold(status_label, color))
                 lines.append(f"    Proposed by: {source} (proposal, not evidence)")
+                human_review = details.get("human_review") if isinstance(details, dict) else {}
+                if isinstance(human_review, dict) and human_review.get("status"):
+                    lines.append(
+                        "    Human decision: "
+                        f"{_clean(human_review.get('status'), 48)}"
+                    )
+                    if human_review.get("final_outcome"):
+                        lines.append("    Final human judgment: " + _clean(
+                            human_review["final_outcome"].get("action"), 48))
+                    reviewed_steps = human_review.get("steps") or []
+                    if reviewed_steps:
+                        lines.append("    Validation step reviews: " + "; ".join(
+                            f"step {item.get('step_index', '?')}="
+                            f"{_clean(item.get('action', 'unknown'), 24)}"
+                            for item in reviewed_steps[:12] if isinstance(item, dict)
+                        ))
+                react_trace = details.get("react_trace") if isinstance(details, dict) else []
+                if isinstance(react_trace, list) and react_trace:
+                    lines.append("    ReAct decisions after observations:")
+                    for react_item in react_trace[:4]:
+                        if not isinstance(react_item, dict):
+                            continue
+                        lines.append(
+                            f"      after step {react_item.get('after_step', '?')}: "
+                            f"{_clean(react_item.get('decision', 'unknown'), 16)} — "
+                            f"{_clean(react_item.get('reason'), 220)}"
+                        )
                 rag_context = details.get("rag_context") if isinstance(details, dict) else {}
                 if isinstance(rag_context, dict) and rag_context.get("enabled"):
                     retrieved_ids = rag_context.get("retrieved_finding_ids") or []
@@ -367,6 +495,20 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                         + (f" ({', '.join(_clean(item, 32) for item in retrieved_ids[:8])}"
                            + (", …" if len(retrieved_ids) > 8 else "") + ")" if retrieved_ids else "")
                     )
+                    guidance_sources = rag_context.get("guidance_sources") or []
+                    if guidance_sources:
+                        lines.append("    RAG guidance references (general background):")
+                        for source in guidance_sources[:3]:
+                            if not isinstance(source, dict):
+                                continue
+                            lines.append(
+                                f"      [{_clean(source.get('id', 'source'), 40)}] "
+                                f"{_clean(source.get('title', 'Guidance source'), 120)}"
+                            )
+                            lines.append("         " + _clean(source.get("summary"), 240))
+                            lines.append("         Limit: " + _clean(source.get("limit"), 220))
+                            if source.get("url"):
+                                lines.append("         Source: " + _clean(source.get("url"), 220))
                 steps = _field(hypothesis, "steps", []) or []
                 if steps:
                     lines.append("    Planned chain:")
@@ -441,10 +583,45 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                         lines.append("    " + _bold("Reported confirmed; not independently verified.", color))
         else:
             lines.append("  No chain hypotheses were proposed.")
-            lines.append("  Chain result: no chain was proposed from the recorded evidence; review and validate each individual finding above.")
+            lines.append("  Chain result: no chain was proposed; standalone findings and their individual evidence grades remain reported above.")
 
         if hypotheses and not any(_field(item, "status", "") == "confirmed" for item in hypotheses):
-            lines.append("  Chain result: no chain reached pipeline status confirmed; individual findings remain separate observations and must be validated with their recipes.")
+            lines.append("  Chain result: no chain reached pipeline status confirmed; see the separate individual-finding grades above.")
+
+        lines.extend(["", f"FINDING-FIRST ADVISORY PROPOSALS ({len(proposals)})"])
+        for proposal in proposals:
+            if not isinstance(proposal, dict):
+                continue
+            lines.append(f"  [{_clean(proposal.get('proposal_id'), 32)}] {_clean(proposal.get('claim'), 350)}")
+            lines.append("    Supporting findings: " + ", ".join(
+                _clean(item, 32) for item in proposal.get("supporting_finding_ids", [])))
+            lines.append("    Relationship: " + _clean(proposal.get("relationship"), 350))
+            for claim in proposal.get("claims", []):
+                lines.append("    Claim: " + _clean(claim.get("text"), 350))
+                lines.append("      Finding references: " + ", ".join(_clean(i, 40) for i in claim.get("finding_ids", [])))
+                if claim.get("knowledge_ids"):
+                    lines.append("      Background references: " + ", ".join(_clean(i, 40) for i in claim["knowledge_ids"]))
+            if proposal.get("claim_citation_status") == "not_provided":
+                lines.append("    Claim-level citations were not provided; proposal-level finding references are shown above.")
+            for source in proposal.get("knowledge_sources", []):
+                lines.append("    Background: " + _clean(source.get("id"), 32) + " " +
+                             _clean(source.get("title"), 120) + " — " + _clean(source.get("url"), 240))
+            if proposal.get("knowledge_status") == "no_match":
+                lines.append("    Background: no matching knowledge record was retrieved.")
+            elif proposal.get("knowledge_status") == "retrieved" and not proposal.get("knowledge_sources"):
+                lines.append("    Background was retrieved but the proposal did not cite it.")
+            for label, key in (("Assumptions", "assumptions"), ("Still unvalidated", "missing_evidence"),
+                               ("Suggested review", "review_procedure")):
+                for item in proposal.get(key, []):
+                    lines.append(f"    {label}: {_clean(item, 280)}")
+            lines.append("    Citation IDs checked; whether they support the claim requires human review.")
+            planner_context = proposal.get("planner_context") or {}
+            if planner_context.get("matching_plan_ids"):
+                lines.append("    Planner finding-ID overlap: " + ", ".join(
+                    _clean(item, 32) for item in planner_context["matching_plan_ids"]) +
+                    "; overlap does not validate the relationship.")
+            lines.append("    Human judgment: " + _clean(proposal.get("outcome", "pending_human_review"), 40))
+            lines.append("    Advisory only: no request was executed for this proposal.")
 
     lines.append("\nProposals and scanner observations are not proof of exploitability. "
                  "Missing findings or incomplete scans do not establish that the target is secure.")

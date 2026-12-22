@@ -55,6 +55,7 @@ from config.settings import (
 from reasoning.llm_client import ask_llm
 from reasoning.hypothesis import Hypothesis
 from reasoning.stack_compat import filter_stack_incompatible_chains
+from reasoning.route_constraints import unobserved_step_paths
 from reasoning.react_loop import (
     _build_prompt,
     _extract_json,
@@ -66,6 +67,10 @@ from reasoning.react_loop import (
     _family_has_llm_signal,
     _fallback_is_route_bound,
 )
+from validation.principal_controls import (
+    IDOR_FAMILIES, ensure_chain_controls, principal_summary, privilege_rank,
+)
+from reasoning.guidance import retrieve_guidance
 
 
 # ---------------------------------------------------------------------------
@@ -188,7 +193,7 @@ def _tfidf_retrieve(
 
 
 def _retrieval_context(chain_type: str, findings: list[dict], retrieved: list[dict],
-                       *, enabled: bool = True) -> dict:
+                       *, enabled: bool = True, guidance: list[dict] | None = None) -> dict:
     """Return small, report-safe RAG provenance for a hypothesis."""
     def finding_id(item):
         return str(item.get("finding_id") or item.get("id") or "unknown")
@@ -199,6 +204,7 @@ def _retrieval_context(chain_type: str, findings: list[dict], retrieved: list[di
         "candidate_count": len(findings),
         "retrieved_count": len(retrieved),
         "retrieved_finding_ids": [finding_id(item) for item in retrieved[:25]],
+        "guidance_sources": list(guidance or []),
     }
 
 
@@ -213,6 +219,7 @@ def generate_hypotheses(
     target_chains: list[str] | None = None,
     profile: str = "generic",
     use_llm: bool = True,
+    principal_context: dict | None = None,
 ) -> List[Hypothesis]:
     """Generate exploit-chain hypotheses with TF-IDF retrieval + curated fallback backup.
 
@@ -228,10 +235,27 @@ def generate_hypotheses(
          d. Apply confidence-based primary/backup selection (identical logic to react_loop).
          e. Always attach curated fallback steps as a safety net.
     """
+    findings = [finding for finding in (findings or [])
+                if isinstance(finding, dict)
+                and not finding.get("spa_fallback")
+                and finding.get("type") != "spa_fallback_group"]
     rag_active = use_rag if use_rag is not None else AGENTIC_RAG_ENABLED
     active_threshold = threshold if threshold is not None else LLM_CONFIDENCE_THRESHOLD
     active_chains = target_chains if target_chains is not None else CHAIN_TYPES
     active_chains, excluded = filter_stack_incompatible_chains(findings, active_chains)
+    known_principal = principal_summary(principal_context)
+    known_rank = privilege_rank(known_principal.get("principal_role"))
+    if known_rank is not None:
+        blocked = [chain for chain in active_chains
+                   if (chain == "jwt_forgery_to_admin"
+                       and known_rank >= privilege_rank("admin"))
+                   or (chain in IDOR_FAMILIES and known_rank != privilege_rank("regular"))]
+        active_chains = [chain for chain in active_chains if chain not in blocked]
+        for chain in blocked:
+            reason = ("current principal is not a regular-user baseline"
+                      if chain in IDOR_FAMILIES
+                      else "current principal already has admin-level role")
+            print(f"[agentic_loop] skipping {chain}: {reason}")
     for chain in excluded:
         print(f"[agentic_loop] skipping {chain}: incompatible with observed stack metadata")
 
@@ -239,7 +263,8 @@ def generate_hypotheses(
         # Proxy unchanged — no behavioral difference.
         from reasoning.react_loop import generate_hypotheses as _original
         return _original(findings, threshold=active_threshold, target_chains=active_chains,
-                         profile=profile, use_llm=use_llm)
+                         profile=profile, use_llm=use_llm,
+                         principal_context=known_principal)
 
     if not findings:
         return []
@@ -253,6 +278,11 @@ def generate_hypotheses(
             if (hypothesis and _fallback_is_route_bound(hypothesis, findings)
                     and _chain_is_supported(chain, findings, profile)):
                 hypothesis.rag_context = _retrieval_context(chain, findings, [], enabled=False)
+                hypothesis.principal_context = dict(known_principal)
+                hypothesis.steps = ensure_chain_controls(hypothesis.chain_type, hypothesis.steps)
+                hypothesis.fallback_steps = ensure_chain_controls(
+                    hypothesis.chain_type, hypothesis.fallback_steps,
+                )
                 output.append(hypothesis)
         return output
     vectorizer, doc_matrix = _fit_tfidf_model(findings)
@@ -265,10 +295,14 @@ def generate_hypotheses(
         if not _chain_is_supported(chain_type, findings, profile):
             print(f"[agentic_loop] skipping {chain_type}: no supporting recon signal")
             continue
-        if chain_type in {"nosql_injection_login", "credential_login", "python_eval_to_rce"}:
+        if chain_type in {"nosql_injection_login", "credential_login", "python_eval_to_rce",
+                          "mass_assignment_to_admin"}:
             bounded = fallback_by_type.get(chain_type)
             if bounded and _fallback_is_route_bound(bounded, findings):
-                bounded.rag_context = _retrieval_context(chain_type, findings, findings[:25])
+                guidance = retrieve_guidance(chain_type, findings) if rag_active else []
+                bounded.rag_context = _retrieval_context(
+                    chain_type, findings, findings[:25], guidance=guidance,
+                )
                 hypotheses.append(bounded)
                 print(f"[agentic_loop] {chain_type}: using bounded evidence-bound template")
             else:
@@ -289,9 +323,23 @@ def generate_hypotheses(
             f"[agentic_loop] {chain_type}: retrieved {retrieved_count}/{len(findings)} "
             f"findings via TF-IDF"
         )
+        guidance = retrieve_guidance(chain_type, relevant_findings) if rag_active else []
 
         # Step 3 — Build the prompt with the retrieved subset.
-        prompt = _build_prompt(chain_type, relevant_findings)
+        prompt = _build_prompt(chain_type, relevant_findings, profile=profile,
+                               principal_context=known_principal)
+        if guidance:
+            guidance_text = "\n".join(
+                f"[{item['id']}] {item['title']} — {item['summary']} "
+                f"Limit: {item['limit']} Source: {item['url']}"
+                for item in guidance
+            )
+            prompt += (
+                "\n\nRelevant cited guidance, which is general background and not evidence "
+                "about this target:\n" + guidance_text
+                + "\nUse source IDs when the explanation relies on guidance. Keep target observations "
+                "separate from general guidance."
+            )
 
         # Step 4 — Query the LLM.
         llm_steps = None
@@ -308,10 +356,12 @@ def generate_hypotheses(
                 if isinstance(raw_steps, list) and raw_steps:
                     llm_steps = _sanitize_steps(raw_steps, findings=findings, profile=profile)
                     llm_steps = _ensure_login_steps_have_email(llm_steps, profile=profile)
-                    print(
-                        f"[agentic_loop] LLM assessed {chain_type}: "
-                        f"confidence={llm_confidence:.2f}, {len(llm_steps)} steps proposed."
-                    )
+                    unobserved = unobserved_step_paths(llm_steps, findings)
+                    if unobserved:
+                        print(f"[agentic_loop] {chain_type}: rejected LLM plan; path not in recon output: {unobserved[0]}")
+                        llm_steps = None
+                if isinstance(raw_steps, list) and raw_steps and llm_steps:
+                    print(f"[agentic_loop] LLM assessed {chain_type}: confidence={llm_confidence:.2f}, {len(llm_steps)} steps proposed.")
                 else:
                     print(
                         f"[agentic_loop] LLM assessed {chain_type}: "
@@ -375,6 +425,8 @@ def generate_hypotheses(
                 print(f"[agentic_loop] → {chain_type}: no executable plan (no observed route binds the fallback)")
 
         if primary_steps or backup_steps:
+            primary_steps = ensure_chain_controls(chain_type, primary_steps)
+            backup_steps = ensure_chain_controls(chain_type, backup_steps)
             h = Hypothesis(
                 chain_type=chain_type,
                 findings_used=findings,       # keep full set for transparency/logging
@@ -383,7 +435,10 @@ def generate_hypotheses(
                 confidence=llm_confidence,
                 source=primary_source,
                 fallback_steps=backup_steps,  # ← restored: validator's backup mechanism works
-                rag_context=_retrieval_context(chain_type, findings, relevant_findings),
+                principal_context=dict(known_principal),
+                rag_context=_retrieval_context(
+                    chain_type, findings, relevant_findings, guidance=guidance,
+                ),
             )
             hypotheses.append(h)
 
@@ -399,7 +454,16 @@ def generate_hypotheses(
             hypothesis = fallback_by_type.get(chain)
             if (hypothesis and _fallback_is_route_bound(hypothesis, findings)
                     and _chain_is_supported(chain, findings, profile)):
-                hypothesis.rag_context = _retrieval_context(chain, findings, findings[:25], enabled=rag_active)
+                guidance = retrieve_guidance(chain, findings) if rag_active else []
+                hypothesis.rag_context = _retrieval_context(
+                    chain, findings, findings[:25], enabled=rag_active,
+                    guidance=guidance,
+                )
+                hypothesis.principal_context = dict(known_principal)
+                hypothesis.steps = ensure_chain_controls(hypothesis.chain_type, hypothesis.steps)
+                hypothesis.fallback_steps = ensure_chain_controls(
+                    hypothesis.chain_type, hypothesis.fallback_steps,
+                )
                 hypotheses.append(hypothesis)
 
     return hypotheses

@@ -159,6 +159,7 @@ def test_monitoring_skips_extra_comparison(monkeypatch, tmp_path, code):
     monkeypatch.setattr(main, "generate_hypotheses", lambda *a, **kw: [item])
     monkeypatch.setattr(main, "validate_all_adaptive", lambda *a, **kw: [])
     monkeypatch.setattr(main, "validate_all", lambda *a, **kw: [])
+    monkeypatch.setattr(main, "append_review_ledger", lambda *a, **kw: None)
     monkeypatch.setattr(main, "run_baseline", lambda *a: pytest.fail("unexpected baseline"))
     main.main()
     report = json.loads(output.read_text())

@@ -5,7 +5,9 @@ responses are faked with a tiny stub.
 Run with: pytest tests/ from the project root.
 """
 
-from validation.validator import _substitute, _dig, _check_expect, _normalize_target_url
+from validation.validator import (
+    _substitute, _dig, _check_expect, _normalize_target_url, _response_json_paths,
+)
 
 
 # ── _substitute ─────────────────────────────────────────────────────
@@ -64,6 +66,24 @@ class _FakeResponse:
         if self._json is None:
             raise ValueError("no json")
         return self._json
+
+
+def test_response_json_paths_keep_structure_without_response_values():
+    response = _FakeResponse(json_data={
+        "data": {"id": 4321, "email": "private@example.test"},
+        "authentication": {"token": "secret-token", "bid": 9876},
+    })
+    paths = _response_json_paths(response)
+
+    assert "data.id" in paths
+    assert "data.email" in paths
+    assert "authentication.token" in paths
+    assert "authentication.bid" in paths
+    serialized = repr(paths)
+    assert "4321" not in serialized
+    assert "private@example.test" not in serialized
+    assert "secret-token" not in serialized
+    assert "9876" not in serialized
 
 
 def test_expect_status_match():
@@ -629,6 +649,104 @@ def test_exact_json_assertion_preserves_type():
     assert not _check_expect(response, {"expect": {"json_equals": {"value": 1}}})[0]
 
 
+def test_json_array_contains_matches_all_fields_on_one_item():
+    body = {"data": [
+        {"author": "jim@juice-sh.op", "message": "older review"},
+        {"author": "jim@juice-sh.op", "message": "unique-test-marker"},
+        {"author": "other@juice-sh.op", "message": "unique-test-marker"},
+    ]}
+    spec = {"path": "data", "match": {
+        "author": "jim@juice-sh.op", "message": "unique-test-marker",
+    }}
+    ok, reason = _check_expect(
+        _FakeResponse(json_data=body), {"expect": {"json_array_contains": spec}},
+    )
+    assert ok is True
+    assert "json_array_contains 'data':True" in reason
+
+    wrong_marker = {"path": "data", "match": {
+        "author": "jim@juice-sh.op", "message": "not-present",
+    }}
+    assert not _check_expect(
+        _FakeResponse(json_data=body), {"expect": {"json_array_contains": wrong_marker}},
+    )[0]
+    split_match_body = {"data": [
+        {"author": "jim@juice-sh.op", "message": "older review"},
+        {"author": "other@juice-sh.op", "message": "unique-test-marker"},
+    ]}
+    assert not _check_expect(
+        _FakeResponse(json_data=split_match_body), {"expect": {"json_array_contains": spec}},
+    )[0]
+    wrong_types = {"path": "data", "match": {"author": True}}
+    assert not _check_expect(
+        _FakeResponse(json_data=body), {"expect": {"json_array_contains": wrong_types}},
+    )[0]
+
+
+def test_json_array_contains_can_confirm_final_effect(monkeypatch):
+    import requests
+    from reasoning.hypothesis import Hypothesis
+    from validation.validator import validate_hypothesis
+
+    body = {"data": [
+        {"author": "someone-else", "message": "old"},
+        {"author": "jim@juice-sh.op", "message": "unique-test-marker"},
+    ]}
+    monkeypatch.setattr(requests.Session, "request", lambda *a, **k: _FakeResponse(
+        200, json_data=body,
+    ))
+    hypothesis = Hypothesis("search_generated_candidate", [], "forged author", steps=[{
+        "method": "GET", "path": "/rest/products/1/reviews",
+        "expect": {"status": 200},
+        "confirm": {"json_array_contains": {"path": "data", "match": {
+            "author": "jim@juice-sh.op", "message": "unique-test-marker",
+        }}},
+    }])
+
+    assert validate_hypothesis(hypothesis, "http://test") is True
+    assert hypothesis.status == "confirmed"
+    assert hypothesis.evidence[-1]["confirmation_assertions"] == [{
+        "name": "json_array_contains", "passed": True, "strength": "strong",
+    }]
+
+
+def test_extracted_login_token_is_redacted_from_its_response_evidence(monkeypatch):
+    import json
+    import requests
+    from reasoning.hypothesis import Hypothesis
+    from validation.validator import validate_hypothesis
+
+    token = "fixture-secret-session-token"
+    responses = iter([
+        _FakeResponse(200, text=json.dumps({"authentication": {"token": token}}),
+                      json_data={"authentication": {"token": token}}),
+        _FakeResponse(200, text="profile ok", json_data={"ok": True}),
+    ])
+    sent_headers = []
+
+    def request(self, method, url, **kwargs):
+        sent_headers.append(kwargs.get("headers", {}))
+        return next(responses)
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    hypothesis = Hypothesis("search_generated_candidate", [], "", steps=[
+        {"method": "POST", "path": "/rest/user/login",
+         "expect": {"json_has": "authentication.token"},
+         "extract": {"token": "authentication.token"}},
+        {"method": "GET", "path": "/rest/user/whoami",
+         "headers": {"Authorization": "Bearer {{token}}"},
+         "expect": {"status": 200}},
+    ])
+
+    validate_hypothesis(hypothesis, "http://test")
+
+    assert sent_headers[1]["Authorization"] == f"Bearer {token}"
+    assert token not in json.dumps(hypothesis.evidence)
+    assert token not in json.dumps(hypothesis.to_dict())
+    assert "token" not in hypothesis.extracted_context
+    assert "[REDACTED]" in hypothesis.evidence[0]["body_preview"]
+
+
 def test_observed_backup_retained_in_report(monkeypatch):
     responses = iter([_FakeResponse(403), _FakeResponse(200)])
     monkeypatch.setattr(requests.Session, "request", lambda *a, **k: next(responses))
@@ -830,3 +948,258 @@ def test_adaptive_executor_uses_one_bounded_llm_repair(monkeypatch):
     assert result.success is True
     assert hypothesis.status == "confirmed"
     assert hypothesis.steps[0]["path"] == "/actual"
+
+
+def test_jwt_chain_stops_when_ordinary_token_already_has_protected_access(monkeypatch):
+    from validation.principal_controls import ensure_chain_controls
+
+    calls = []
+    def request(self, method, url, **kwargs):
+        calls.append((method, url))
+        if url.endswith("/login"):
+            return _FakeResponse(200, json_data={"token": "ordinary-token"})
+        return _FakeResponse(200, json_data={"role": "admin"})
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    hypothesis = Hypothesis("jwt_forgery_to_admin", [], "", steps=ensure_chain_controls(
+        "jwt_forgery_to_admin", [
+            {"method": "POST", "path": "/login", "expect": {"status": 200},
+             "extract": {"token": "token"}},
+            {"action": "forge_jwt", "strategy": "none", "source": "{{token}}",
+             "bind": "forged_token", "overrides": {"role": "admin"}},
+            {"method": "GET", "path": "/admin",
+             "headers": {"Authorization": "Bearer {{forged_token}}"},
+             "expect": {"status": 200},
+             "confirm": {"json_equals": {"role": "admin"}}},
+        ],
+    ))
+
+    assert not validate_hypothesis(hypothesis, "http://test")
+    assert hypothesis.status == "inconclusive"
+    assert "already accessed" in hypothesis.validation_reason
+    assert calls == [
+        ("POST", "http://test/login"),
+        ("GET", "http://test/admin"),
+    ]
+
+
+def test_jwt_chain_confirms_from_a_regular_session_baseline(monkeypatch):
+    from validation.principal_controls import ensure_chain_controls
+    from validation.jwt_forge import forge_none
+
+    calls = []
+    ordinary_token = forge_none({"role": "user"})
+
+    def request(self, method, url, **kwargs):
+        calls.append((method, url, (kwargs.get("headers") or {}).get("Authorization")))
+        if url.endswith("/login"):
+            return _FakeResponse(200, json_data={"token": ordinary_token})
+        if (kwargs.get("headers") or {}).get("Authorization") == f"Bearer {ordinary_token}":
+            return _FakeResponse(403, json_data={"error": "forbidden"})
+        return _FakeResponse(200, json_data={"role": "admin"})
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    hypothesis = Hypothesis("jwt_forgery_to_admin", [], "", steps=ensure_chain_controls(
+        "jwt_forgery_to_admin", [
+            {"method": "POST", "path": "/login", "expect": {"status": 200},
+             "extract": {"token": "token"}},
+            {"action": "forge_jwt", "strategy": "none", "source": "{{token}}",
+             "bind": "forged_token", "overrides": {"role": "admin"}},
+            {"method": "GET", "path": "/admin",
+             "headers": {"Authorization": "Bearer {{forged_token}}"},
+             "expect": {"status": 200},
+             "confirm": {"json_equals": {"role": "admin"}}},
+        ],
+    ))
+
+    assert validate_hypothesis(hypothesis, "http://test")
+    assert hypothesis.status == "confirmed"
+    assert calls[1][1] == calls[2][1] == "http://test/admin"
+    assert calls[1][2] == f"Bearer {ordinary_token}"
+    assert calls[-1][2] != f"Bearer {ordinary_token}"
+    assert hypothesis.evidence[-1]["confirmation_ok"] is True
+
+
+def test_jwt_chain_rejects_control_for_a_different_protected_resource(monkeypatch):
+    from validation.principal_controls import ensure_chain_controls
+
+    calls = []
+    monkeypatch.setattr(requests.Session, "request", lambda *a, **k: calls.append(a))
+    steps = ensure_chain_controls("jwt_forgery_to_admin", [
+        {"method": "POST", "path": "/login", "extract": {"token": "token"}},
+        {"action": "forge_jwt", "source": "{{token}}", "bind": "forged_token"},
+        {"method": "GET", "path": "/admin",
+         "headers": {"Authorization": "Bearer {{forged_token}}"},
+         "confirm": {"json_equals": {"role": "admin"}}},
+    ])
+    steps[-1]["path"] = "/different-protected-resource"
+    hypothesis = Hypothesis("jwt_forgery_to_admin", [], "", steps=steps)
+
+    assert not validate_hypothesis(hypothesis, "http://test")
+    assert hypothesis.status == "inconclusive"
+    assert calls == []
+
+
+@pytest.mark.parametrize("owner_id, expected_status", [(2, "confirmed"), (1, "suspected")])
+def test_idor_chain_confirms_only_when_owner_differs_from_principal(monkeypatch, owner_id, expected_status):
+    from validation.principal_controls import ensure_chain_controls
+
+    calls = []
+    def request(self, method, url, **kwargs):
+        calls.append((method, url))
+        if url.endswith("/login"):
+            return _FakeResponse(200, json_data={
+                "principal": {"id": 1, "role": "user"},
+            })
+        return _FakeResponse(200, json_data={"object": {"ownerId": owner_id}})
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    hypothesis = Hypothesis("idor_to_account_takeover", [], "", steps=ensure_chain_controls(
+        "idor_to_account_takeover", [
+            {"method": "POST", "path": "/login", "expect": {"status": 200},
+             "extract": {"principal_id": "principal.id", "principal_role": "principal.role"}},
+            {"method": "GET", "path": "/objects/2", "expect": {"status": 200},
+             "confirm": {"json_not_equals": {"object.ownerId": "{{principal_id}}"}}},
+        ],
+    ))
+
+    result = validate_hypothesis(hypothesis, "http://test")
+    assert result is (expected_status == "confirmed")
+    assert hypothesis.status == expected_status
+    assert calls == [
+        ("POST", "http://test/login"),
+        ("GET", "http://test/objects/2"),
+    ]
+
+
+@pytest.mark.parametrize("role", ["admin", "moderator", "ROLE_ADMIN"])
+def test_idor_chain_stops_before_object_request_for_non_regular_principal(monkeypatch, role):
+    from validation.principal_controls import ensure_chain_controls
+
+    calls = []
+    def request(self, method, url, **kwargs):
+        calls.append((method, url))
+        return _FakeResponse(200, json_data={
+            "principal": {"id": 1, "role": role},
+        })
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    hypothesis = Hypothesis("idor_to_account_takeover", [], "", steps=ensure_chain_controls(
+        "idor_to_account_takeover", [
+            {"method": "POST", "path": "/login", "expect": {"status": 200},
+             "extract": {"principal_id": "principal.id", "principal_role": "principal.role"}},
+            {"method": "GET", "path": "/objects/2", "expect": {"status": 200},
+             "confirm": {"json_not_equals": {"object.ownerId": "{{principal_id}}"}}},
+        ],
+    ))
+
+    assert not validate_hypothesis(hypothesis, "http://test")
+    assert hypothesis.status == "inconclusive"
+    assert calls == [("POST", "http://test/login")]
+
+
+def test_idor_chain_with_unknown_principal_role_stays_inconclusive(monkeypatch):
+    from validation.principal_controls import ensure_chain_controls
+
+    calls = []
+
+    def request(self, method, url, **kwargs):
+        calls.append((method, url))
+        return _FakeResponse(200, json_data={
+            "principal": {"id": 1, "role": "tenant-specific-tier-4"},
+        })
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    hypothesis = Hypothesis("idor_to_account_takeover", [], "", steps=ensure_chain_controls(
+        "idor_to_account_takeover", [
+            {"method": "POST", "path": "/login", "expect": {"status": 200},
+             "extract": {"principal_id": "principal.id", "principal_role": "principal.role"}},
+            {"method": "GET", "path": "/objects/2", "expect": {"status": 200},
+             "confirm": {"json_not_equals": {"object.ownerId": "{{principal_id}}"}}},
+        ],
+    ))
+
+    assert not validate_hypothesis(hypothesis, "http://test")
+    assert hypothesis.status == "inconclusive"
+    assert "not in the generic role hierarchy" in hypothesis.validation_reason
+    assert calls == [("POST", "http://test/login")]
+
+
+def test_adaptive_jwt_repair_cannot_switch_protected_resource(monkeypatch):
+    from validation import adaptive
+    from validation.principal_controls import ensure_chain_controls
+    from validation.jwt_forge import forge_none
+
+    calls = []
+    ordinary_token = forge_none({"role": "user"})
+
+    def request(self, method, url, **kwargs):
+        auth = (kwargs.get("headers") or {}).get("Authorization")
+        calls.append((method, url, auth))
+        if url.endswith("/login"):
+            return _FakeResponse(200, json_data={"token": ordinary_token})
+        if auth == f"Bearer {ordinary_token}":
+            return _FakeResponse(403, json_data={"error": "forbidden"})
+        if url.endswith("/admin"):
+            return _FakeResponse(404, json_data={"error": "not found"})
+        return _FakeResponse(200, json_data={"role": "admin"})
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    monkeypatch.setattr(adaptive, "_discovered_retry_candidates",
+                        lambda step, observation, discovered, attempted_urls: [
+                            {**step, "path": "/different-admin-resource"},
+                        ])
+    hypothesis = Hypothesis("jwt_forgery_to_admin", [], "", steps=ensure_chain_controls(
+        "jwt_forgery_to_admin", [
+            {"method": "POST", "path": "/login", "expect": {"status": 200},
+             "extract": {"token": "token"}},
+            {"action": "forge_jwt", "strategy": "none", "source": "{{token}}",
+             "bind": "forged_token", "overrides": {"role": "admin"}},
+            {"method": "GET", "path": "/admin",
+             "headers": {"Authorization": "Bearer {{forged_token}}"},
+             "expect": {"status": 200},
+             "confirm": {"json_equals": {"role": "admin"}}},
+        ],
+    ))
+
+    result = adaptive.run_adaptive(hypothesis, "http://test", max_repairs=1)
+    assert result.success is False
+    assert hypothesis.status == "inconclusive"
+    assert "does not match the denied-access control resource" in hypothesis.validation_reason
+    assert [call[1] for call in calls] == [
+        "http://test/login", "http://test/admin", "http://test/admin",
+    ]
+
+
+def test_adaptive_jwt_chain_does_not_repair_past_successful_ordinary_access(monkeypatch):
+    from validation.adaptive import run_adaptive
+    from validation.principal_controls import ensure_chain_controls
+
+    calls = []
+    def request(self, method, url, **kwargs):
+        calls.append((method, url))
+        return (_FakeResponse(200, json_data={"token": "ordinary-token"})
+                if url.endswith("/login") else _FakeResponse(200, json_data={"role": "admin"}))
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    hypothesis = Hypothesis("jwt_forgery_to_admin", [], "", steps=ensure_chain_controls(
+        "jwt_forgery_to_admin", [
+            {"method": "POST", "path": "/login", "expect": {"status": 200},
+             "extract": {"token": "token"}},
+            {"action": "forge_jwt", "strategy": "none", "source": "{{token}}",
+             "bind": "forged_token", "overrides": {"role": "admin"}},
+            {"method": "GET", "path": "/admin",
+             "headers": {"Authorization": "Bearer {{forged_token}}"},
+             "expect": {"status": 200},
+             "confirm": {"json_equals": {"role": "admin"}}},
+        ],
+    ))
+
+    result = run_adaptive(hypothesis, "http://test", max_repairs=1)
+    assert result.success is False
+    assert hypothesis.status == "inconclusive"
+    assert "already accessed" in hypothesis.validation_reason
+    assert calls == [
+        ("POST", "http://test/login"),
+        ("GET", "http://test/admin"),
+    ]

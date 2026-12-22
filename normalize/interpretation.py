@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from urllib.parse import parse_qsl, urlsplit
 
+from validation.evidence import finding_evidence_assessment, has_partial_evidence
+
 
 FINDING_CLASSES = (
     "exposure", "authn", "authz", "session", "injection", "data_flow",
@@ -255,6 +257,8 @@ def _tokens(item: dict) -> str:
 def classify_primary(item: dict) -> str:
     """Classify an observed finding without claiming that it is exploitable."""
     kind = str(item.get("type", "")).lower()
+    if item.get("spa_fallback") or kind == "spa_fallback_group":
+        return "configuration"
     text = _tokens(item)
     tags = item.get("tags", [])
     if isinstance(tags, str):
@@ -319,6 +323,24 @@ def classify_primary(item: dict) -> str:
 def interpret_finding(item: dict, *, finding_id: str | None = None) -> dict:
     primary_class = item.get("primary_class") or classify_primary(item)
     establishes, does_not, manual_tests = CLASS_GUIDANCE[primary_class]
+    if item.get("spa_fallback") or str(item.get("type", "")).lower() == "spa_fallback_group":
+        return {
+            "primary_class": "configuration",
+            "what_this_establishes": (
+                "Several ffuf paths returned the same response-size signature; this may be an SPA fallback."
+            ),
+            "what_this_does_not_establish": (
+                "The grouped paths are not treated as real application endpoints or evidence of a vulnerability."
+            ),
+            "chain_roles": [],
+            "candidate_families": [],
+            "candidate_exploits": [],
+            "suggested_manual_tests": [
+                "Compare a grouped path response with the application entry page before treating the path as a route."
+            ],
+            "validation_steps": [],
+            **({"finding_id": finding_id} if finding_id else {}),
+        }
     try:
         from config.settings import CHAIN_TYPES
         candidate_families = [family for family in CLASS_FAMILIES.get(primary_class, ())
@@ -380,6 +402,11 @@ def annotate_findings(findings: list[dict]) -> list[dict]:
         item["finding_id"] = fid
         item["id"] = fid
         item.update(interpret_finding(item, finding_id=fid))
+        assessment = finding_evidence_assessment(item)
+        item["evidence_grade"] = assessment["grade"]
+        item["verification_state"] = assessment["verification_state"]
+        item["evidence_review_requirements"] = assessment["review_requirements"]
+        item["assertion_strengths"] = assessment["assertions"]
         annotated.append(item)
     return annotated
 
@@ -394,12 +421,9 @@ def hypothesis_outcome(hypothesis: dict) -> str:
         evidence = hypothesis.get("evidence") or []
     if status == "confirmed":
         return "confirmed"
-    # A passed intermediate assertion plus a failed final assertion is useful
-    # partial evidence even when older validators label the hypothesis observed.
-    if any(
-        item.get("ok") is True and not item.get("baseline")
-        for item in evidence
-    ) and status not in {"inconclusive", "pending"}:
+    # A meaningful intermediate assertion plus a failed final assertion is
+    # useful partial evidence, while status-only static asset responses are not.
+    if has_partial_evidence(evidence) and status not in {"inconclusive", "pending"}:
         return "partial"
     if status in {"observed", "suspected"}:
         return "observed"
@@ -456,6 +480,13 @@ def promote_partial_findings(findings: list[dict], hypotheses: list[dict]) -> li
             "response_context": {"status": strongest.get("status_code")} if strongest.get("status_code") else {},
             "primary_class": primary_class,
             "evidence_status": "partial",
+            "individual_evidence": [{
+                key: strongest[key] for key in (
+                    "ok", "status_code", "error", "assertions",
+                    "confirmation_assertions", "confirmation_ok",
+                    "corroborated", "independent_observation",
+                ) if key in strongest
+            }],
         }
         finding.update(interpret_finding(finding, finding_id=fid))
         family_guidance = FAMILY_PARTIAL_GUIDANCE.get(family)
@@ -475,6 +506,11 @@ def promote_partial_findings(findings: list[dict], hypotheses: list[dict]) -> li
         finding["chain_roles"] = ["partial_effect"]
         finding["candidate_families"] = [family]
         finding["candidate_exploits"] = [{"family": family, "tested": True, "outcome": "partial"}]
+        assessment = finding_evidence_assessment(finding)
+        finding["evidence_grade"] = assessment["grade"]
+        finding["verification_state"] = assessment["verification_state"]
+        finding["evidence_review_requirements"] = assessment["review_requirements"]
+        finding["assertion_strengths"] = assessment["assertions"]
         result.append(finding)
         existing.add(key)
         next_index += 1

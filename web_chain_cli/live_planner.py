@@ -281,6 +281,10 @@ def build_live_planning_report(findings: list[dict], target: str | None = None,
                                *, objective: str = "security-impact",
                                max_depth: int = 3, max_states: int = 1024) -> dict:
     """Return advisory planner output and graph comparison metadata."""
+    findings = [finding for finding in (findings or [])
+                if isinstance(finding, dict)
+                and not finding.get("spa_fallback")
+                and finding.get("type") != "spa_fallback_group"]
     if objective not in GOALS:
         raise ValueError(f"Unsupported planning objective: {objective}")
     initial_state, provenance = build_initial_state(findings, target)

@@ -66,6 +66,23 @@ def test_extracts_same_origin_inline_javascript_request_targets():
     assert all("other.test" not in item["url"] for item in found)
 
 
+def test_extracts_angular_httpclient_routes_from_javascript_bundles():
+    body = """
+      (() => {
+        this.http.post(this.hostServer + `/rest/user/login`, credentials).pipe();
+        this.http.get(this.hostServer + '/api/Users');
+      })();
+    """
+    found = extract_response_references(body, "http://example.test/main.js")
+    assert {
+        (item["method"], item["url"])
+        for item in found if item["kind"] == "script_request"
+    } == {
+        ("POST", "http://example.test/rest/user/login"),
+        ("GET", "http://example.test/api/Users"),
+    }
+
+
 def test_extracts_inline_request_contract_without_values():
     body = """
       <script>

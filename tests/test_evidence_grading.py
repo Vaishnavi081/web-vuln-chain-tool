@@ -20,6 +20,10 @@ def test_assertion_strength_prioritizes_specificity():
     assert assertion_strength("body_contains", "CANARY_123456") == "strong"
     assert assertion_strength("body_regex", r"flag\\{[a-z0-9]+\\}") == "strong"
     assert assertion_strength("body_differs_from_unauthenticated", True) == "strong"
+    assert assertion_strength("json_array_contains", {
+        "path": "data", "match": {"author": "jim", "message": "unique"},
+    }) == "strong"
+    assert assertion_strength("json_array_contains", {"path": "data", "match": {}}) == "medium"
 
 
 def test_validator_records_strength_without_body_or_url():

@@ -34,3 +34,14 @@ Future work should add that case study, expand the source corpus with
 independent controls, assign a human adjudicator, add capability-based goal
 checking after the fixture exposes its requirements, and report case-study
 outcomes separately from relationship-assessment metrics.
+
+The live pipeline now records reviewer decisions in a private local ledger
+(`data/reviews/live-review-decisions.jsonl`) with `run_id`, `hypothesis_id`, a
+target fingerprint, action, and reason code. The
+records are joined to the current live run for counts. **No matched-target
+benchmark has been completed in this work**, so we do not yet
+report chain-family precision, per-step approval rates, inter-reviewer
+agreement, or the effect of the review gate. Reviewer identities are not
+recorded, so inter-reviewer agreement cannot be computed from current
+artifacts. Whether the LLM's bounded continue-or-stop decision improves on a
+deterministic assertion rule remains an open, untested empirical question.

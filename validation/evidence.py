@@ -6,6 +6,7 @@ the limits of the evidence explicit for reports and review tooling.
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 
 
 def _specific(value) -> bool:
@@ -24,8 +25,15 @@ def assertion_strength(name: str, expected=None) -> str:
     name = str(name)
     if name in {"status", "status_in", "header_has", "header_matches"}:
         return "weak"
-    if name in {"body_contains", "json_equals"}:
+    if name in {"body_contains", "json_equals", "json_not_equals"}:
         return "strong" if _specific(expected) else "medium"
+    if name == "json_array_contains":
+        return ("strong" if isinstance(expected, dict)
+                and isinstance(expected.get("path"), str) and expected["path"]
+                and isinstance(expected.get("match"), dict) and bool(expected["match"])
+                and all(isinstance(key, str) and key and value is not None
+                        for key, value in expected["match"].items())
+                else "medium")
     if name == "body_regex":
         return "strong" if _specific(expected) else "medium"
     if name == "body_differs_from":
@@ -43,6 +51,47 @@ def assertion_strength(name: str, expected=None) -> str:
 
 def _passed(value) -> bool:
     return type(value) is bool and value
+
+
+def has_partial_evidence(events: list[dict]) -> bool:
+    """Require a useful intermediate observation before labeling a chain partial.
+
+    A successful status-only request to a static asset is reachability, not a
+    meaningful intermediate effect for the security workflow.
+    """
+    static_suffixes = {
+        ".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif",
+        ".svg", ".ico", ".woff", ".woff2", ".ttf", ".eot",
+    }
+    meaningful_static_assertions = {
+        "body_contains", "body_regex", "json_has", "json_equals", "json_array_contains",
+        "body_differs_from", "body_differs_from_unauthenticated", "header_has",
+    }
+    for event in (events if isinstance(events, list) else []):
+        if (not isinstance(event, dict) or event.get("ok") is not True
+                or event.get("baseline") or event.get("error")):
+            continue
+        try:
+            path = urlsplit(str(event.get("url") or "")).path.casefold()
+        except ValueError:
+            path = ""
+        static_asset = any(path.endswith(suffix) for suffix in static_suffixes)
+        headers = event.get("headers")
+        if isinstance(headers, dict):
+            content_type = next((str(value).casefold() for key, value in headers.items()
+                                 if str(key).casefold() == "content-type"), "")
+            static_asset = static_asset or any(marker in content_type for marker in (
+                "javascript", "text/css", "image/", "font/",
+            ))
+        if not static_asset:
+            return True
+        raw_assertions = event.get("assertions")
+        assertions = raw_assertions if isinstance(raw_assertions, list) else []
+        assertions = [item for item in assertions if isinstance(item, dict)]
+        if any(item.get("passed") is True and item.get("name") in meaningful_static_assertions
+               for item in assertions):
+            return True
+    return False
 
 
 def evidence_assessment(events: list[dict], *, status: str | None = None) -> dict:
@@ -153,6 +202,56 @@ def evidence_assessment(events: list[dict], *, status: str | None = None) -> dic
         "verification_state": verification_state,
         "review_requirements": requirements,
         "assertions": records,
+    }
+
+
+def finding_evidence_assessment(finding: dict) -> dict:
+    """Grade evidence attached to one finding, never borrowing chain evidence.
+
+    A signed Nuclei template match with an explicit CWE and non-informational
+    severity counts as one specific scanner assertion (E1). It remains
+    uncorroborated. Reachability and ordinary scanner observations stay E0;
+    pure route-discovery records are not applicable. Individual validator
+    observations may be supplied in ``individual_evidence`` and are graded by
+    the same E0-E2 rules as hypothesis evidence.
+    """
+    finding = finding if isinstance(finding, dict) else {}
+    discovery_types = {"endpoint", "hidden_endpoint", "discovered_endpoint",
+                       "declared_endpoint", "spa_fallback_group"}
+    if finding.get("type") in discovery_types and finding.get("source") in {
+            "ffuf", "katana", "katana_html", "katana_js_route", "profile"}:
+        return {
+            "grade": "NA", "verification_state": "not_applicable_discovery",
+            "review_requirements": [], "assertions": [],
+        }
+
+    events = finding.get("individual_evidence")
+    if not isinstance(events, list):
+        events = []
+    if not events:
+        context = finding.get("response_context") or {}
+        severity = str(finding.get("severity") or "info").casefold()
+        cwe_ids = finding.get("cwe_ids") or []
+        if (finding.get("source") == "nuclei"
+                and isinstance(context, dict)
+                and context.get("matcher_status") is True
+                and isinstance(cwe_ids, list) and any(str(item).upper().startswith("CWE-") for item in cwe_ids)
+                and severity in {"low", "medium", "high", "critical"}):
+            events = [{
+                "ok": True,
+                "status_code": context.get("status"),
+                "assertions": [{
+                    "name": "nuclei_template_match",
+                    "passed": True,
+                    "strength": "strong",
+                }],
+            }]
+    assessment = evidence_assessment(events)
+    return {
+        "grade": assessment["grade"],
+        "verification_state": assessment["verification_state"],
+        "review_requirements": assessment["review_requirements"],
+        "assertions": assessment["assertions"],
     }
 
 

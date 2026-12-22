@@ -15,6 +15,7 @@ Features:
 
 import time
 import requests
+from config.redaction import redact_sensitive_text
 from config.settings import (
     GEMINI_API_KEY,
     ANTHROPIC_API_KEY,
@@ -149,11 +150,12 @@ def _call_groq(prompt: str, max_tokens: int, system: str, retries: int, model: s
             attempt += 1
             if attempt < max_attempts:
                 wait = 5 * (attempt + 1)
-                print(f"[llm_client] Groq error ({e}), retrying in {wait}s …")
+                print(f"[llm_client] Groq error ({redact_sensitive_text(e, limit=320)}), retrying in {wait}s …")
                 time.sleep(wait)
             else:
                 break
-    raise RuntimeError(f"Groq LLM call failed after {attempt} attempts: {last_error}")
+    raise RuntimeError(f"Groq LLM call failed after {attempt} attempts: "
+                       f"{redact_sensitive_text(last_error, limit=320)}")
 SYSTEM_PROMPT = """You are an authorized defensive security analyst conducting authorized
 security testing. Your job is to examine reconnaissance findings
 (discovered endpoints, HTTP status codes, technology disclosures) from automated scanners and
@@ -292,11 +294,12 @@ def _call_gemini(prompt: str, max_tokens: int, system: str, retries: int, model:
                 break
             if attempt < retries:
                 wait = 10 * (attempt + 1)
-                print(f"[llm_client] Gemini error ({e}), retrying in {wait}s …")
+                print(f"[llm_client] Gemini error ({redact_sensitive_text(e, limit=320)}), retrying in {wait}s …")
                 time.sleep(wait)
 
     raise RuntimeError(
-        f"Gemini LLM call failed after {retries + 1} attempts: {last_error}"
+        f"Gemini LLM call failed after {retries + 1} attempts: "
+        f"{redact_sensitive_text(last_error, limit=320)}"
     )
 
 

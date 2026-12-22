@@ -99,3 +99,38 @@ def test_annotation_adds_safe_replay_steps_without_query_values():
     }])[0]
     assert finding["validation_steps"][0]["path"] == "/search?q=BENIGN_CANARY"
     assert all("private-token" not in str(step) for step in finding["validation_steps"])
+
+
+def test_finding_grades_do_not_promote_status_codes_and_keep_nuclei_match_at_e1():
+    findings = annotate_findings([
+        {"type": "response", "value": "https://app.test/register", "source": "katana",
+         "response_context": {"status": 201}},
+        {"type": "ssrf", "value": "https://app.test/fetch", "source": "nuclei",
+         "severity": "high", "cwe_ids": ["CWE-918"],
+         "response_context": {"matcher_status": True, "status": 200}},
+        {"type": "hidden_endpoint", "value": "https://app.test/admin", "source": "ffuf",
+         "response_context": {"status": 200}},
+    ])
+
+    assert findings[0]["evidence_grade"] == "E0"
+    assert findings[0]["verification_state"] == "unsubstantiated"
+    assert findings[1]["evidence_grade"] == "E1"
+    assert findings[1]["verification_state"] == "observed"
+    assert findings[1]["assertion_strengths"][0]["name"] == "nuclei_template_match"
+    assert findings[2]["evidence_grade"] == "NA"
+    assert findings[2]["verification_state"] == "not_applicable_discovery"
+
+
+def test_individual_finding_can_reach_e2_only_from_its_own_correlated_events():
+    finding = annotate_findings([{
+        "type": "ssrf", "value": "https://app.test/fetch", "source": "validator",
+        "individual_evidence": [
+            {"ok": True, "status_code": 200, "confirmation_ok": True,
+             "confirmation_assertions": [{"name": "body_contains", "passed": True,
+                                          "strength": "strong"}]},
+            {"ok": True, "status_code": 200, "independent_observation": True},
+        ],
+    }])[0]
+
+    assert finding["evidence_grade"] == "E2"
+    assert finding["verification_state"] == "verified"

@@ -21,6 +21,7 @@ Core capabilities:
      - `body_differs_from` ({"step": <1-based prior HTTP step>})
      - `body_differs_from_unauthenticated` (true; same-URL baseline comparison)
      - `json_has` (dotted path in JSON)
+     - `json_array_contains` ({path: dotted array path, match: exact item fields})
      - `header_has` ({header_name: expected_substring_or_value})
      - `header_matches` ({header_name: regex_pattern})
   5. Dynamic redirect control:
@@ -31,15 +32,19 @@ import base64
 import os
 import re
 import urllib.parse
-from typing import Any
+from typing import Any, Callable
 from collections.abc import Mapping
 import requests
 from reasoning.hypothesis import Hypothesis
 from validation.discovery import contains_flag_pattern, extract_response_references
 from validation.evidence import assertion_strength
+from validation.principal_controls import (
+    chain_control_issue, privilege_rank, principal_summary,
+)
 from config.scope import ScopeContract, scoped_session
 
 _VAR_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
+_SENSITIVE_CONTEXT_KEY = re.compile(r"token|secret|password|passwd|cookie|authorization|api[_-]?key", re.I)
 
 
 def _redact_values(value, secrets):
@@ -91,6 +96,22 @@ def _normalize_target_url(path: str, base_url: str) -> str:
     return base_url.rstrip("/") + ("/" + path.lstrip("/"))
 
 
+def _spa_fallback_route(url: str, routes) -> bool:
+    """Whether a request route matched an ffuf repeated-response fallback group."""
+    try:
+        path = urllib.parse.urlsplit(str(url or "")).path or "/"
+    except ValueError:
+        return False
+    for candidate in routes or ():
+        try:
+            candidate_path = urllib.parse.urlsplit(str(candidate or "")).path or "/"
+        except ValueError:
+            continue
+        if candidate_path == path:
+            return True
+    return False
+
+
 def _substitute(value, context: dict):
     """Recursively replace {{name}} placeholders using context values.
     Unknown names are left intact so failures are visible rather than silent."""
@@ -127,11 +148,76 @@ def _dig(data, dotted_path: str):
     return cur
 
 
+def _json_array_contains(body, spec) -> bool:
+    """Check whether an array at a JSON path contains an object match."""
+    if (not isinstance(spec, dict) or set(spec) != {"path", "match"}
+            or not isinstance(spec.get("path"), str) or not spec["path"]
+            or not isinstance(spec.get("match"), dict) or not spec["match"]):
+        return False
+    items = _dig(body, spec["path"])
+    if not isinstance(items, list):
+        return False
+    expected = spec["match"]
+    if any(not isinstance(key, str) or not key or value is None
+           for key, value in expected.items()):
+        return False
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if all(
+                key in item and type(item[key]) is type(value) and item[key] == value
+                for key, value in expected.items()):
+            return True
+    return False
+
+
+def _safe_extracted_context(context: dict, runtime_secrets: dict) -> dict:
+    """Exclude explicitly secret values and token-like variable names from reports."""
+    return {
+        key: value for key, value in context.items()
+        if key not in runtime_secrets and not _SENSITIVE_CONTEXT_KEY.search(str(key))
+    }
+
+
 def _response_json(response):
     try:
         return response.json()
     except Exception:
         return None
+
+
+def _response_json_paths(response, *, limit=128, max_depth=8):
+    """Keep bounded response key paths without saving response values."""
+    raw = _response_json(response)
+    if not isinstance(raw, (dict, list)):
+        return []
+    paths = set()
+
+    def visit(value, prefix="", depth=0):
+        if depth >= max_depth or len(paths) >= limit:
+            return
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if (not isinstance(key, str)
+                        or not re.fullmatch(r"[A-Za-z0-9_]{1,64}", key)):
+                    continue
+                path = f"{prefix}.{key}" if prefix else key
+                if len(path) <= 256:
+                    paths.add(path)
+                    visit(child, path, depth + 1)
+                if len(paths) >= limit:
+                    break
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                path = f"{prefix}.{index}" if prefix else str(index)
+                if len(path) <= 256:
+                    paths.add(path)
+                    visit(child, path, depth + 1)
+                if len(paths) >= limit:
+                    break
+
+    visit(raw)
+    return sorted(paths)
 
 
 def _get_header_ci(headers: dict, name: str, default: Any = None) -> Any:
@@ -244,6 +330,23 @@ def _check_expect(response: requests.Response, step: dict,
             ok &= this
             reasons.append(f"json_equals '{path}':{this}")
 
+    if "json_not_equals" in expect:
+        body = _response_json(response)
+        for path, expected in expect["json_not_equals"].items():
+            actual = _dig(body, path)
+            this = (actual is not None and expected is not None
+                    and not isinstance(actual, bool) and not isinstance(expected, bool)
+                    and str(actual) != str(expected))
+            ok &= this
+            reasons.append(f"json_not_equals '{path}':{this}")
+
+    if "json_array_contains" in expect:
+        spec = expect["json_array_contains"]
+        this = _json_array_contains(_response_json(response), spec)
+        ok &= this
+        path = spec.get("path") if isinstance(spec, dict) else "?"
+        reasons.append(f"json_array_contains '{path}':{this}")
+
     # 5. Header assertions
     if "header_has" in expect:
         for h_name, h_expected in expect["header_has"].items():
@@ -335,6 +438,16 @@ def _assertion_records(response: requests.Response, step: dict,
             body = _response_json(response)
             passed = all(_dig(body, path) is not None and type(_dig(body, path)) is type(value)
                          and _dig(body, path) == value for path, value in expected.items())
+        elif name == "json_not_equals":
+            body = _response_json(response)
+            passed = all(
+                _dig(body, path) is not None and value is not None
+                and not isinstance(_dig(body, path), bool) and not isinstance(value, bool)
+                and str(_dig(body, path)) != str(value)
+                for path, value in expected.items()
+            )
+        elif name == "json_array_contains":
+            passed = _json_array_contains(_response_json(response), expected)
         elif name == "header_has":
             passed = all(
                 actual is not None
@@ -368,8 +481,16 @@ def _assertion_records(response: requests.Response, step: dict,
 
 
 def _extract_variables(response: requests.Response, raw_step: dict,
-                       context: dict, session: requests.Session) -> None:
-    """Extracts values from JSON, HTML/regex, headers, or cookies into context."""
+                       context: dict, session: requests.Session,
+                       redact_values: list[str] | None = None) -> None:
+    """Extract values into context and add them to the active redaction set."""
+    redact_values = redact_values if isinstance(redact_values, list) else []
+
+    def bind(name, value):
+        context[name] = value
+        text = str(value) if value is not None else ""
+        if text and text not in redact_values:
+            redact_values.append(text)
     # 1. JSON dot-path extraction
     for name, path in (raw_step.get("extract") or {}).items():
         body_json = _response_json(response)
@@ -377,7 +498,7 @@ def _extract_variables(response: requests.Response, raw_step: dict,
         if val is None:
             print(f"[validation] WARN — could not extract JSON '{name}' from '{path}'")
         else:
-            context[name] = val
+            bind(name, val)
             print(f"[validation] extracted JSON field {name}")
 
     # 2. Regex extraction from response text (HTML/plain text/XML)
@@ -386,7 +507,7 @@ def _extract_variables(response: requests.Response, raw_step: dict,
             m = re.search(pattern, response.text)
             if m:
                 val = m.group(1) if m.groups() else m.group(0)
-                context[name] = val
+                bind(name, val)
                 print(f"[validation] extracted field {name}")
             else:
                 print(f"[validation] WARN — regex '{pattern}' did not match in response")
@@ -414,7 +535,7 @@ def _extract_variables(response: requests.Response, raw_step: dict,
             val = h_val
 
         if val is not None:
-            context[name] = val
+            bind(name, val)
             print(f"[validation] extracted header {name}")
         else:
             print(f"[validation] WARN — could not extract from header '{h_name}'")
@@ -423,7 +544,7 @@ def _extract_variables(response: requests.Response, raw_step: dict,
     for name, cookie_name in (raw_step.get("extract_cookie") or {}).items():
         val = response.cookies.get(cookie_name) or session.cookies.get(cookie_name)
         if val is not None:
-            context[name] = val
+            bind(name, val)
             print(f"[validation] extracted cookie {name}")
         else:
             print(f"[validation] WARN — cookie '{cookie_name}' not found in response/session")
@@ -468,7 +589,7 @@ def _run_forge_step(i: int, raw_step: dict, context: dict) -> bool:
 
 def _run_upload_variants(i: int, step: dict, base_url: str, session: requests.Session,
                          timeout: int, verify_ssl: bool, evidence: list[dict],
-                         context: dict) -> tuple[bool, dict]:
+                         context: dict, spa_fallback_routes=None) -> tuple[bool, dict]:
     """Try the bounded upload-family variants and verify a returned canary."""
     upload_path = step.get("path", "/upload")
     field = str(step.get("field", "file"))
@@ -490,6 +611,16 @@ def _run_upload_variants(i: int, step: dict, base_url: str, session: requests.Se
         content_type = str(variant.get("content_type", "application/octet-stream"))
         marker = str(variant.get("marker", ""))
         post_url = _normalize_target_url(upload_path, base_url)
+        if _spa_fallback_route(post_url, spa_fallback_routes):
+            evidence.append({
+                "ok": False,
+                "error": "spa_fallback",
+                "url": post_url,
+                "reason": "Route matched the repeated SPA fallback response signature observed by ffuf; no request was sent",
+                "assertions": [{"name": "spa_fallback_route", "passed": False,
+                                "strength": "none"}],
+            })
+            return False, context
         try:
             response = session.request(
                 "POST", post_url,
@@ -528,7 +659,7 @@ def _run_upload_variants(i: int, step: dict, base_url: str, session: requests.Se
             f"/images/{filename}", f"/uploads/{filename}", f"/files/{filename}",
         ]
         seen = set()
-        for candidate in candidates:
+        for candidate in candidates[:4]:
             if candidate in seen:
                 continue
             seen.add(candidate)
@@ -587,14 +718,32 @@ def _has_confirmation_evidence(expect) -> bool:
 
     Ordinary status checks, field existence and absence of error text remain
     useful step assertions, but cannot establish the claimed outcome alone.
+    A same-resource authenticated/unauthenticated comparison is also a strong
+    final-effect assertion when the successful response is checked separately.
     """
     if not isinstance(expect, dict):
         return False
     values = expect.get("json_equals")
-    return isinstance(values, dict) and bool(values) and all(
+    exact_values = isinstance(values, dict) and bool(values) and all(
         isinstance(path, str) and bool(path) and value is not None
         for path, value in values.items()
     )
+    different_values = expect.get("json_not_equals")
+    exact_difference = isinstance(different_values, dict) and bool(different_values) and all(
+        isinstance(path, str) and bool(path) and value is not None
+        for path, value in different_values.items()
+    )
+    array_spec = expect.get("json_array_contains")
+    array_match = (
+        isinstance(array_spec, dict) and set(array_spec) == {"path", "match"}
+        and isinstance(array_spec.get("path"), str) and bool(array_spec["path"])
+        and isinstance(array_spec.get("match"), dict) and bool(array_spec["match"])
+        and all(isinstance(key, str) and key and value is not None
+                for key, value in array_spec["match"].items())
+    )
+    return (exact_values or exact_difference
+            or array_match
+            or expect.get("body_differs_from_unauthenticated") is True)
 
 
 def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
@@ -602,10 +751,14 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                evidence: list[dict] | None = None,
                initial_context: dict | None = None,
                redact_values: list[str] | tuple[str, ...] | None = None,
-               scope: ScopeContract | None = None) -> tuple[bool, dict]:
+               scope: ScopeContract | None = None,
+               before_step: Callable[[int, dict], bool] | None = None,
+               step_offset: int = 0,
+               spa_fallback_routes=None) -> tuple[bool, dict]:
     """Execute a list of steps sequentially. Returns (success, context_dict).
     Handles JSON vs Form encoding, header assertions, and multi-modal variable extraction."""
     context = dict(initial_context or {})
+    redaction_values = redact_values if isinstance(redact_values, list) else list(redact_values or ())
     if evidence is None:
         evidence = []
 
@@ -619,6 +772,15 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
         verify_ssl = os.getenv("REQUESTS_VERIFY", "true").strip().lower() not in ("false", "0", "no")
 
     for i, raw_step in enumerate(steps, 1):
+        step_number = step_offset + i
+        # any_of is a container. Its actual HTTP alternatives are gated below,
+        # so the reviewer sees each route and can decline the chain before a
+        # later branch is attempted.
+        if (before_step is not None and raw_step.get("action") != "any_of"
+                and not before_step(step_number, raw_step)):
+            evidence.append({"ok": False, "error": "review",
+                             "reason": "Human reviewer stopped before this step; no request was sent"})
+            return False, context
         if raw_step.get("action") == "any_of":
             alternatives = raw_step.get("alternatives", [])
             matched = False
@@ -631,25 +793,44 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                 matched, branch_context = _run_steps(
                     [alternative], base_url, session, timeout, verify_ssl,
                     evidence=evidence, initial_context=context,
-                    redact_values=redact_values, scope=scope,
+                    redact_values=redaction_values, scope=scope,
+                    before_step=before_step,
+                    step_offset=step_number - 1,
+                    spa_fallback_routes=spa_fallback_routes,
                 )
                 if matched:
                     context = branch_context
                     break
+                if evidence and evidence[-1].get("error") == "review":
+                    return False, context
                 session.cookies = cookies_before
             if not matched:
                 return False, context
             continue
         if raw_step.get("action") == "forge_jwt":
+            control_event = next((item for item in reversed(evidence)
+                                  if item.get("principal_control") == "privilege_denied"
+                                  and item.get("ok") is True
+                                  and item.get("status_code") in {401, 403, 302, 303}), None)
+            denied_control = control_event is not None
+            if not denied_control:
+                reason = "JWT forge blocked because the ordinary-session denial control did not pass"
+                evidence.append({"ok": False, "error": "principal_control", "reason": reason})
+                return False, context
             if not _run_forge_step(i, raw_step, context):
                 evidence.append({"ok": False, "error": "action", "reason": "JWT forge failed"})
                 return False, context
-            evidence.append({"ok": True, "action": "forge_jwt", "reason": "JWT candidate created"})
+            evidence.append({
+                "ok": True,
+                "action": "forge_jwt",
+                "reason": "JWT candidate created",
+                "principal_control_url": control_event.get("url"),
+            })
             continue
         if raw_step.get("action") == "upload_variants":
             ok, context = _run_upload_variants(
                 i, raw_step, base_url, session, timeout, verify_ssl,
-                evidence, context,
+                evidence, context, spa_fallback_routes=spa_fallback_routes,
             )
             if not ok:
                 print(f"[validation] step {i} upload variants exhausted")
@@ -658,6 +839,36 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
             continue
 
         step = _substitute(raw_step, context)
+        role_limit = raw_step.get("requires_principal_role_below")
+        role_required = raw_step.get("requires_principal_role")
+        for assertion in (raw_step.get("expect"), raw_step.get("confirm")):
+            comparisons = assertion.get("json_not_equals") if isinstance(assertion, dict) else None
+            if isinstance(comparisons, dict) and any(
+                    value == "{{principal_id}}" for value in comparisons.values()):
+                role_required = role_required or "regular"
+        if role_limit or role_required:
+            actual_rank = privilege_rank(context.get("principal_role"))
+            expected_rank = privilege_rank(role_required) if role_required else None
+            limit_rank = privilege_rank(role_limit) if role_limit else None
+            if actual_rank is None or (role_required and expected_rank is None) or (role_limit and limit_rank is None):
+                reason = "principal role is unavailable or not in the generic role hierarchy"
+                evidence.append({"ok": False, "error": "principal_baseline_unknown",
+                                 "reason": reason})
+                return False, context
+            wrong_level = (
+                actual_rank != expected_rank if role_required else actual_rank >= limit_rank
+            )
+            if wrong_level:
+                reason = (
+                    f"current principal role '{context.get('principal_role')}' does not match "
+                    f"the required '{role_required}' baseline"
+                    if role_required else
+                    f"current principal role '{context.get('principal_role')}' is not below "
+                    f"the required baseline role '{role_limit}'"
+                )
+                evidence.append({"ok": False, "error": "principal_already_privileged",
+                                 "reason": reason})
+                return False, context
         path_from = raw_step.get("path_from")
         if path_from and context.get(path_from):
             step["path"] = context[path_from]
@@ -670,6 +881,26 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
             return False, context
         url = _normalize_target_url(step.get("path", "/"), base_url)
         method = step.get("method", "GET").upper()
+        forge_event = next((item for item in reversed(evidence)
+                            if item.get("action") == "forge_jwt"), None)
+        if forge_event and raw_step.get("principal_control_target"):
+            if forge_event.get("principal_control_url") != url:
+                reason = "JWT request blocked because it does not match the denied-access control resource"
+                evidence.append({"ok": False, "error": "principal_control", "reason": reason})
+                return False, context
+        if _spa_fallback_route(url, spa_fallback_routes):
+            reason = (
+                "Route matched the repeated SPA fallback response signature observed by ffuf; "
+                "no request was sent"
+            )
+            evidence.append({
+                "method": method, "url": url, "ok": False,
+                "error": "spa_fallback", "reason": reason,
+                "assertions": [{"name": "spa_fallback_route", "passed": False,
+                                "strength": "none"}],
+            })
+            print(f"[validation] step {i} FAILED — {reason}")
+            return False, context
         headers = dict(step.get("headers") or {})
         body = step.get("body")
 
@@ -788,9 +1019,11 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                 "ok": 100 <= baseline_response.status_code < 500 and baseline_response.status_code != 429,
                 "reason": "unauthenticated same-resource baseline",
                 "baseline": True,
+                **({"independent_observation": True}
+                   if baseline_response.status_code in (401, 403) else {}),
                 "headers": _redact_values(
                     {str(k): str(v) for k, v in baseline_response.headers.items()},
-                    redact_values or (),
+                    redaction_values,
                 ),
                 "body_length": len(baseline_response.text),
             })
@@ -803,22 +1036,29 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
             return False, context
 
         ok, reason = _check_expect(response, step, prior_responses)
+        # Bind extracted values before saving the response that supplied them,
+        # so tokens and other runtime secrets do not appear in evidence previews.
+        if ok:
+            _extract_variables(response, raw_step, context, session, redaction_values)
         evidence.append({
             "method": method,
             "url": url,
             "status_code": response.status_code,
             "ok": ok,
             "reason": reason,
-            "headers": _redact_values({str(k): str(v) for k, v in response.headers.items()}, redact_values or ()),
-            "body_preview": _redact_values(response.text[:1000], redact_values or ()),
+            "response_json_paths": _response_json_paths(response),
+            "headers": _redact_values({str(k): str(v) for k, v in response.headers.items()}, redaction_values),
+            "body_preview": _redact_values(response.text[:1000], redaction_values),
             # Keep structured discovery metadata rather than persisting the
             # entire response body. This allows later reasoning to see routes
             # and flag-shaped values beyond the preview boundary.
             "discovered_references": _redact_values(
-                extract_response_references(response.text, url), redact_values or ()
+                extract_response_references(response.text, url), redaction_values
             ),
             "flag_pattern": contains_flag_pattern(response.text),
             "assertions": _assertion_records(response, step, prior_responses),
+            **({"principal_control": raw_step["principal_control"]}
+               if raw_step.get("principal_control") else {}),
         })
         if "_unauthenticated_response" in step:
             baseline = step["_unauthenticated_response"]
@@ -827,9 +1067,12 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                 "body_length": len(baseline.text),
             }
         if _has_confirmation_evidence(step.get("confirm")):
-            confirmation_ok, confirmation_reason = _check_expect(response, {"expect": step["confirm"]})
+            confirmation_step = {**step, "expect": step["confirm"]}
+            confirmation_ok, confirmation_reason = _check_expect(
+                response, confirmation_step, prior_responses,
+            )
             confirmation_assertions = _assertion_records(
-                response, {"expect": step["confirm"]}
+                response, confirmation_step, prior_responses,
             )
             evidence[-1].update(
                 confirmation_ok=confirmation_ok,
@@ -841,8 +1084,6 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
             return False, context
         print(f"[validation] step {i} OK — {method} {url} → {reason}")
 
-        # Extract values for downstream steps across JSON, regex, headers, cookies
-        _extract_variables(response, raw_step, context, session)
         prior_responses.append(response)
 
     return True, context
@@ -854,7 +1095,9 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
                         initial_cookies: dict | None = None,
                         verify_ssl: bool | None = None,
                         scope: ScopeContract | None = None,
-                        lab_oracle=None) -> bool:
+                        lab_oracle=None,
+                        spa_fallback_routes=None,
+                        approve_step: Callable[[Hypothesis, int, dict], bool] | None = None) -> bool:
     """Executes each step in order using a shared session, substituting
     extracted variables as it goes. Sets hypothesis.validated and returns it."""
     hypothesis.validated = False
@@ -863,6 +1106,15 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
     hypothesis.extracted_context = {}
     hypothesis.evidence = []
     hypothesis.oracle_evidence = []
+    control_issue = chain_control_issue(
+        hypothesis.chain_type, hypothesis.steps, hypothesis.principal_context,
+    )
+    if control_issue:
+        hypothesis.status = "inconclusive"
+        hypothesis.validation_reason = control_issue
+        hypothesis.evidence = [{"ok": False, "error": "principal_control",
+                                "reason": control_issue}]
+        return False
     runtime_secrets = dict(hypothesis.runtime_secrets or {})
     hypothesis.runtime_secrets.clear()
     if not hypothesis.steps:
@@ -876,24 +1128,59 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
             session.headers.update(initial_headers)
         if initial_cookies:
             session.cookies.update(initial_cookies)
+        before_step = (
+            (lambda step_index, step: approve_step(hypothesis, step_index - 1, step))
+            if approve_step is not None else None
+        )
+        initial_context = {**principal_summary(hypothesis.principal_context), **runtime_secrets}
         success, context = _run_steps(
             hypothesis.steps, base_url, session, timeout=timeout, verify_ssl=verify_ssl,
             evidence=hypothesis.evidence,
-            initial_context=runtime_secrets,
+            initial_context=initial_context,
             redact_values=list(runtime_secrets.values()),
             scope=scope,
+            before_step=before_step,
+            spa_fallback_routes=spa_fallback_routes,
         )
-        hypothesis.extracted_context = {
-            key: value for key, value in context.items() if key not in runtime_secrets
-        }
-        if lab_oracle is not None:
+        hypothesis.extracted_context = _safe_extracted_context(context, runtime_secrets)
+        hypothesis.principal_context = principal_summary(context)
+        if hypothesis.evidence and hypothesis.evidence[-1].get("error") == "review":
+            hypothesis.status = "inconclusive"
+            hypothesis.validation_reason = hypothesis.evidence[-1].get(
+                "reason", "Human reviewer stopped validation before this step"
+            )
+            return False
+        if lab_oracle is not None and not any(
+                item.get("error") == "spa_fallback" for item in hypothesis.evidence):
             oracle_match = lab_oracle.adjudicate_hypothesis(hypothesis, context)
-            hypothesis.extracted_context = {
-                key: value for key, value in context.items() if key not in runtime_secrets
-            }
+            hypothesis.extracted_context = _safe_extracted_context(context, runtime_secrets)
+            hypothesis.principal_context = principal_summary(context)
             if oracle_match:
                 return True
         if not success:
+            principal_error = next((item for item in hypothesis.evidence
+                                    if item.get("error") in {
+                                        "principal_control",
+                                        "principal_baseline_unknown",
+                                        "principal_already_privileged",
+                                    }), None)
+            if principal_error:
+                hypothesis.status = "inconclusive"
+                hypothesis.validation_reason = principal_error.get("reason", "Principal baseline unavailable")
+                return False
+            baseline_already_allowed = any(
+                item.get("principal_control") == "privilege_denied"
+                and type(item.get("status_code")) is int
+                and 200 <= item["status_code"] < 300
+                for item in hypothesis.evidence
+            )
+            if baseline_already_allowed:
+                hypothesis.status = "inconclusive"
+                hypothesis.validation_reason = (
+                    "Ordinary session already accessed the protected resource; "
+                    "privilege escalation was not demonstrated"
+                )
+                return False
             transient_error = any(item.get("error") in ("transport", "dependency")
                                    for item in hypothesis.evidence)
             hypothesis.status = "inconclusive" if transient_error else "failed"
@@ -948,7 +1235,9 @@ def validate_all(hypotheses: list[Hypothesis], base_url: str,
                  initial_cookies: dict | None = None,
                  verify_ssl: bool | None = None,
                  scope: ScopeContract | None = None,
-                 lab_oracle=None) -> list[Hypothesis]:
+                 lab_oracle=None,
+                 spa_fallback_routes=None,
+                 approve_step: Callable[[Hypothesis, int, dict], bool] | None = None) -> list[Hypothesis]:
     """Validates every hypothesis using try-primary, fallback-on-failure strategy.
     Accepts initial_headers / initial_cookies (e.g. from authenticated session/CLI)."""
     confirmed = []
@@ -980,6 +1269,10 @@ def validate_all(hypotheses: list[Hypothesis], base_url: str,
             extra_kwargs["scope"] = scope
         if lab_oracle is not None:
             extra_kwargs["lab_oracle"] = lab_oracle
+        if spa_fallback_routes:
+            extra_kwargs["spa_fallback_routes"] = spa_fallback_routes
+        if approve_step is not None:
+            extra_kwargs["approve_step"] = approve_step
 
         # ── Attempt 1: primary steps ──
         print(f"[validation] Attempt 1 ({h.source} steps):")
@@ -987,6 +1280,10 @@ def validate_all(hypotheses: list[Hypothesis], base_url: str,
             reason = ("signed lab oracle" if h.oracle_evidence else f"{h.source} steps")
             print(f"[validation] ✓ {h.chain_type} confirmed via {reason}")
             confirmed.append(h)
+            continue
+
+        decisions = (h.human_review or {}).get("steps", [])
+        if decisions and decisions[-1].get("action") in {"stop", "defer", "blocked_scope"}:
             continue
 
         if scope is not None and scope.kill_switch_active:
@@ -1009,6 +1306,9 @@ def validate_all(hypotheses: list[Hypothesis], base_url: str,
                 confidence=h.confidence,
                 source=f"{h.source}+fallback" if h.source != "fallback" else "fallback+llm",
                 runtime_secrets=dict(runtime_secrets),
+                principal_context=dict(h.principal_context),
+                human_review={**h.human_review,
+                              "steps": list(h.human_review.get("steps", []))},
             )
             if validate_hypothesis(h_backup, base_url, **extra_kwargs):
                 reason = ("signed lab oracle" if h_backup.oracle_evidence
@@ -1020,15 +1320,20 @@ def validate_all(hypotheses: list[Hypothesis], base_url: str,
                 h.validated = True
                 h.source = h_backup.source
                 h.extracted_context = h_backup.extracted_context
+                h.principal_context = h_backup.principal_context
                 h.status = h_backup.status
                 h.validation_reason = h_backup.validation_reason
                 h.evidence.extend(h_backup.evidence)
                 h.oracle_evidence = h_backup.oracle_evidence
+                h.human_review = h_backup.human_review
+                h.react_trace.extend(h_backup.react_trace)
                 confirmed.append(h)
                 continue
 
             h.evidence.extend(h_backup.evidence)
             h.oracle_evidence.extend(h_backup.oracle_evidence)
+            h.human_review = h_backup.human_review
+            h.react_trace.extend(h_backup.react_trace)
             if h.status in ("failed", "inconclusive", "pending") and h_backup.status in ("observed", "suspected"):
                 h.status = h_backup.status
                 h.validation_reason = h_backup.validation_reason

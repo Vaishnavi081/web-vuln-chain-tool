@@ -12,7 +12,11 @@ Each Finding looks like:
 import json
 import os
 import re
-from validation.discovery import extract_response_references, extract_credential_candidate
+from collections import defaultdict
+from urllib.parse import urlsplit
+from validation.discovery import (
+    extract_response_references, extract_credential_candidate, json_top_level_keys,
+)
 from normalize.interpretation import annotate_findings
 
 
@@ -93,7 +97,7 @@ def _classify_nuclei_finding(record: dict) -> str:
 
 
 def response_context(record):
-    """Keep bounded protocol facts. Never retain raw headers, bodies or extracted values."""
+    """Keep bounded protocol and response-shape facts, never header/body values."""
     ctx = {}
     for key in ("type", "scheme"):
         val = record.get(key)
@@ -122,6 +126,37 @@ def response_context(record):
             if re.fullmatch(r"[a-z0-9.+-]+/[a-z0-9.+-]+", media):
                 ctx["media_type"] = media
     headers = structured.get("headers", {}) if isinstance(structured.get("headers", {}), dict) else {}
+    header_names = {
+        str(name).strip().lower() for name in headers
+        if re.fullmatch(r"[A-Za-z0-9!#$%&'*+.^_`|~-]{1,80}", str(name).strip())
+    }
+    if head:
+        header_names.update(
+            match.group(1).strip().lower()
+            for match in re.finditer(r"(?im)^([A-Za-z0-9!#$%&'*+.^_`|~-]{1,80}):", head)
+        )
+    if header_names:
+        ctx["header_names"] = sorted(header_names)[:80]
+
+    body = structured.get("body")
+    if not isinstance(body, str) and isinstance(raw, str):
+        body = raw.replace("\r\n", "\n").partition("\n\n")[2]
+    body_keys = json_top_level_keys(body) if isinstance(body, str) else []
+    if body_keys:
+        ctx["json_top_level_keys"] = body_keys
+
+    products = []
+    for header_name in ("server", "x-powered-by"):
+        header_value = next((v for k, v in headers.items() if str(k).lower() == header_name), None)
+        if not isinstance(header_value, str) and head:
+            match = re.search(rf"(?im)^{re.escape(header_name)}:[ \t]*([^\r\n]+)", head)
+            header_value = match.group(1) if match else ""
+        match = re.match(r"\s*([A-Za-z][A-Za-z0-9_.+-]{0,63})(?:/([0-9][A-Za-z0-9_.+-]{0,63}))?(?=\s|$)", str(header_value or ""))
+        if match:
+            products.append({"product": match.group(1), "version": match.group(2),
+                             "source": "http_response_header", "header": header_name})
+    if products:
+        ctx["products"] = products
     powered_by = next((str(v) for k, v in headers.items()
                        if str(k).lower() == "x-powered-by"), "")
     if not powered_by and head:
@@ -156,7 +191,7 @@ def nuclei_records(raw) -> list[dict]:
     findings = []
     for r in raw:
         info = r.get("info", {})
-        findings.append({
+        finding = {
             "type": _classify_nuclei_finding(r),
             "value": r.get("matched-at", ""),
             "source": "nuclei",
@@ -166,7 +201,27 @@ def nuclei_records(raw) -> list[dict]:
             "response_context": response_context(r),
             "severity": info.get("severity", "info"),
             "detail": info.get("name", ""),
-        })
+        }
+        classification = info.get("classification") or {}
+        metadata = info.get("metadata") or {}
+        if isinstance(metadata, dict):
+            product = {}
+            for key in ("vendor", "product", "version"):
+                value = metadata.get(key)
+                if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.+-]{1,80}", value):
+                    product[key] = value
+            if product:
+                product["source"] = "nuclei_template_metadata"
+                finding["product_metadata"] = [product]
+        cwe_ids = classification.get("cwe-id") if isinstance(classification, dict) else None
+        if isinstance(cwe_ids, str):
+            cwe_ids = [cwe_ids]
+        if isinstance(cwe_ids, list):
+            identifiers = [value.upper() for value in cwe_ids
+                           if isinstance(value, str) and re.fullmatch(r"CWE-\d+", value, re.I)]
+            if identifiers:
+                finding["cwe_ids"] = list(dict.fromkeys(identifiers))
+        findings.append(finding)
     return findings
 
 
@@ -179,8 +234,67 @@ def normalize_ffuf(ffuf_path: str) -> list[dict]:
 
 
 def ffuf_records(raw) -> list[dict]:
+    results = raw.get("results", []) if isinstance(raw, dict) else []
+    results = [item for item in results if isinstance(item, dict)]
+
+    def signature(result):
+        values = (result.get("length"), result.get("words"), result.get("lines"))
+        try:
+            values = tuple(int(value) for value in values)
+        except (TypeError, ValueError):
+            return None
+        return values if all(value >= 0 for value in values) else None
+
+    # ffuf records response dimensions but not response bodies. Repeated 200
+    # signatures across several distinct paths are therefore reported as one
+    # suspected SPA fallback group, not as executable endpoint findings.
+    signature_routes = defaultdict(set)
+    for result in results:
+        if result.get("status") != 200:
+            continue
+        media_type = str(result.get("content-type") or "").split(";", 1)[0].strip().casefold()
+        if media_type != "text/html":
+            continue
+        current_signature = signature(result)
+        if current_signature is None:
+            continue
+        url = str(result.get("url") or "")
+        try:
+            route = urlsplit(url).path
+        except ValueError:
+            route = ""
+        if route:
+            signature_routes[current_signature].add(url)
+
+    fallback_signatures = {
+        current_signature: sorted(urls)
+        for current_signature, urls in signature_routes.items()
+        if len(urls) >= 3
+    }
+    fallback_urls = {url for urls in fallback_signatures.values() for url in urls}
     findings = []
-    for result in raw.get("results", []):
+    for current_signature, urls in fallback_signatures.items():
+        size, words, lines = current_signature
+        findings.append({
+            "type": "spa_fallback_group",
+            "value": f"ffuf-response-signature:200:{size}:{words}:{lines}",
+            "source": "ffuf",
+            "response_context": {"status": 200},
+            "severity": "info",
+            "spa_fallback": True,
+            "spa_fallback_routes": urls,
+            "detail": {
+                "classification": "suspected SPA fallback; repeated response signature",
+                "response_signature": {"status": 200, "length": size,
+                                        "words": words, "lines": lines},
+                "matching_route_count": len(urls),
+                "endpoint_eligible": False,
+            },
+        })
+
+    for result in results:
+        if str(result.get("url") or "") in fallback_urls:
+            continue
         status = result.get("status", 0)
         # Discovery, including a 401/403 response, does not establish an
         # authorization weakness. Keep the status as response context.
@@ -222,12 +336,13 @@ def katana_records(raw) -> list[dict]:
         if endpoint:
             response = r.get("response") or {}
             body = response.get("body", "") if isinstance(response, dict) else ""
+            context = response_context(r)
             markers = _surface_markers(str(body))
             findings.append({
                 "type": "endpoint",
                 "value": endpoint,
                 "source": "katana",
-                "response_context": response_context(r),
+                "response_context": context,
                 "severity": "info",
                 "detail": {
                     "method": method,
@@ -236,11 +351,21 @@ def katana_records(raw) -> list[dict]:
                 },
             })
             for reference in extract_response_references(str(body), endpoint):
+                is_js_source = (
+                    reference.get("kind") == "script_request"
+                    and "javascript" in str(context.get("media_type") or "").casefold()
+                )
                 findings.append({
                     "type": "discovered_endpoint",
                     "value": reference["url"],
-                    "source": "katana_html",
-                    "response_context": response_context(r),
+                    "source": "katana_js_route" if is_js_source else "katana_html",
+                    # These facts describe the source document that exposed
+                    # the route, not a response from the discovered route.
+                    "discovery_context": {
+                        "source_status": context.get("status"),
+                        "source_media_type": context.get("media_type"),
+                        "source_header_names": context.get("header_names", []),
+                    },
                     "severity": "info",
                     "detail": {
                         "discovered_from": endpoint,

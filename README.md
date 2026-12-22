@@ -256,16 +256,31 @@ The current version can:
 
 ### One-command live run
 
-The complete live pipeline is activated by one command:
+The complete live pipeline is activated by entering only the target URL:
 
-    exploit-chain https://authorized-target.example -y
+    exploit-chain https://authorized-target.example
 
-The positional URL selects the live pipeline; `-y` records the required
-authorization acknowledgement for a non-interactive run. The command runs
-reconnaissance, normalization, in-memory TF-IDF RAG retrieval, LLM/fallback
-chain hypothesis generation, adaptive HTTP validation, evidence grading, and
-the final summary in the terminal. RAG is enabled by default and can be
-disabled only explicitly with `--no-rag`.
+The positional URL selects the live pipeline. With only that argument, the CLI
+discovers every supported scanner binary in `PATH`, enables RAG, uses hybrid LLM
+reasoning, enables adaptive validation and keeps authorization and human review
+interactive. The command runs reconnaissance, normalization, RAG retrieval,
+LLM chain hypothesis generation, finding-first proposals, interactive human
+review, bounded step-by-step validation, evidence grading and the final summary
+in the terminal. Missing scanner binaries are shown as unavailable. Add explicit
+flags when you want a partial or deterministic run.
+
+The review prompt defaults to **guided learning**. It describes the proposal in
+plain language, shows the observations behind it, explains what each expected
+check can establish, and shows request fields while masking credential-like
+values. Approving a hypothesis only opens the step-by-step review; it does not
+send a request or confirm the claim. Each request step has its own approval.
+Pressing Enter defers at each decision and sends no request for that decision.
+Use `--audience professional` for a compact technical review display. Both
+styles use the same scope checks, request plan, evidence grading and review
+ledger; only the explanation and prompt wording differ. The selected style is
+recorded in the run output. Review events also carry a prompt version; older
+unversioned ledger approvals should not be treated as reviewed endorsements in
+later evaluation.
 
 The terminal summary is the primary user-facing result. It always keeps
 standalone findings visible even when no chain is proposed or no chain is
@@ -275,6 +290,58 @@ includes its retrieved RAG finding IDs, observed step results, and copy/paste
 curl-style validation steps with captured credentials redacted. JSON export via
 `-o` is optional and is for machine review; a separate Markdown report is not
 required for understanding a run.
+
+RAG retrieves scan findings and a small curated catalog of OWASP guidance.
+Finding-first proposals additionally receive up to two structured CWE background
+records per finding from the bundled MITRE CWE 5.1 weakness catalog. Exact CWE identifiers take priority.
+Other matches use BM25 by default. `--knowledge-retrieval hybrid` selects
+hybrid BM25 and semantic ranking when the optional Model2Vec package and model
+are already installed locally, falling back to BM25 otherwise. The live scan
+does not download an embedding model. Retrieved records carry source links, the catalog
+version and publication date, and a matching method. They provide background rather than evidence that a
+weakness exists in the target. Proposal source IDs are checked against records
+retrieved for their cited findings, while their relevance still needs human review.
+Individual model claims can carry finding and background citations. If the model
+omits claim-level citations, the CLI says so and retains proposal-level references.
+Server product headers and Nuclei template metadata are kept with separate sources.
+The template's product and version fields describe the template and do not establish
+the target's installed product or version.
+`--no-rag` disables this background retrieval. The catalog does not currently
+include CVE or CISA KEV records, and reviewer decisions do not update it.
+When relevant sources exist, the CLI shows their titles, links, short summaries,
+and limits alongside standalone findings and chain hypotheses. Guidance is
+general background. Target-specific claims still need evidence from the current
+run.
+
+Before validation, the terminal asks the reviewer to approve, edit, reject, or
+defer each proposed chain. Adaptive and batch validation then ask before each
+declared request step, including a fallback, alternative, or repaired step.
+The bounded upload action is shown as one compound step. Reviewer-edited steps
+must stay within the target origin and active scope. If the process has no
+interactive terminal, chain validation is deferred. `-y` acknowledges run
+authorization and does not approve a chain or a validation step. Structured
+review decisions are appended to the private, ignored local ledger at
+`data/reviews/live-review-decisions.jsonl`. The ledger records decisions and
+reason codes, `run_id`, `hypothesis_id`, and a target fingerprint, without
+request paths, response content, credentials, or request bodies. The ledger is
+joined to the current run for decision and observation counts. This does not
+calculate accuracy; an independent ground-truth benchmark and matched-target
+comparison remain future work. Saved decisions do not update the model
+automatically.
+
+When LLM reasoning is enabled, a finding-first advisory pass also proposes up to
+five possible relationships or standalone observations from at most 25 finding
+records. Its model prompt contains only finding IDs, primary classes, finding
+types, and safe route templates; query values are replaced with a benign marker.
+It omits request and response content, credentials, status values, and scanner
+metadata. It checks that cited finding IDs were supplied to the model; it does
+not prove the citations support the claims. These proposals never execute HTTP
+requests, and the terminal presents their assumptions, missing evidence, and
+suggested review. Family hypotheses use the same proposal fields in detailed
+reports. After validation, the person can record a final judgment separately
+from machine evidence for approved families and advisory proposals.
+Any planner reference on an advisory proposal means only that the same finding
+IDs support a planner candidate. It does not validate the proposed relationship.
 
 Suppose reconnaissance discovers these routes:
 
@@ -304,7 +371,9 @@ The validator performs the requests in order. It does not assume that the chain 
         ↓
     LLM reasoning and fallback planning
         ↓
-    HTTP validation with state passing
+    Human review of each candidate
+        ↓
+    Human-approved, stepwise validation
         ↓
     Evidence and outcome classification
         ↓
@@ -385,11 +454,27 @@ Each scanner uses a different output format. The normalizer converts them into s
 
 The normalizer ignores malformed records, handles missing output files, classifies endpoint and token-related findings, prefers the more informative duplicate record, and keeps findings from different scanners distinguishable.
 
+Katana response bodies are also checked for explicit same-origin JavaScript
+request calls, including `fetch`, Axios, XHR and Angular `HttpClient` calls.
+These become `discovered_endpoint` records with source `katana_js_route` and
+retain the literal method and route. This does not execute JavaScript or infer
+that a route is vulnerable. A selected application profile can supply a
+missing login, registration or protected route as a `declared_endpoint` with
+source `profile`; the report labels it as operator-declared and not independently
+reached by a scanner. Route-gated plans may use either source while keeping
+that provenance visible.
+
+For ffuf, three or more distinct HTML HTTP 200 paths with the same response length, word count, and line count are grouped as a suspected SPA fallback. The grouped paths are omitted from endpoint reasoning and planning, and validation skips an exact matching path with a failed `spa_fallback_route` observation. This signature is a conservative body-free heuristic; the report retains the route list and signature for review.
+
+Chain outcome summaries do not count a successful status-only response from a static asset as partial evidence. A meaningful intermediate result on an application route can still be reported as partial while final impact remains unconfirmed.
+
 ### 4.4 Chain selection
 
 The project contains chain definitions for common CTF patterns. Examples include authentication bypass followed by IDOR, JWT weakness followed by privilege escalation, mass assignment followed by admin access, path traversal followed by secret disclosure, SSRF followed by internal service access, CORS weakness followed by authenticated data exposure, open redirect followed by authentication data theft, account modification through IDOR, SSTI probing, PHP type confusion, insecure deserialization probing, race-condition probing, GraphQL introspection followed by BOLA, and prototype pollution followed by privilege escalation.
 
 For a generic target, the tool checks findings for supporting signals before asking the model to reason about a chain. A target with no GraphQL evidence does not cause a GraphQL chain to be generated. This reduces irrelevant requests and model calls.
+
+PHP-named chain families are suppressed when recorded response technology or known Juice Shop API routes identify a non-PHP stack. LLM plans and repairs are restricted to paths found by reconnaissance or explicitly declared by the selected profile; a path from neither source is rejected.
 
 The chain list is configurable in config/settings.py.
 
@@ -403,19 +488,56 @@ The confidence value controls which plan is tried first. A high-confidence model
 
 When RAG mode is enabled, findings are converted into in-memory TF-IDF vectors. The
 most relevant findings are selected separately for each chain definition and sent to
-the model. The live pipeline does not use a persistent embedding database; the
-retrieval index is rebuilt from the current run's findings.
+the model. A separate tag-and-text retrieval selects a few cited OWASP guidance
+records from a small local catalog. Both retrieval results are recorded on the
+hypothesis and shown in the CLI. The live pipeline does not use a persistent
+embedding database; the finding index is rebuilt from the current run's findings.
 
     exploit-chain http://challenge.local:8000 --rag -y
 
-The adaptive executor is enabled by default. It executes one request step,
-records the response, updates the live finding set, and then continues with the
-next step. Use fallback mode when you want deterministic planning without model
-calls:
+The adaptive executor is enabled by default. It executes one reviewed request
+step, records the response, updates the live finding set, and asks the model to
+continue the reviewed plan or stop after the observation. This ReAct decision is
+limited to three decisions per hypothesis. It cannot add or rewrite requests.
+The existing bounded repair path may propose a replacement after a failure, and
+the human step review runs before that replacement can execute. Use fallback
+mode when you want deterministic planning without model calls:
 
     exploit-chain http://challenge.local:8000 --reasoning-mode fallback -y
 
 Use --no-adaptive to run the batch validator for comparison.
+
+After a successful authentication path, the optional authenticated second pass
+gets its own complete chain review and step review. Approval from Pass 1 does
+not carry over to Pass 2.
+
+The LLM's continue-or-stop decision is limited to already reviewed steps.
+Whether it catches ambiguous or contradictory responses better than a
+deterministic assertion rule is an open empirical question. The benchmark phase
+will compare both under the same evidence and request budget; the review ledger
+does not answer that question on its own.
+
+Use `--continuation-policy deterministic` to continue after a successful step
+only when at least one assertion ran and all recorded assertions passed; missing
+or ambiguous assertions stop continuation. Failed steps still follow the
+existing bounded repair logic. Both options use the adaptive executor;
+the model's separate repair path has its own control.
+LLM generation, repair, and continuation can be controlled independently with
+`--use-llm-generation`, `--use-llm-repair`, and `--use-llm-continuation`
+(or their `--no-use-llm-*` counterparts). Each defaults according to the
+reasoning mode. For example, fallback generation with LLM continuation uses
+`--reasoning-mode fallback --use-llm-continuation`. If LLM continuation is
+selected but disabled, the CLI warns: successful steps proceed without a
+continuation decision. The report records the effective controls and warning.
+
+The LLM sees assertion names, pass/fail results and strengths, response status,
+error category, route, reference count and variable names. It does not receive
+the full response body or raw response headers for its continuation decision.
+The deterministic rule accepts passing weak assertions; the LLM may choose
+differently. A comparison measures decisions with this bounded information.
+The reports record the selected policy and continuation decisions. A fair
+comparison also requires matched proposals, initial state, reviewer decisions,
+and request budgets; choosing the flag alone does not establish these.
 
 Successful HTML responses also contribute bounded, same-origin discovery
 evidence. The executor records form actions (including method and input names),
@@ -438,6 +560,14 @@ automatic probe sends only a harmless text canary through the discovered field.
 It never uploads a shell, attempts command execution, or labels acceptance as
 RCE; an execution workflow requires separate authorization and an exact final
 assertion.
+
+Human approval covers this bounded upload action as a whole. The prompt shows
+the upload path, each configured filename and media type, and the request
+budget: at most one POST per variant plus up to four same-scope retrieval GETs
+per accepted variant, stopping early if the marker appears. A path disclosed
+by a POST response is not known in advance; it is scope-checked and shown in
+the recorded observation once discovered. This is one reviewed plan step, not
+one prompt per internal request.
 
 In hybrid mode, a failed step first receives a deterministic repair. If that
 does not work, the model receives only the failed step, its response evidence,
@@ -471,7 +601,13 @@ A later step can use the extracted value:
 
 Supported extraction sources include JSON dot paths, regular expressions over response text, response headers, and response cookies. Missing variables are treated as dependency failures. A request containing an unresolved variable is never sent.
 
-The validator supports JSON bodies, form bodies, query parameters, raw text, redirect control, response headers, body matching, JSON path checks, and exact JSON-value checks.
+The validator supports JSON bodies, form bodies, query parameters, raw text, redirect control, response headers, body matching, JSON path checks, exact JSON-value checks, and JSON comparisons against extracted principal values.
+
+### Principal baselines for JWT and IDOR chains
+
+JWT escalation plans include a reviewed request to the same protected resource using the ordinary session before the forge action. That request must be denied. If the ordinary session already gets a successful response, the validator stops before forging and records the escalation as inconclusive.
+
+IDOR/BOLA plans need a regular-user principal's ID and role, then an explicit comparison between an observed object-owner field and that principal ID. A successful status by itself is not an IDOR result. Known admin sessions suppress duplicate JWT hypotheses, and known non-regular sessions suppress IDOR hypotheses in the authenticated reasoning pass. Unknown role labels do not get guessed, so the claim remains inconclusive until a usable baseline is observed.
 
 ### 4.7 JWT helper
 
@@ -485,7 +621,7 @@ The JWT helper can create candidate tokens using alg=none, HS256 with a supplied
 | Observed | A probe produced an interesting result, but the complete effect was not proven |
 | Suspected | The final confirmation assertion did not pass consistently or did not match |
 | Failed | A request or ordinary step assertion failed |
-| Inconclusive | A dependency or transport problem prevented a conclusion |
+| Inconclusive | A dependency, transport, or unsuitable principal baseline prevented a conclusion |
 
 An ordinary 200 response is not enough to confirm privilege escalation, RCE, deserialization, or a race condition. The final workflow must define the exact result that supports the claimed effect. This pipeline's `confirmed` status records that its final assertion passed once; it does not itself mean independently verified.
 
@@ -499,11 +635,21 @@ Generic mode is intended for CTF challenges and unknown web applications. It pre
 
     exploit-chain http://challenge.local:8000 --profile generic -y
 
-The optional juice-shop profile contains known request conventions used by the seeded local demonstration.
+The optional juice-shop profile contains known request conventions used by the seeded local demonstration. Missing profile routes are added as operator-declared route records; they remain distinct from scanner-discovered routes in the report.
 
     exploit-chain http://127.0.0.1:3000 --profile juice-shop -y
 
 Profiles are defined in config/profiles.py. More profiles can be added for training applications when their request fields and response structures are known.
+
+The `test-fixture` profile pairs with the loopback-only positive application in
+[`fixtures/positive_chain/`](fixtures/positive_chain/). Its focused integration
+test uses observed route and request-shape records, then checks the mass-assignment
+chain's final admin response:
+
+    ./.venv/bin/python -m pytest -q tests/test_positive_chain_fixture.py
+
+This exercises the deterministic planner and HTTP validator. It does not measure
+scanner discovery or model-generated proposal quality.
 
 ## 6. LLM providers
 
@@ -585,16 +731,27 @@ not establish that the target is secure.
 The JSON remains the machine-readable source of truth; existing JSON reports can
 also be rendered later with `exploit-chain report report.json -o report.md`.
 
-The validation summary grades recorded evidence separately from legacy hypothesis status.
+The validation summary grades recorded evidence separately from the human decision
+and legacy hypothesis status.
 E0 means no strong, specific passing assertion was recorded and is `unsubstantiated`;
 E1 means a strong assertion was observed once; E2 requires a strong final-effect assertion
 and a distinct successful independent observation. A source label by itself does not count
-as corroboration. Only
-E2 is shown as `verified`. A hypothesis can retain status `confirmed` for backward
-compatibility while still requiring evidence review; the report lists the missing
-requirement. `confirmed` is not gated on E2. Without `--lab-oracle`, the validator has
-no independent effect oracle; the tool also has no per-hypothesis approval or negative
-control. `-y` is run-level authorization. The summary keeps these states separate.
+as corroboration. Only E2 is shown as `verified`. A hypothesis can retain status
+`confirmed` for backward compatibility while still requiring evidence review; the report
+lists the missing requirement and explicitly says when it is not independently verified.
+Without `--lab-oracle`, the validator has no independent effect oracle. Human approval
+records that the reviewer allowed a proposal and its steps to proceed. It does not
+independently establish that the proposed chain is true.
+
+Findings also carry their own evidence grade, separate from chain evidence. A
+single specific Nuclei match can be E1; endpoint reachability or a status 200/201
+alone stays E0. E2 requires strong final-effect evidence and a distinct
+corroborating observation attached to that same finding. Evidence from a chain
+is not copied onto each finding it used. E1 is an observation, not independent
+confirmation; the CLI lists only E2 findings as independently verified. The
+current pipeline does not generate a separate active validation request for
+every standalone finding, so an E0 finding can remain unvalidated even when a
+related chain was attempted.
 
 For an explicitly seeded local lab, `--lab-oracle config/lab-oracle.json` enables
 independent canary checks. Copy [`config/lab-oracle.example.json`](config/lab-oracle.example.json),
