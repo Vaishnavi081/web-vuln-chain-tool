@@ -17,5 +17,29 @@ PROFILE = {
     "registration_assertion": {"data.role": "admin"},
     "admin_confirmation": {"body_differs_from_unauthenticated": True},
     "auth_bypass_payload": {"email": "' OR '1'='1", "password": "x", "username": "' OR '1'='1"},
+    # The owner basket ID and principal identity are returned by login. This
+    # profile describes protocol conventions only. Route observations are
+    # still required before the two-account BOLA workflow can run.
+    "idor_workflow": {
+        "register_path": "/api/Users",
+        "login_path": "/rest/user/login",
+        "create_mode": "owner_login",
+        "create_path": None,
+        "object_path": "/rest/basket/{object_id}",
+        "email_field": "email",
+        "password_field": "password",
+        "auth_header": "Authorization",
+        "auth_prefix": "Bearer ",
+        "token_path": "authentication.token",
+        "registration_id_path": "data.id",
+        "principal_id_source": "registration",
+        "principal_id_path": "data.id",
+        "principal_role_path": "data.role",
+        "object_id_path": "authentication.bid",
+        "owner_id_path": "data.UserId",
+        "marker_path": None,
+        "marker_field": None,
+    },
+    "auto_detect_paths": ("/rest/user/login", "/api/Users"),
     "allow_unsignaled_chains": False,
 }

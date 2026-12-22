@@ -73,10 +73,16 @@ def ensure_chain_controls(chain_type: str, steps: list[dict]) -> list[dict]:
     result = deepcopy(steps if isinstance(steps, list) else [])
     if chain_type != "jwt_forgery_to_admin":
         if chain_type in IDOR_FAMILIES and result:
-            for step in reversed(result):
-                if step.get("method") and step.get("action") is None:
-                    step["requires_principal_role"] = "regular"
-                    break
+            has_extracted_role = any(
+                isinstance(step.get("extract"), dict)
+                and "principal_role" in step["extract"]
+                for step in result if isinstance(step, dict)
+            )
+            if chain_type != "multi_session_idor_read" or has_extracted_role:
+                for step in reversed(result):
+                    if step.get("method") and step.get("action") is None:
+                        step["requires_principal_role"] = "regular"
+                        break
         return result
 
     forge_index = next((i for i, step in enumerate(result)
@@ -168,7 +174,8 @@ def chain_control_issue(chain_type: str, steps: list[dict],
             if isinstance(step.get("extract"), dict):
                 prior_extracts.update(step["extract"])
         known_principal = principal_summary(principal_context)
-        if ("principal_role" not in prior_extracts
+        if (chain_type != "multi_session_idor_read"
+                and "principal_role" not in prior_extracts
                 and "principal_role" not in known_principal):
             return "IDOR claim requires principal_role from the authenticated session"
         if ("principal_id" not in prior_extracts
@@ -193,20 +200,22 @@ def chain_control_issue(chain_type: str, steps: list[dict],
                                 and isinstance(step.get("body"), dict)
                                 and step["body"].get("email") == "{{actor_email}}"
                                 and isinstance(step.get("extract"), dict)
-                                and step["extract"].get("actor_token")
-                                and step["extract"].get("principal_id")
-                                and step["extract"].get("principal_role")), None)
+                                and step["extract"].get("actor_token")), None)
             if not owner_login or not actor_login or steps.index(owner_login) >= steps.index(actor_login):
                 return "Multi-session IDOR needs separate owner and actor logins with extracted sessions"
+            registration_steps = [step for step in steps
+                                  if str(step.get("step_id", "")).endswith("REGISTER")]
+            if len(registration_steps) != 2 or any(
+                    not isinstance(step.get("body"), dict)
+                    or not any(value in {"{{owner_email}}", "{{actor_email}}"}
+                               for value in step["body"].values())
+                    or set(str(key).casefold() for key in step["body"]) & {
+                        "role", "admin", "isadmin", "permissions", "privileges",
+                    }
+                    for step in registration_steps):
+                return "Multi-session IDOR must create two distinct regular accounts without privileged fields"
             if "owner_token" not in owner_login["extract"]:
                 return "Owner session must be extracted before creating the test object"
-            owner_token_bound = any(
-                isinstance(step, dict) and isinstance(step.get("headers"), dict)
-                and any("{{owner_token}}" in str(value)
-                        for value in step["headers"].values())
-                and step.get("method") == "POST"
-                for step in steps[:steps.index(actor_login)]
-            )
             object_ids = {
                 name for step in steps[:steps.index(actor_login)]
                 for name in (step.get("extract", {}) if isinstance(step, dict)
@@ -227,6 +236,6 @@ def chain_control_issue(chain_type: str, steps: list[dict],
                 and step["expect"].get("status") == 200
                 for step in steps[:steps.index(actor_login)]
             )
-            if not owner_token_bound or not object_ids or not actor_token_bound or not owner_read:
-                return "Multi-session IDOR needs an owner-created object, owner-access baseline, and actor request to the same object"
+            if not object_ids or not actor_token_bound or not owner_read:
+                return "Multi-session IDOR needs an owner-bound object, owner-access baseline, and actor request to the same object"
     return None

@@ -27,7 +27,7 @@ from config.settings import (
     POST_AUTH_CHAINS,
     ENTRY_CHAINS,
 )
-from config.profiles import get_profile
+from config.profiles import detect_profile, get_profile
 from config.scope import ScopeContract, ScopeViolation
 from cascade.L5_executor.oracle import LabOracle
 from recon.recon_pipeline import run_recon
@@ -387,9 +387,9 @@ Examples:
     )
     parser.add_argument(
         "--profile",
-        default=os.getenv("APP_PROFILE", "generic"),
+        default=os.getenv("APP_PROFILE", "auto"),
         metavar="NAME_OR_FILE",
-        help="Built-in profile name or a local JSON/YAML application profile file.",
+        help="auto (default), a built-in profile name, or a local JSON/YAML profile file.",
     )
     parser.add_argument(
         "--reasoning-mode",
@@ -474,8 +474,9 @@ def main(argv=None):
         scope.check_active()
     except (OSError, ValueError, ScopeViolation) as exc:
         parser.error(f"Invalid scope contract: {exc}")
+    profile_auto = str(args.profile).casefold() == "auto"
     try:
-        profile_spec = get_profile(args.profile)
+        profile_spec = get_profile("generic" if profile_auto else args.profile)
     except (OSError, ValueError, json.JSONDecodeError, yaml.YAMLError) as exc:
         parser.error(f"Invalid application profile: {exc}")
     imported_route_hints = []
@@ -621,6 +622,14 @@ def main(argv=None):
     if imported_route_hints:
         findings = annotate_findings(deduplicate([*findings, *imported_route_hints]))
         print(f"      ✓ Added {len(imported_route_hints)} passive route hint(s) from supplied artifacts")
+    if profile_auto:
+        detected_profile = detect_profile(findings)
+        args.profile = detected_profile or "generic"
+        profile_spec = get_profile(args.profile)
+        if detected_profile:
+            print(f"      ✓ Automatically selected {detected_profile} profile from matching observed routes")
+        else:
+            print("      ✓ No built-in profile signature matched; using generic conventions")
     for artifact_kind, artifact_path, artifact_stats in imported_artifact_stats:
         safe_path = os.path.basename(str(artifact_path))
         imported_count = artifact_stats.get("routes_imported",

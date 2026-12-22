@@ -635,7 +635,10 @@ SSTI currently supports alternative syntax probes. It tries one syntax at a time
 
 ## 5. Target profiles
 
-The default profile is generic.
+The default profile is `auto`. The tool selects a built-in profile only when
+all of its distinctive route-signature paths are present in the scan or
+imported route records. Runs without a matching signature use generic
+conventions. Pass `--profile generic` to explicitly disable detection.
 
 Generic mode is intended for CTF challenges and unknown web applications. It preserves routes found by reconnaissance and does not rewrite them to a known application's API paths.
 
@@ -648,10 +651,11 @@ The optional juice-shop profile contains known request conventions used by the s
 Profiles can be built in or supplied as local JSON/YAML files. A custom profile
 keeps route names and JSON field paths outside the chain logic. The
 `multi_session_idor_read` workflow is proposed only when all configured routes
-were observed with the required HTTP methods in scan or imported route records.
-The profile alone does not count as route evidence. The validator creates two fresh
-regular accounts, creates a uniquely marked object as the owner, checks the
-owner read, then checks the second account's read and compares owner IDs.
+were observed in scan or imported route records. The selected profile supplies
+the request methods and response shapes. The profile alone does not count as
+route evidence. The validator creates two fresh regular accounts, establishes
+or creates an owner-bound object, checks the owner read, then checks the second
+account's read and compares owner IDs.
 
 See [`docs/APP_PROFILES.md`](docs/APP_PROFILES.md) for a profile example and
 the supported shape.

@@ -18,6 +18,7 @@ PROFILE = {
     "idor_workflow": {
         "register_path": "/register",
         "login_path": "/login",
+        "create_mode": "request",
         "create_path": "/objects",
         "object_path": "/objects/{object_id}",
         "email_field": "email",
@@ -25,6 +26,8 @@ PROFILE = {
         "auth_header": "Authorization",
         "auth_prefix": "Bearer ",
         "token_path": "access_token",
+        "registration_id_path": "data.id",
+        "principal_id_source": "login",
         "principal_id_path": "principal_id",
         "principal_role_path": "principal_role",
         "object_id_path": "id",

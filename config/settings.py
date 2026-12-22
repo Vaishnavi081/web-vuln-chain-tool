@@ -238,9 +238,9 @@ CHAIN_DEFINITIONS = {
         "an explicit, separately authorized workflow and an exact final-effect assertion."
     ),
     "multi_session_idor_read": (
-        "Two fresh regular-user identities are created. The owner creates an object, then the "
-        "other user requests that same object. A successful read containing the owner's marker "
-        "and a different owner ID demonstrates broken object-level authorization."
+        "Two fresh regular-user identities are created. The owner establishes or creates an "
+        "object, then the other user requests that same object. A successful read showing the "
+        "owner ID differs from the actor demonstrates broken object-level authorization."
     ),
 }
 CHAIN_TYPES = list(CHAIN_DEFINITIONS.keys())
@@ -340,9 +340,9 @@ CHAIN_PRESENTATION = {
         "confirmation": "A benign canary can confirm upload handling only. The current validator does not confirm server-side execution.",
     },
     "multi_session_idor_read": {
-        "summary": "One regular user creates an object, then a second regular user reads it. This connects an authenticated session to a missing owner check.",
-        "prerequisites": "Two distinct regular-user accounts, an object-creation route, and a parameterized object-read route supported by an application profile.",
-        "confirmation": "Verify the owner can read the object, then verify the second user can read the same unique owner-marked object and its owner ID differs from the second user's ID.",
+        "summary": "One regular user owns an object, then a second regular user reads it. This connects an authenticated session to a missing owner check.",
+        "prerequisites": "Two distinct regular-user accounts, a way to identify an owner-bound object, and a parameterized object-read route supported by an application profile.",
+        "confirmation": "Verify the owner can read the object, then verify the second user can read the same object and its owner ID differs from the second user's ID.",
     },
 }
 

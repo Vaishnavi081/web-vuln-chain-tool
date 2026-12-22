@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -38,7 +39,7 @@ def get_profile(name: str | None) -> dict:
         "login_path", "login_method", "login_content_type", "register_path",
         "register_method", "register_content_type", "protected_path",
         "protected_method", "registration_assertion", "admin_confirmation",
-        "idor_workflow",
+        "idor_workflow", "auto_detect_paths",
     }
     unexpected = set(data) - allowed
     if unexpected:
@@ -51,32 +52,89 @@ def get_profile(name: str | None) -> dict:
     workflow = profile.get("idor_workflow")
     if workflow is not None:
         required = {"register_path", "login_path", "create_path", "object_path",
+                    "create_mode",
                     "email_field", "password_field", "auth_header", "auth_prefix",
-                    "token_path", "principal_id_path", "principal_role_path",
+                    "token_path", "registration_id_path", "principal_id_source",
+                    "principal_id_path", "principal_role_path",
                     "object_id_path", "owner_id_path", "marker_path", "marker_field"}
         if not isinstance(workflow, dict) or set(workflow) != required:
             raise ValueError("idor_workflow must define the complete supported field set")
-        route_fields = ("register_path", "login_path", "create_path", "object_path")
+        if workflow["create_mode"] not in ("request", "owner_login"):
+            raise ValueError("idor_workflow create_mode must be request or owner_login")
+        route_fields = ("register_path", "login_path", "object_path")
         if any(not isinstance(workflow[field], str) or not workflow[field].startswith("/")
                or workflow[field].startswith("//") or "?" in workflow[field]
                or "#" in workflow[field]
                or any(part in {".", ".."} for part in workflow[field].split("/"))
                for field in route_fields):
             raise ValueError("idor_workflow routes must be relative HTTP paths without query or fragment")
+        create_path = workflow["create_path"]
+        if workflow["create_mode"] == "request":
+            if (not isinstance(create_path, str) or not create_path.startswith("/")
+                    or create_path.startswith("//") or "?" in create_path or "#" in create_path
+                    or any(part in {".", ".."} for part in create_path.split("/"))):
+                raise ValueError("request-based idor_workflow needs a safe create_path")
+        elif create_path is not None:
+            raise ValueError("owner_login idor_workflow must set create_path to null")
         if not re.search(r"\{[A-Za-z_][A-Za-z0-9_]*\}", workflow["object_path"]):
             raise ValueError("idor_workflow object_path must contain a named object ID parameter")
         for field in required - set(route_fields):
+            if field in {"create_mode", "create_path", "marker_path", "marker_field",
+                         "principal_role_path"}:
+                continue
             if not isinstance(workflow[field], str) or (field != "auth_prefix" and not workflow[field]):
                 raise ValueError(f"idor_workflow {field} must be a non-empty string")
-        dotted_fields = ("token_path", "principal_id_path", "principal_role_path",
-                         "object_id_path", "owner_id_path", "marker_path")
-        if any(not re.fullmatch(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*", workflow[field])
+        if workflow["principal_id_source"] not in ("registration", "login"):
+            raise ValueError("principal_id_source must be registration or login")
+        dotted_fields = ("token_path", "registration_id_path", "principal_id_path",
+                         "object_id_path", "owner_id_path")
+        if any(not isinstance(workflow[field], str)
+               or not re.fullmatch(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*", workflow[field])
                for field in dotted_fields):
             raise ValueError("idor_workflow response paths must be dotted JSON paths")
+        role_path = workflow["principal_role_path"]
+        if role_path is not None and (not isinstance(role_path, str)
+                                      or not re.fullmatch(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*", role_path)):
+            raise ValueError("principal_role_path must be a dotted JSON path or null")
+        marker_path, marker_field = workflow["marker_path"], workflow["marker_field"]
+        if workflow["create_mode"] == "request":
+            if (not isinstance(marker_path, str)
+                    or not re.fullmatch(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*", marker_path)
+                    or not isinstance(marker_field, str) or not marker_field):
+                raise ValueError("request-based idor_workflow needs marker_path and marker_field")
+        elif marker_path is not None or marker_field is not None:
+            raise ValueError("owner_login idor_workflow must set marker fields to null")
         if (not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", workflow["email_field"])
                 or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", workflow["password_field"])
                 or not re.fullmatch(r"[A-Za-z0-9-]{1,64}", workflow["auth_header"])
                 or len(workflow["auth_prefix"]) > 64
                 or any(ord(ch) < 32 for ch in workflow["auth_prefix"])):
             raise ValueError("idor_workflow request field or authentication settings are invalid")
+    auto_paths = profile.get("auto_detect_paths")
+    if auto_paths is not None and (not isinstance(auto_paths, (list, tuple))
+                                   or not auto_paths or any(
+                                       not isinstance(path, str) or not path.startswith("/")
+                                       or path.startswith("//") for path in auto_paths)):
+        raise ValueError("auto_detect_paths must be a non-empty list of relative paths")
     return profile
+
+
+def detect_profile(findings: list[dict]) -> str | None:
+    """Select a profile only when its full route signature is present."""
+    observed = set()
+    for finding in findings or []:
+        if not isinstance(finding, dict) or finding.get("type") not in {
+                "endpoint", "hidden_endpoint", "discovered_endpoint", "declared_endpoint"}:
+            continue
+        value = finding.get("value")
+        try:
+            path = (urlsplit(str(value)).path or "/").rstrip("/").casefold() or "/"
+        except ValueError:
+            continue
+        observed.add(path)
+    for name, profile in APP_PROFILES.items():
+        signatures = profile.get("auto_detect_paths") or ()
+        normalized = {(str(path).rstrip("/").casefold() or "/") for path in signatures}
+        if normalized and normalized.issubset(observed):
+            return name
+    return None

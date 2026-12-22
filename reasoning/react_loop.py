@@ -474,20 +474,26 @@ def _chain_is_supported(chain_type: str, findings: list[dict], profile: str) -> 
         workflow = get_profile(profile).get("idor_workflow")
         if not isinstance(workflow, dict):
             return False
-        required = (
-            ("register_path", "POST"), ("login_path", "POST"),
-            ("create_path", "POST"), ("object_path", "GET"),
-        )
-        observed = set()
+        required = ["register_path", "login_path", "object_path"]
+        if workflow.get("create_mode") == "request":
+            required.append("create_path")
+        observed = []
         for item in findings:
             if not isinstance(item, dict) or item.get("type") not in {
                     "endpoint", "hidden_endpoint", "discovered_endpoint", "declared_endpoint"}:
                 continue
-            detail = item.get("detail") if isinstance(item.get("detail"), dict) else {}
-            observed.add((_route_path(_clean_path(item.get("value"))),
-                          str(detail.get("method", "GET")).upper()))
-        return all((_route_path(workflow.get(key)), method) in observed
-                   for key, method in required)
+            observed.append(_route_path(_clean_path(item.get("value"))))
+
+        def route_was_observed(expected):
+            route = _route_path(expected)
+            if not isinstance(route, str):
+                return False
+            pattern = re.sub(r"\\\{[A-Za-z_][A-Za-z0-9_]*\\\}", r"[^/]+",
+                             re.escape(route))
+            return any(re.fullmatch(pattern, found_path) for found_path in observed
+                       if isinstance(found_path, str))
+
+        return all(route_was_observed(workflow.get(key)) for key in required)
     if chain_type in {"nosql_injection_login", "credential_login"}:
         return _chain_has_signal(chain_type, findings)
     if chain_type == "mass_assignment_to_admin":
@@ -905,13 +911,17 @@ def _build_multi_session_idor_hypothesis(findings: list[dict], profile_spec: dic
     try:
         register_path = _clean_path(workflow["register_path"])
         login_path = _clean_path(workflow["login_path"])
-        create_path = _clean_path(workflow["create_path"])
+        create_mode = workflow["create_mode"]
+        create_path = (_clean_path(workflow["create_path"])
+                       if isinstance(workflow.get("create_path"), str) else None)
         object_path = _clean_path(workflow["object_path"])
         email_field = workflow["email_field"]
         password_field = workflow["password_field"]
         auth_header = workflow["auth_header"]
         auth_prefix = workflow["auth_prefix"]
         token_path = workflow["token_path"]
+        registration_id_path = workflow["registration_id_path"]
+        principal_id_source = workflow["principal_id_source"]
         actor_id_path = workflow["principal_id_path"]
         actor_role_path = workflow["principal_role_path"]
         object_id_path = workflow["object_id_path"]
@@ -920,11 +930,18 @@ def _build_multi_session_idor_hypothesis(findings: list[dict], profile_spec: dic
         marker_field = workflow["marker_field"]
     except (KeyError, TypeError):
         return None
-    if not all(isinstance(value, str) and value for value in (
-            register_path, login_path, create_path, object_path, token_path,
-            email_field, password_field, auth_header,
-            actor_id_path, actor_role_path, object_id_path, owner_id_path,
-            marker_path, marker_field)) or not isinstance(auth_prefix, str):
+    if (create_mode not in {"request", "owner_login"}
+            or not all(isinstance(value, str) and value for value in (
+            register_path, login_path, object_path, token_path,
+            email_field, password_field, auth_header, registration_id_path,
+            actor_id_path, object_id_path, owner_id_path,
+            )) or not isinstance(auth_prefix, str)):
+        return None
+    if principal_id_source not in ("registration", "login") or (
+            actor_role_path is not None and not isinstance(actor_role_path, str)):
+        return None
+    if create_mode == "request" and not all(isinstance(value, str) and value
+                                             for value in (create_path, marker_path, marker_field)):
         return None
 
     uid = _unique_id()
@@ -935,8 +952,9 @@ def _build_multi_session_idor_hypothesis(findings: list[dict], profile_spec: dic
         "owner_password": f"Check-{uid}-Owner!",
         "actor_email": f"idor_actor_{uid}@{domain}",
         "actor_password": f"Check-{uid}-Actor!",
-        "owner_marker": f"owner-marker-{uid}",
     }
+    if create_mode == "request":
+        credentials["owner_marker"] = f"owner-marker-{uid}"
     headers = {"Content-Type": "application/json"}
 
     def registration_body(identity: str) -> dict:
@@ -954,47 +972,70 @@ def _build_multi_session_idor_hypothesis(findings: list[dict], profile_spec: dic
         {"step_id": "OWNER-REGISTER", "method": "POST", "path": register_path,
          "headers": headers, "body": registration_body("owner"),
          "expect": {"status_in": [200, 201]},
+         "extract": {"owner_id": registration_id_path},
          "note": "Create the first fresh regular test account"},
         {"step_id": "OWNER-LOGIN", "method": "POST", "path": login_path,
          "headers": headers,
          "body": {email_field: "{{owner_email}}", password_field: "{{owner_password}}"},
          "expect": {"status": 200},
-         "extract": {"owner_token": token_path, "owner_id": actor_id_path},
-         "note": "Sign in as the object owner and capture its identity"},
-        {"step_id": "OWNER-CREATE", "method": "POST", "path": create_path,
-         "headers": {**session_header("owner_token"), **headers},
-         "body": {marker_field: "{{owner_marker}}"},
-         "expect": {"status_in": [200, 201], "json_equals": {
-             owner_id_path: "{{owner_id}}", marker_path: "{{owner_marker}}",
-         }},
-         "extract": {"object_id": object_id_path},
-         "note": "Create a uniquely marked object as the owner"},
+         "extract": {"owner_token": token_path,
+                     **({"object_id": object_id_path}
+                        if create_mode == "owner_login" else {})},
+         "note": ("Sign in as the object owner and capture its object ID"
+                  if create_mode == "owner_login"
+                  else "Sign in as the object owner and capture its identity")},
+    ]
+    if create_mode == "request":
+        steps.append({
+            "step_id": "OWNER-CREATE", "method": "POST", "path": create_path,
+            "headers": {**session_header("owner_token"), **headers},
+            "body": {marker_field: "{{owner_marker}}"},
+            "expect": {"status_in": [200, 201], "json_equals": {
+                owner_id_path: "{{owner_id}}", marker_path: "{{owner_marker}}",
+            }},
+            "extract": {"object_id": object_id_path},
+            "note": "Create a uniquely marked object as the owner",
+        })
+    owner_read_expect = {"status": 200,
+                         "json_equals": {owner_id_path: "{{owner_id}}"}}
+    if create_mode == "request":
+        owner_read_expect["json_equals"][marker_path] = "{{owner_marker}}"
+    steps.extend([
         {"step_id": "OWNER-READ", "method": "GET", "path": bound_object_path,
          "headers": session_header("owner_token"), "body": None,
-         "expect": {"status": 200, "json_equals": {
-             owner_id_path: "{{owner_id}}", marker_path: "{{owner_marker}}",
-         }},
-         "note": "Check that the owner can read the new object"},
+         "expect": owner_read_expect,
+         "note": "Check that the owner can read the object"},
         {"step_id": "ACTOR-REGISTER", "method": "POST", "path": register_path,
          "headers": headers, "body": registration_body("actor"),
          "expect": {"status_in": [200, 201]},
+         "extract": ({
+             "principal_id": actor_id_path,
+             **({"principal_role": actor_role_path} if actor_role_path else {}),
+         } if principal_id_source == "registration" else {}),
          "note": "Create a second, distinct regular test account"},
         {"step_id": "ACTOR-LOGIN", "method": "POST", "path": login_path,
          "headers": headers,
          "body": {email_field: "{{actor_email}}", password_field: "{{actor_password}}"},
          "expect": {"status": 200},
-         "extract": {"actor_token": token_path, "principal_id": actor_id_path,
-                     "principal_role": actor_role_path},
+         "extract": {
+             "actor_token": token_path,
+             **({"principal_id": actor_id_path}
+                if principal_id_source == "login" else {}),
+             **({"principal_role": actor_role_path}
+                if actor_role_path and principal_id_source == "login" else {}),
+         },
          "note": "Sign in as the second user and record its regular-user identity"},
         {"step_id": "ACTOR-READ", "method": "GET", "path": bound_object_path,
          "headers": session_header("actor_token"), "body": None,
          "expect": {"status": 200},
          "confirm": {
-             "json_equals": {marker_path: "{{owner_marker}}"},
+             "json_equals": {owner_id_path: "{{owner_id}}"},
              "json_not_equals": {owner_id_path: "{{principal_id}}"},
          },
-         "note": "Check whether the second user can read the owner's marked object"},
-    ]
+         "note": "Check whether the second user can read the owner's object"},
+    ])
+    if create_mode == "request":
+        steps[-1]["confirm"]["json_equals"][marker_path] = "{{owner_marker}}"
     return Hypothesis(
         chain_type="multi_session_idor_read", findings_used=findings,
         reasoning=("Profile-bound two-account check. The owner creates and reads a unique object, "

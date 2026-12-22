@@ -118,7 +118,7 @@ def test_multi_session_idor_confirms_owner_marked_read_with_two_regular_users():
             "ACTOR-REGISTER", "ACTOR-LOGIN", "ACTOR-READ",
         ]
         assert hypothesis.steps[-1]["confirm"] == {
-            "json_equals": {"label": "{{owner_marker}}"},
+            "json_equals": {"ownerId": "{{owner_id}}", "label": "{{owner_marker}}"},
             "json_not_equals": {"ownerId": "{{principal_id}}"},
         }
 
@@ -167,10 +167,12 @@ def test_custom_profile_reuses_the_idor_workflow_on_a_second_application(tmp_pat
         "registration_repeat_field": None,
         "idor_workflow": {
             "register_path": "/accounts", "login_path": "/sessions",
+            "create_mode": "request",
             "create_path": "/records", "object_path": "/records/{record_id}",
             "email_field": "email", "password_field": "password",
             "auth_header": "Authorization", "auth_prefix": "Bearer ",
             "token_path": "session.token",
+            "registration_id_path": "account.id", "principal_id_source": "login",
             "principal_id_path": "session.account.id",
             "principal_role_path": "session.account.role",
             "object_id_path": "record.id", "owner_id_path": "record.owner.accountId",

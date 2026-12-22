@@ -249,6 +249,6 @@ def test_multi_session_idor_summary_uses_its_own_catalog_explanation():
     )
     output = render_summary(0, {}, {}, ["confirmed"], hypotheses=[hypothesis],
                             target="https://example.test", color=True)
-    assert "One regular user creates an object, then a second regular user reads it." in output
+    assert "One regular user owns an object, then a second regular user reads it." in output
     assert "owner check" in output
     assert "STEP 1 — Use the second user's session" in output
