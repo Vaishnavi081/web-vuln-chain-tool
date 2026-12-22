@@ -78,6 +78,10 @@ def family_proposal(hypothesis):
     """Represent an existing family hypothesis in the shared proposal format."""
     ids = [str(f.get("finding_id") or f.get("id")) for f in hypothesis.findings_used
            if isinstance(f, dict) and (f.get("finding_id") or f.get("id"))]
+    final_review = (hypothesis.human_review or {}).get("final_outcome", {})
+    outcome = final_review.get("action") if isinstance(final_review, dict) else None
+    if not outcome:
+        outcome = str(getattr(hypothesis, "status", "pending"))
     return {"schema_version": 1, "kind": "family", "claim": str(hypothesis.reasoning),
             "supporting_finding_ids": list(dict.fromkeys(ids)),
             "relationship": "See family reasoning; a relationship remains a hypothesis.",
@@ -85,8 +89,8 @@ def family_proposal(hypothesis):
             "review_procedure": [str(s.get("note") or f"Review step {i}")
                                  for i, s in enumerate(hypothesis.steps, 1)
                                  if isinstance(s, dict)],
-            "citation_status": "referenced_findings_unchecked", "execution": "reviewed_steps",
-            "outcome": (hypothesis.human_review or {}).get("final_outcome", {}).get("action", "pending_human_review")}
+            "citation_status": "referenced_findings_unchecked", "execution": "bounded_validation",
+            "outcome": outcome}
 
 
 def finding_first_proposals(findings, *, enabled=True, use_rag=True, knowledge_method="bm25", query_model=ask_llm):

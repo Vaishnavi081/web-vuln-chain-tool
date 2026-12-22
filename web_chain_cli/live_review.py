@@ -12,6 +12,7 @@ import sys
 from urllib.parse import urljoin, urlsplit
 
 from config.scope import ScopeViolation
+from config.settings import CHAIN_TYPES
 
 
 _METHODS = {"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"}
@@ -381,8 +382,9 @@ def _decision(input_fn, prompt: str, choices: dict[str, str], *, default=None,
 
 
 def review_hypotheses(hypotheses: list, target: str, events: list[dict], *,
-                      scope=None, input_fn=None, audience="guided") -> list:
-    """Ask for an explicit decision before any candidate is validated."""
+                      scope=None, input_fn=None, audience="guided",
+                      automated=False) -> list:
+    """Apply the explicit human gate or automated scope preflight to plans."""
     input_fn = input if input_fn is None else input_fn
     approved = []
     interactive = bool(getattr(sys.stdin, "isatty", lambda: False)()) or input_fn is not input
@@ -403,6 +405,51 @@ def review_hypotheses(hypotheses: list, target: str, events: list[dict], *,
                     hypothesis, "candidate_review_tier_policy_version", None,
                 ),
             })
+        if automated:
+            reason = None
+            checked_steps = []
+            try:
+                if scope is None:
+                    raise ValueError("active scope unavailable")
+                scope.check_active()
+                scope.check_url(target)
+                if hypothesis.chain_type not in CHAIN_TYPES:
+                    raise ValueError("candidate family is not in the supported chain set")
+                if candidate_id:
+                    raise ValueError("search candidate is below the automatic Tier A gate")
+                if not isinstance(hypothesis.steps, list) or not hypothesis.steps:
+                    raise ValueError("candidate has no executable steps")
+                if len(hypothesis.steps) > _MAX_STEPS:
+                    raise ValueError(f"candidate exceeds the {_MAX_STEPS}-step limit")
+                checked_steps = [_safe_step(step, target, scope) for step in hypothesis.steps]
+            except (ValueError, TypeError, AttributeError, ScopeViolation) as exc:
+                reason = str(exc)[:200]
+
+            status = "held_automated" if reason else "approved_automated"
+            action = "hold" if reason else "auto_approve"
+            reason_code = "automated_preflight_failed" if reason else "in_scope_bounded_plan"
+            review.update({
+                "status": status, "action": action, "reason_code": reason_code,
+                "approval_mode": "automated_scope_preflight", "reviewed_at": _now(),
+            })
+            hypothesis.human_review = review
+            if reason:
+                hypothesis.status = "inconclusive"
+                hypothesis.validation_reason = "Automatic validation held the plan: " + reason
+                hypothesis.runtime_secrets.clear()
+                print(f"[automated validation] Holding {hypothesis.chain_type}: {reason}")
+            else:
+                hypothesis.steps = checked_steps
+                approved.append(hypothesis)
+                print(f"[automated validation] Plan passed scope preflight: {hypothesis.chain_type}")
+            events.append({
+                "kind": "hypothesis", "hypothesis_id": hypothesis_id,
+                "hypothesis_index": index, "chain_type": hypothesis.chain_type,
+                "action": action, "reason_code": reason_code,
+                "timestamp": review["reviewed_at"],
+                **({"candidate_id": candidate_id} if candidate_id else {}),
+            })
+            continue
         if not interactive:
             hypothesis.human_review = review
             print(f"[human review] {hypothesis.chain_type}: deferred because no interactive terminal is available")
@@ -561,14 +608,51 @@ def review_hypotheses(hypotheses: list, target: str, events: list[dict], *,
     return approved
 
 
+def automated_preflight_hypotheses(hypotheses: list, target: str,
+                                   events: list[dict], *, scope=None) -> list:
+    """Return plans that pass the automated in-scope preflight."""
+    return review_hypotheses(
+        hypotheses, target, events, scope=scope, automated=True,
+    )
+
+
 def approve_validation_step(hypothesis, step_index: int, step: dict, target: str,
                             events: list[dict], *, scope=None, input_fn=None,
-                            audience="guided") -> bool:
-    """Pause before each HTTP step, including an adaptive repair or fallback."""
+                            audience="guided", automated=False) -> bool:
+    """Apply the human or automated check before an HTTP step can execute."""
     input_fn = input if input_fn is None else input_fn
     interactive = bool(getattr(sys.stdin, "isatty", lambda: False)()) or input_fn is not input
     review = getattr(hypothesis, "human_review", None) or {}
     hypothesis_id = review.get("hypothesis_id")
+    if automated:
+        action, reason = "auto_approve", "in_scope_bounded_step"
+        try:
+            if scope is None:
+                raise ValueError("active scope unavailable")
+            scope.check_active()
+            checked = _safe_step(step, target, scope)
+            step.clear()
+            step.update(checked)
+        except (ValueError, TypeError, AttributeError, ScopeViolation) as exc:
+            action, reason = "blocked_scope", "automated_step_preflight_failed"
+            reason += ": " + str(exc)[:160]
+        record = {"kind": "validation_step", "hypothesis_id": hypothesis_id,
+                  "chain_type": hypothesis.chain_type,
+                  "step_index": step_index + 1, "action": action,
+                  "reason_code": reason, "method": str(step.get("method", "GET")).upper(),
+                  "timestamp": _now()}
+        events.append(record)
+        review.setdefault("steps", []).append({
+            "hypothesis_id": hypothesis_id, "step_index": step_index + 1,
+            "action": action, "reason_code": reason,
+            "reviewed_at": record["timestamp"],
+        })
+        hypothesis.human_review = review
+        if action == "blocked_scope":
+            print(f"[automated validation] Step blocked for {hypothesis.chain_type}: {reason}")
+            return False
+        print(f"[automated validation] Sending in-scope step {step_index + 1} for {hypothesis.chain_type}")
+        return True
     path = step.get("path") if isinstance(step, dict) else None
     if scope is not None and path and step.get("action") in (None, "upload_variants", "concurrent_burst"):
         try:
@@ -703,6 +787,16 @@ def approve_validation_step(hypothesis, step_index: int, step: dict, target: str
     })
     hypothesis.human_review = review
     return action in {"approve", "edit"}
+
+
+def automated_approve_validation_step(hypothesis, step_index: int, step: dict,
+                                      target: str, events: list[dict], *,
+                                      scope=None) -> bool:
+    """Scope-check and approve one bounded automated validation step."""
+    return approve_validation_step(
+        hypothesis, step_index, step, target, events,
+        scope=scope, automated=True,
+    )
 
 
 def append_review_ledger(events: list[dict], run_id: str, target: str,

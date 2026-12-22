@@ -51,14 +51,11 @@ from web_chain_cli.candidate_execution import (
     prepare_tier_a_auto_approval,
 )
 from web_chain_cli.live_review import (
-    approve_validation_step,
-    append_review_ledger,
-    review_hypotheses,
-    review_final_outcomes,
+    automated_approve_validation_step,
+    automated_preflight_hypotheses,
 )
 from reasoning.guidance import retrieve_guidance
 from reasoning.proposals import finding_first_proposals, attach_planner_context
-from benchmarking.live_review import summarize_review_ledger
 
 DISCLAIMER_BANNER = """
 ======================================================================
@@ -319,14 +316,6 @@ Examples:
         "--har", action="append", default=[], metavar="FILE",
         help="Add passive route hints from a HAR file, keeping only exact-target-origin entries. Can be repeated.",
     )
-    parser.add_argument(
-        "--audience", choices=("guided", "professional"), default="guided",
-        help="Review presentation for learners or professional assessors (default: guided).",
-    )
-    parser.add_argument(
-        "--reviewer", metavar="ID", default=None,
-        help="Optional reviewer identifier recorded in the local review ledger for multi-rater analysis.",
-    )
     scanner_group = parser.add_mutually_exclusive_group()
     scanner_group.add_argument(
         "-s",
@@ -581,7 +570,7 @@ def main(argv=None):
     print(f"RAG Reasoning Layer:      {'ENABLED (TF-IDF)' if use_rag else 'DISABLED'}")
     print(f"Adaptive Workflow:        {'ENABLED' if use_adaptive else 'DISABLED'}")
     print(f"Reasoning Mode:           {args.reasoning_mode}")
-    print(f"Human Review Style:       {'Guided learning' if args.audience == 'guided' else 'Professional'}")
+    print("Validation Policy:        Automated, in-scope preflight")
     if cookie_str:
         print("Session Authentication:   Active (credentials redacted)")
     print()
@@ -688,7 +677,7 @@ def main(argv=None):
     pass1_chains = CHAIN_TYPES if has_initial_auth else ENTRY_CHAINS
 
     print(f"\n[3/6] Generating candidate exploit-chain hypotheses …")
-    review_events = []
+    validation_events = []
     auto_approved_hypotheses = []
     if not has_initial_auth:
         print(f"      ⊘ Action masking: skipping post-auth chains {POST_AUTH_CHAINS}")
@@ -713,6 +702,15 @@ def main(argv=None):
             candidate_findings, candidate_evidence, base_url=target_url, scope=scope,
         )
         candidate_test_document["input_selection"] = candidate_selection
+        for candidate in candidate_test_document.get("candidates", []):
+            if not isinstance(candidate, dict):
+                continue
+            candidate.pop("review_status", None)
+            candidate.pop("review_metadata", None)
+            candidate["validation_status"] = "not_run"
+            candidate["validation_control"] = {
+                "mode": "automated_scope_preflight", "decision": "not_run",
+            }
         ready_candidates = [item for item in candidate_test_document.get("candidates", [])
                             if isinstance(item.get("review_gate"), dict)
                             and item["review_gate"].get("recipe_ready_for_validation_review") is True]
@@ -723,7 +721,7 @@ def main(argv=None):
                               if isinstance(candidate_run, dict) else None)
             hypothesis.candidate_review_tier_policy_version = policy_version
             if prepare_tier_a_auto_approval(
-                    candidate, hypothesis, target_url, scope, policy_version, review_events):
+                    candidate, hypothesis, target_url, scope, policy_version, validation_events):
                 auto_approved_hypotheses.append(hypothesis)
             hypothesis.findings_used = [
                 item for item in findings
@@ -738,13 +736,15 @@ def main(argv=None):
         print(
             f"      Search candidates: {candidate_test_document.get('candidate_count', 0)} accepted "
             f"({partial_count} partial), {rejected_count} rejected, "
-            f"{len(ready_candidates)} recipe(s) ready for validation review"
+            f"{len(ready_candidates)} recipe(s) ready for automated preflight"
         )
     elif use_llm and not findings:
         candidate_test_document["reason"] = "no normalized findings"
     proposals, proposal_status = finding_first_proposals(findings, enabled=use_llm, use_rag=use_rag,
                                                         knowledge_method=args.knowledge_retrieval)
     attach_planner_context(proposals, planner_report)
+    for proposal in proposals:
+        proposal["outcome"] = "advisory_only"
     if use_rag and use_llm:
         print(f"      Finding-first knowledge ranking requested: {args.knowledge_retrieval}")
         if args.knowledge_retrieval == "hybrid":
@@ -758,42 +758,37 @@ def main(argv=None):
             source_tag = f"[{h.source}|{h.confidence:.2f}]"
             print(f"        • [{h.chain_type}] {source_tag} {h.reasoning[:70]}…")
 
-    for proposal in proposals:
-        review_events.append({"kind": "finding_first_proposal", "hypothesis_id": proposal["proposal_id"],
-                              "proposal_id": proposal["proposal_id"], "action": "advisory_only",
-                              "reason_code": "no_automated_validation",
-                              "timestamp": datetime.now(timezone.utc).isoformat()})
-    review_ledger_path = None
-    manually_reviewed_hypotheses = [
+    # Finding-first proposals remain advisory. They do not receive a human
+    # judgment or trigger requests in the automated validation pipeline.
+    preflight_hypotheses = [
         hypothesis for hypothesis in hypotheses
         if id(hypothesis) not in {id(item) for item in auto_approved_hypotheses}
     ]
     approved_hypotheses = list(auto_approved_hypotheses)
-    approved_hypotheses.extend(review_hypotheses(
-        manually_reviewed_hypotheses, target_url, review_events,
-        scope=scope, audience=args.audience,
+    approved_hypotheses.extend(automated_preflight_hypotheses(
+        preflight_hypotheses, target_url, validation_events,
+        scope=scope,
     ))
     if auto_approved_hypotheses:
         print(f"      ✓ Tier A auto-approved {len(auto_approved_hypotheses)} in-scope candidate(s)")
     print(
-        f"      ✓ Human review approved "
+        f"      ✓ Automated policy approved "
         f"{len(approved_hypotheses) - len(auto_approved_hypotheses)}/"
-        f"{len(manually_reviewed_hypotheses)} hypotheses"
+        f"{len(preflight_hypotheses)} hypotheses"
     )
 
     def approve_step(hypothesis, index, step):
         if (isinstance(hypothesis.human_review, dict)
                 and hypothesis.human_review.get("status") == "approved_tier_a_auto"):
             return approve_tier_a_candidate_step(
-                hypothesis, index, step, target_url, review_events, scope,
+                hypothesis, index, step, target_url, validation_events, scope,
             )
-        return approve_validation_step(
-            hypothesis, index, step, target_url, review_events, scope=scope,
-            audience=args.audience,
+        return automated_approve_validation_step(
+            hypothesis, index, step, target_url, validation_events, scope=scope,
         )
 
     # ── Step 4: Validation (Pass 1) ─────────────────────────────────
-    print(f"\n[4/6] Validating human-approved hypotheses against live target ({target_url}) …")
+    print(f"\n[4/6] Validating automatically approved in-scope plans against ({target_url}) …")
     validate_fn = validate_all_adaptive if use_adaptive else validate_all
     validation_options = {
         "initial_headers": initial_headers,
@@ -822,18 +817,20 @@ def main(argv=None):
         candidate = candidate_by_id.get(getattr(hypothesis, "candidate_id", None))
         if candidate is None:
             continue
-        review = hypothesis.human_review if isinstance(hypothesis.human_review, dict) else {}
-        candidate["review_status"] = review.get("status", "unreviewed")
-        candidate["review_metadata"] = {
-            "reviewer": ("tier_a_auto_policy"
-                         if review.get("approval_mode") == "automatic_structural_tier" else None),
-            "reviewed_at": review.get("reviewed_at"),
-            "decision": review.get("action"),
-            "reason_code": review.get("reason_code"),
-            "review_tier_policy_version": review.get("review_tier_policy_version"),
+        control = hypothesis.human_review if isinstance(hypothesis.human_review, dict) else {}
+        candidate.pop("review_status", None)
+        candidate.pop("review_metadata", None)
+        candidate["validation_status"] = control.get("status", "held_automated")
+        candidate["validation_control"] = {
+            "mode": control.get("approval_mode", "automated_scope_preflight"),
+            "checked_at": control.get("reviewed_at"),
+            "decision": control.get("action"),
+            "reason_code": control.get("reason_code"),
+            "review_tier_policy_version": control.get("review_tier_policy_version"),
         }
         candidate["validation_outcome"] = (
-            hypothesis.status if id(hypothesis) in approved_ids else "not_validated"
+            hypothesis.status if id(hypothesis) in approved_ids
+            else control.get("status", "not_run")
         )
     # Adaptive validation can reveal live routes, response markers, and
     # authentication hints that were not present in scanner output. Feed those
@@ -960,11 +957,10 @@ def main(argv=None):
             hypothesis.runtime_secrets.update(acquired_context)
         print(f"      [loop] ✓ {len(pass2_hypotheses)} Pass 2 hypotheses")
         hypotheses.extend(pass2_hypotheses)
-        pass2_approved = review_hypotheses(
-            pass2_hypotheses, target_url, review_events, scope=scope,
-            audience=args.audience,
+        pass2_approved = automated_preflight_hypotheses(
+            pass2_hypotheses, target_url, validation_events, scope=scope,
         )
-        print(f"      [loop] ✓ Human review approved {len(pass2_approved)}/{len(pass2_hypotheses)} Pass 2 hypotheses")
+        print(f"      [loop] ✓ Automated policy approved {len(pass2_approved)}/{len(pass2_hypotheses)} Pass 2 hypotheses")
 
         # Pass 2 validation with acquired session
         if pass2_approved:
@@ -1019,23 +1015,6 @@ def main(argv=None):
         1 for hypothesis in hypotheses
         if hypothesis_outcome(hypothesis) == "partial"
     )
-
-    review_final_outcomes(hypotheses, proposals, review_events, audience=args.audience)
-    review_prompt_version = "guided-v2" if args.audience == "guided" else "professional-v1"
-    for event in review_events:
-        event.setdefault("audience", args.audience)
-        event.setdefault("prompt_version", review_prompt_version)
-        event.setdefault("review_prompt_version", review_prompt_version)
-    try:
-        ledger_kwargs = {"reviewer": args.reviewer} if args.reviewer else {}
-        review_ledger_path = append_review_ledger(
-            review_events, recon_paths.get("run_id", run_id), target_url,
-            **ledger_kwargs,
-        )
-        if review_ledger_path:
-            print(f"      ✓ Human review decisions saved to {review_ledger_path}")
-    except OSError as exc:
-        print(f"      ⚠ Could not save the private human review ledger: {exc}", file=sys.stderr)
 
     finding_class_counts = _finding_class_counts(findings)
     coverage_gaps = _coverage_gaps(findings, hypotheses)
@@ -1092,22 +1071,24 @@ def main(argv=None):
     metrics["scope"] = scope.summary()
     metrics["lab_oracle_enabled"] = lab_oracle is not None
     metrics["planner"] = planner_report["comparison"]
-    metrics["human_review_counts"] = {
-        "hypotheses": {
-            action: sum(item.get("kind") == "hypothesis" and item.get("action") == action
-                        for item in review_events)
-            for action in ("approve", "edit", "reject", "defer")
-        },
-        "validation_steps": {
-            action: sum(item.get("kind") == "validation_step" and item.get("action") == action
-                        for item in review_events)
-            for action in ("approve", "edit", "stop", "blocked_scope", "defer")
-        },
-        "final_outcomes": {
-            action: sum(item.get("kind") == "final_outcome" and item.get("action") == action
-                        for item in review_events)
-            for action in ("validated", "rejected", "partial", "inconclusive", "deferred")
-        },
+    metrics["validation_mode"] = "automated"
+    metrics["validation_control_counts"] = {
+        "hypotheses_approved": sum(
+            item.get("kind") == "hypothesis" and item.get("action") == "auto_approve"
+            for item in validation_events
+        ),
+        "hypotheses_held": sum(
+            item.get("kind") == "hypothesis" and item.get("action") == "hold"
+            for item in validation_events
+        ),
+        "steps_approved": sum(
+            item.get("kind") == "validation_step" and item.get("action") == "auto_approve"
+            for item in validation_events
+        ),
+        "steps_blocked": sum(
+            item.get("kind") == "validation_step" and item.get("action") == "blocked_scope"
+            for item in validation_events
+        ),
     }
     # Keep the reasoning path visible in the terminal summary and JSON
     # metadata.  A reader can now tell whether a run used retrieval, an LLM,
@@ -1122,19 +1103,10 @@ def main(argv=None):
     )
     metrics["finding_first_status"] = proposal_status
     metrics["spa_fallback_route_count"] = len(spa_fallback_routes)
-    metrics["review_audience"] = args.audience
-    metrics["review_prompt_version"] = review_prompt_version
     metrics["llm_controls"] = {"generation": use_llm, "repair": use_llm_repair,
                                "continuation": use_llm_continuation}
     metrics["continuation_warning"] = continuation_warning
     metrics["finding_first_proposals"] = len(proposals)
-    if review_ledger_path:
-        try:
-            metrics["review_ledger_evaluation"] = summarize_review_ledger(
-                review_ledger_path, recon_paths.get("run_id", run_id), hypotheses, proposals,
-            )
-        except (OSError, ValueError) as exc:
-            metrics["review_ledger_evaluation"] = {"error": type(exc).__name__}
     if lab_oracle is not None:
         metrics["lab_oracle_target_id"] = lab_oracle.target_id
     from cascade.L2_belief import build_belief_state
@@ -1166,7 +1138,7 @@ def main(argv=None):
         summary_only=args.summary_only,
         belief_state=belief_state,
         planner_report=planner_report,
-        human_review_events=review_events,
+        validation_control_events=validation_events,
         proposals=proposals,
         color=sys.stdout.isatty() and "NO_COLOR" not in os.environ,
         verbose=args.verbose_report,
@@ -1176,8 +1148,8 @@ def main(argv=None):
     # Optional export to JSON
     if args.output:
         report_data = {
-            "mode": "legacy_live_pipeline",
-            "schema_version": 2,
+            "mode": "automated_live_pipeline",
+            "schema_version": 3,
             "run_id": recon_paths.get("run_id", run_id),
             "duration_seconds": round(time.monotonic() - start, 2),
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -1185,14 +1157,12 @@ def main(argv=None):
             "rag_enabled": use_rag,
             "adaptive_enabled": use_adaptive,
             "reasoning_mode": args.reasoning_mode,
-            "review_audience": args.audience,
-            "review_prompt_version": review_prompt_version,
             "continuation_policy": metrics["continuation_policy"],
             "finding_first_status": proposal_status,
             "spa_fallback_route_count": len(spa_fallback_routes),
-            "human_review": {
-                "events": review_events,
-                "ledger_path": review_ledger_path,
+            "validation_control": {
+                "mode": "automated_scope_preflight",
+                "events": validation_events,
             },
             "authenticated": has_initial_auth,
             "profile": args.profile,

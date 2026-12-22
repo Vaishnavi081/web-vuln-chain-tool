@@ -114,6 +114,78 @@ def test_noninteractive_authorization_does_not_approve_chain_or_step(monkeypatch
     assert events[-1]["action"] == "defer"
 
 
+def test_automated_plan_preflight_approves_in_scope_plan_without_input():
+    target = "https://fixture.invalid"
+    hypothesis = _hypothesis()
+    events = []
+
+    def unexpected_input(_prompt):
+        raise AssertionError("automated validation must not request input")
+
+    approved = live_review.review_hypotheses(
+        [hypothesis], target, events, scope=ScopeContract.for_target(target),
+        automated=True, input_fn=unexpected_input,
+    )
+
+    assert approved == [hypothesis]
+    assert hypothesis.human_review["status"] == "approved_automated"
+    assert events[0]["action"] == "auto_approve"
+    assert events[0]["reason_code"] == "in_scope_bounded_plan"
+
+
+def test_automated_plan_preflight_holds_when_kill_switch_is_active(tmp_path):
+    target = "https://fixture.invalid"
+    scope = ScopeContract.for_target(target)
+    scope.kill_switch_file = tmp_path / "STOP"
+    scope.kill_switch_file.write_text("stop")
+    hypothesis = _hypothesis()
+    events = []
+
+    approved = live_review.review_hypotheses(
+        [hypothesis], target, events, scope=scope, automated=True,
+    )
+
+    assert approved == []
+    assert hypothesis.human_review["status"] == "held_automated"
+    assert hypothesis.validation_reason.startswith("Automatic validation held")
+    assert events[0]["action"] == "hold"
+
+
+def test_automated_plan_preflight_holds_search_candidate_below_tier_a():
+    target = "https://fixture.invalid"
+    hypothesis = _hypothesis()
+    hypothesis.candidate_id = "C-001"
+    hypothesis.candidate_review_tier = "B"
+    events = []
+
+    approved = live_review.review_hypotheses(
+        [hypothesis], target, events, scope=ScopeContract.for_target(target),
+        automated=True,
+    )
+
+    assert approved == []
+    assert hypothesis.human_review["status"] == "held_automated"
+    assert "Tier A" in hypothesis.validation_reason
+
+
+def test_automated_step_gate_does_not_prompt_and_blocks_out_of_scope():
+    target = "https://fixture.invalid"
+    scope = ScopeContract.for_target(target)
+    hypothesis = _hypothesis()
+    hypothesis.human_review = {"hypothesis_id": "H-001", "steps": []}
+    events = []
+
+    def unexpected_input(_prompt):
+        raise AssertionError("automated validation must not request input")
+
+    assert not live_review.approve_validation_step(
+        hypothesis, 0, {"method": "GET", "path": "https://elsewhere.invalid/x"},
+        target, events, scope=scope, automated=True, input_fn=unexpected_input,
+    )
+    assert events[-1]["action"] == "blocked_scope"
+    assert events[-1]["reason_code"].startswith("automated_step_preflight_failed")
+
+
 def test_guided_review_explains_claim_and_uses_defer_as_default(capsys):
     hypothesis = Hypothesis(
         chain_type="sqli_auth_bypass_to_idor",

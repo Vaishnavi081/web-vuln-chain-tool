@@ -51,7 +51,8 @@ basket. In `owner_login` mode, set `create_path`, `marker_path`, and
 
 The test accounts and any required unique marker are generated for each run
 and held in memory. Reports retain placeholders for these values. The live run
-still uses the existing authorization disclaimer and request review controls.
+still requires explicit authorization and automatically checks every request
+against the active scope and action bounds.
 
 Example:
 

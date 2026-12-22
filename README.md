@@ -266,25 +266,21 @@ The complete live pipeline is activated by entering only the target URL:
 
 The positional URL selects the live pipeline. With only that argument, the CLI
 discovers every supported scanner binary in `PATH`, enables RAG, uses hybrid LLM
-reasoning, enables adaptive validation and keeps authorization and human review
-interactive. The command runs reconnaissance, normalization, RAG retrieval,
-LLM chain hypothesis generation, finding-first proposals, interactive human
-review, bounded step-by-step validation, evidence grading and the final summary
-in the terminal. Missing scanner binaries are shown as unavailable. Add explicit
-flags when you want a partial or deterministic run.
+reasoning, and enables adaptive validation. The command runs reconnaissance,
+normalization, RAG retrieval, LLM chain hypothesis generation, finding-first
+proposals, automated in-scope preflight, bounded validation, evidence grading,
+and the final terminal summary. Missing scanner binaries are shown as
+unavailable. Add explicit flags when you want a partial or deterministic run.
 
-The review prompt defaults to **guided learning**. It describes the proposal in
-plain language, shows the observations behind it, explains what each expected
-check can establish, and shows request fields while masking credential-like
-values. Approving a hypothesis only opens the step-by-step review; it does not
-send a request or confirm the claim. Each request step has its own approval.
-Pressing Enter defers at each decision and sends no request for that decision.
-Use `--audience professional` for a compact technical review display. Both
-styles use the same scope checks, request plan, evidence grading and review
-ledger; only the explanation and prompt wording differ. The selected style is
-recorded in the run output. Review events also carry a prompt version; older
-unversioned ledger approvals should not be treated as reviewed endorsements in
-later evaluation.
+The current live pipeline has no per-chain, per-request, or final human-review
+prompts. `-y` still acknowledges authorization for the target. A plan proceeds
+when it has executable bounded steps and every route passes the active scope
+preflight. Each request is checked again against the active scope and kill
+switch immediately before execution. Search-generated candidates continue to
+need the existing Tier A structural checks for automatic execution. Candidates
+below Tier A or those that fail readiness checks are held or left unrun, and
+reported without requests. The machine's evidence grade remains the result,
+and no human judgment is recorded or inferred.
 
 The terminal summary is the primary user-facing result. It always keeps
 standalone findings visible even when no chain is proposed or no chain is
@@ -304,34 +300,27 @@ are already installed locally, falling back to BM25 otherwise. The live scan
 does not download an embedding model. Retrieved records carry source links, the catalog
 version and publication date, and a matching method. They provide background rather than evidence that a
 weakness exists in the target. Proposal source IDs are checked against records
-retrieved for their cited findings, while their relevance still needs human review.
+retrieved for their cited findings, while relevance and target impact remain
+unvalidated. These proposals stay advisory and do not send requests.
 Individual model claims can carry finding and background citations. If the model
 omits claim-level citations, the CLI says so and retains proposal-level references.
 Server product headers and Nuclei template metadata are kept with separate sources.
 The template's product and version fields describe the template and do not establish
 the target's installed product or version.
 `--no-rag` disables this background retrieval. The catalog does not currently
-include CVE or CISA KEV records, and reviewer decisions do not update it.
+include CVE or CISA KEV records, and scan outcomes do not update it.
 When relevant sources exist, the CLI shows their titles, links, short summaries,
 and limits alongside standalone findings and chain hypotheses. Guidance is
 general background. Target-specific claims still need evidence from the current
 run.
 
-Before validation, the terminal asks the reviewer to approve, edit, reject, or
-defer each proposed chain. Adaptive and batch validation then ask before each
-declared request step, including a fallback, alternative, or repaired step.
-The bounded upload action is shown as one compound step. Reviewer-edited steps
-must stay within the target origin and active scope. If the process has no
-interactive terminal, chain validation is deferred. `-y` acknowledges run
-authorization and does not approve a chain or a validation step. Structured
-review decisions are appended to the private, ignored local ledger at
-`data/reviews/live-review-decisions.jsonl`. The ledger records decisions and
-reason codes, `run_id`, `hypothesis_id`, and a target fingerprint, without
-request paths, response content, credentials, or request bodies. The ledger is
-joined to the current run for decision and observation counts. This does not
-calculate accuracy; an independent ground-truth benchmark and matched-target
-comparison remain future work. Saved decisions do not update the model
-automatically.
+Adaptive and batch validation execute each plan automatically after the plan
+passes its in-scope preflight. Each step, fallback, alternative, or repaired
+step receives another scope and action-bounds check immediately before it can
+run. Search-generated recipes below the Tier A gate are held and do not
+execute. The JSON report records automated gate decisions separately from
+machine validation results. No reviewer decision is claimed, and the system
+does not treat a proposal or confidence score as proof.
 
 When LLM reasoning is enabled, a finding-first advisory pass also proposes up to
 five possible relationships or standalone observations from at most 25 finding
@@ -340,10 +329,10 @@ types, and safe route templates; query values are replaced with a benign marker.
 It omits request and response content, credentials, status values, and scanner
 metadata. It checks that cited finding IDs were supplied to the model; it does
 not prove the citations support the claims. These proposals never execute HTTP
-requests, and the terminal presents their assumptions, missing evidence, and
-suggested review. Family hypotheses use the same proposal fields in detailed
-reports. After validation, the person can record a final judgment separately
-from machine evidence for approved families and advisory proposals.
+requests, and the terminal presents their assumptions and missing evidence.
+Family hypotheses use the same proposal fields in detailed reports. Advisory
+proposals do not receive a human judgment or count as validated findings in the
+live pipeline.
 Any planner reference on an advisory proposal means only that the same finding
 IDs support a planner candidate. It does not validate the proposed relationship.
 
@@ -375,11 +364,11 @@ The validator performs the requests in order. It does not assume that the chain 
         ↓
     LLM reasoning, fallback planning, and search-candidate generation
         ↓
-    Review and execution gate
-      ├─ ordinary family hypotheses → human review
+    Automated scope and action preflight
+      ├─ ordinary family hypotheses → scope-checked automatic validation
       ├─ eligible Tier A search candidates → current-policy and active-scope preflight
       │                                    → automatic approval with per-step checks
-      └─ other search candidates → human review
+      └─ other search candidates → held, reported, and not executed
         ↓
     Stepwise HTTP validation and evidence classification
         ↓
@@ -501,27 +490,25 @@ embedding database; the finding index is rebuilt from the current run's findings
 
     exploit-chain http://challenge.local:8000 --rag -y
 
-The adaptive executor is enabled by default. It executes one reviewed request
+The adaptive executor is enabled by default. It executes one in-scope request
 step, records the response, updates the live finding set, and asks the model to
-continue the reviewed plan or stop after the observation. This ReAct decision is
-limited to three decisions per hypothesis. It cannot add or rewrite requests.
-The existing bounded repair path may propose a replacement after a failure, and
-the human step review runs before that replacement can execute. Use fallback
-mode when you want deterministic planning without model calls:
+continue the plan or stop after the observation. This ReAct decision is limited
+to three decisions per hypothesis. It cannot add or rewrite requests. The
+existing bounded repair path may propose a replacement after a failure, and the
+automated scope and action preflight runs before that replacement can execute.
+Use fallback mode when you want deterministic planning without model calls:
 
     exploit-chain http://challenge.local:8000 --reasoning-mode fallback -y
 
 Use --no-adaptive to run the batch validator for comparison.
 
 After a successful authentication path, the optional authenticated second pass
-gets its own complete chain review and step review. Approval from Pass 1 does
-not carry over to Pass 2.
+gets its own plan and step preflights. Each request is checked as it runs.
 
-The LLM's continue-or-stop decision is limited to already reviewed steps.
+The LLM's continue-or-stop decision is limited to already preflighted steps.
 Whether it catches ambiguous or contradictory responses better than a
 deterministic assertion rule is an open empirical question. The benchmark phase
-will compare both under the same evidence and request budget; the review ledger
-does not answer that question on its own.
+will compare both under the same evidence and request budget.
 
 Use `--continuation-policy deterministic` to continue after a successful step
 only when at least one assertion ran and all recorded assertions passed; missing
@@ -572,7 +559,7 @@ the upload path, each configured filename and media type, and the request
 budget: at most one POST per variant plus up to four same-scope retrieval GETs
 per accepted variant, stopping early if the marker appears. A path disclosed
 by a POST response is not known in advance; it is scope-checked and shown in
-the recorded observation once discovered. This is one reviewed plan step, not
+the recorded observation once discovered. This is one preflighted plan step, not
 one prompt per internal request.
 
 In hybrid mode, a failed step first receives a deterministic repair. If that
@@ -611,7 +598,7 @@ The validator supports JSON bodies, form bodies, query parameters, raw text, red
 
 ### Principal baselines for JWT and IDOR chains
 
-JWT escalation plans include a reviewed request to the same protected resource using the ordinary session before the forge action. That request must be denied. If the ordinary session already gets a successful response, the validator stops before forging and records the escalation as inconclusive.
+JWT escalation plans include a preflighted request to the same protected resource using the ordinary session before the forge action. That request must be denied. If the ordinary session already gets a successful response, the validator stops before forging and records the escalation as inconclusive.
 
 IDOR/BOLA plans need a regular-user principal's ID and role, then an explicit comparison between an observed object-owner field and that principal ID. A successful status by itself is not an IDOR result. Known admin sessions suppress duplicate JWT hypotheses, and known non-regular sessions suppress IDOR hypotheses in the authenticated reasoning pass. Unknown role labels do not get guessed, so the claim remains inconclusive until a usable baseline is observed.
 

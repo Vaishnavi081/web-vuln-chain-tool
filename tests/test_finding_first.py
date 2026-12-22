@@ -226,11 +226,10 @@ def test_llm_continuation_can_run_without_llm_repair(monkeypatch):
     assert hypothesis.react_trace[0]["decision"] == "stop"
 
 
-def test_live_pipeline_records_advisory_proposal_without_executing_it(monkeypatch, tmp_path, capsys):
+def test_live_pipeline_keeps_advisory_proposal_without_human_validation(monkeypatch, tmp_path, capsys):
     import main
     target = "https://example.test"
     report_path = tmp_path / "report.json"
-    ledger_path = tmp_path / "ledger.jsonl"
     monkeypatch.setattr(main, "run_recon", lambda *a, **k: {
         "run_id": "fixture-run", "scanner_status": {"katana": "completed"}})
     monkeypatch.setattr(main, "normalize", lambda **k: [{
@@ -241,27 +240,63 @@ def test_live_pipeline_records_advisory_proposal_without_executing_it(monkeypatc
         "proposal_id": "P-001", "kind": "finding_first", "claim": "A login surface was observed",
         "relationship": "An observation", "supporting_finding_ids": ["F-001"],
         "execution": "advisory"}], "completed"))
-    monkeypatch.setattr(main, "append_review_ledger", lambda events, run_id, url:
-                        append_review_ledger(events, run_id, url, ledger_path))
-    answers = iter(("v", "s"))
-    monkeypatch.setattr(main, "review_final_outcomes", lambda hypotheses, proposals, events, **kwargs:
-                        review_final_outcomes(hypotheses, proposals, events,
-                                              input_fn=lambda _: next(answers), **kwargs))
     monkeypatch.setattr(main, "validate_all_adaptive", lambda hypotheses, *a, **k: (
         [] if not hypotheses else (_ for _ in ()).throw(AssertionError("unexpected validation"))))
     main.main([target, "-y", "--scanners", "katana", "-o", str(report_path)])
     report = json.loads(report_path.read_text())
-    assert report["finding_first_proposals"][0]["outcome"] == "validated"
-    assert report["review_audience"] == "guided"
-    assert report["review_prompt_version"] == "guided-v2"
-    ledger_rows = [json.loads(line) for line in ledger_path.read_text().splitlines()]
-    assert ledger_rows
-    assert all(row["audience"] == "guided" for row in ledger_rows)
-    assert all(row["prompt_version"] == "guided-v2" for row in ledger_rows)
-    joined = report["metrics"]["review_ledger_evaluation"]["joined"]
-    assert joined["final_outcome"] == {"validated": 1}
-    assert joined["finding_first_proposal"] == {"advisory_only": 1}
-    assert "A login surface was observed" in capsys.readouterr().out
+    assert report["mode"] == "automated_live_pipeline"
+    assert report["schema_version"] == 3
+    assert report["finding_first_proposals"][0]["outcome"] == "advisory_only"
+    assert report["validation_control"]["mode"] == "automated_scope_preflight"
+    assert report["validation_control"]["events"] == []
+    assert report["metrics"]["validation_mode"] == "automated"
+    assert "review_audience" not in report
+    assert report["finding_first_proposals"][0]["claim"] == "A login surface was observed"
+    output = capsys.readouterr().out
+    assert "no human review prompts" in output
+    assert "[final review]" not in output
+
+
+def test_live_pipeline_automatically_preflights_chain_and_step(monkeypatch, tmp_path, capsys):
+    import main
+    target = "https://example.test"
+    report_path = tmp_path / "automated-report.json"
+    hypothesis = Hypothesis(
+        "credential_login", [], "A route-based check.",
+        steps=[{"method": "GET", "path": "/login", "expect": {"status": 200}}],
+    )
+    monkeypatch.setattr(main, "run_recon", lambda *a, **k: {
+        "run_id": "automated-run", "scanner_status": {"katana": "completed"}})
+    monkeypatch.setattr(main, "normalize", lambda **k: [{
+        "finding_id": "F-001", "type": "endpoint", "value": target + "/login",
+        "source": "katana", "primary_class": "authn"}])
+    monkeypatch.setattr(main, "generate_hypotheses", lambda *a, **k: [hypothesis])
+    monkeypatch.setattr(main, "finding_first_proposals", lambda *a, **k: ([], "disabled"))
+
+    def validate_automatically(hypotheses, _target, **kwargs):
+        assert hypotheses == [hypothesis]
+        assert kwargs["approve_step"](hypothesis, 0, hypothesis.steps[0]) is True
+        hypothesis.status = "failed"
+        hypothesis.validation_reason = "Fixture assertion failed"
+        return []
+
+    monkeypatch.setattr(main, "validate_all_adaptive", validate_automatically)
+    main.main([
+        target, "-y", "--scanners", "katana", "--reasoning-mode", "fallback",
+        "-o", str(report_path),
+    ])
+
+    report = json.loads(report_path.read_text())
+    assert report["validation_control"]["mode"] == "automated_scope_preflight"
+    assert [item["action"] for item in report["validation_control"]["events"]] == [
+        "auto_approve", "auto_approve",
+    ]
+    rendered = report["hypotheses_proposed"][0]
+    assert rendered["human_review"] == {}
+    assert rendered["validation_control"]["status"] == "approved_automated"
+    output = capsys.readouterr().out
+    assert "[human review]" not in output
+    assert "[final review]" not in output
 
 
 def test_fallback_warns_and_records_disabled_continuation(monkeypatch, capsys):

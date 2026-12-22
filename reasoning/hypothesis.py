@@ -58,6 +58,10 @@ class Hypothesis:
         review_status = self.human_review.get("status") if isinstance(self.human_review, dict) else None
         if review_status in {"rejected", "deferred"}:
             outcome = "not_validated_by_review"
+        automated_review = isinstance(self.human_review, dict) and (
+            review_status in {"approved_automated", "held_automated", "approved_tier_a_auto"}
+            or str(self.human_review.get("approval_mode", "")).startswith("automatic")
+        )
         return {
             "chain_type": self.chain_type,
             "proposal": family_proposal(self),
@@ -79,6 +83,7 @@ class Hypothesis:
             "verification_state": assessment["verification_state"],
             "evidence_review_requirements": assessment["review_requirements"],
             "rag_context": self.rag_context,
-            "human_review": self.human_review,
+            "human_review": {} if automated_review else self.human_review,
+            "validation_control": self.human_review if automated_review else {},
             "react_trace": self.react_trace,
         }

@@ -202,7 +202,9 @@ def _why_no_chain_confirmed(hypotheses, assessments):
         review = _field(hypothesis, "human_review", {}) or {}
         review_status = str(review.get("status") or "").lower() if isinstance(review, dict) else ""
         evidence = _field(hypothesis, "evidence", []) or []
-        if review_status in {"deferred", "rejected", "stopped"}:
+        if review_status == "held_automated":
+            reasons["held by automated scope preflight"] += 1
+        elif review_status in {"deferred", "rejected", "stopped"}:
             reasons[f"{review_status} during human review"] += 1
         elif assessment.get("grade") == "NA":
             reasons["not assessable due to network/transport errors (NA)"] += 1
@@ -344,7 +346,8 @@ def _event_label(event, index):
 def _render_detailed_summary(finding_count, scanner_status, metrics, statuses, findings=None,
                    hypotheses=None, *, target=None, duration_seconds=None,
                    summary_only=False, guidance=False, belief_state=None,
-                   planner_report=None, human_review_events=None, proposals=None, color=False):
+                   planner_report=None, human_review_events=None,
+                   validation_control_events=None, proposals=None, color=False):
     """Render a readable, evidence-bounded CLI summary.
 
     ``summary_only`` omits per-finding and per-hypothesis detail while keeping
@@ -367,12 +370,23 @@ def _render_detailed_summary(finding_count, scanner_status, metrics, statuses, f
         style = "Guided learning" if review_audience == "guided" else "Professional"
         version = metrics.get("review_prompt_version")
         lines.append("Review style: " + style + (f" ({version})" if version else ""))
-    review_events = human_review_events or []
+    review_events = (validation_control_events if validation_control_events is not None
+                     else human_review_events or [])
     plan_events = [item for item in review_events
                    if isinstance(item, dict) and item.get("kind") == "hypothesis"]
     step_events = [item for item in review_events
                    if isinstance(item, dict) and item.get("kind") == "validation_step"]
-    if plan_events or step_events:
+    if metrics.get("validation_mode") == "automated":
+        plan_counts = Counter(item.get("action", "unknown") for item in plan_events)
+        step_counts = Counter(item.get("action", "unknown") for item in step_events)
+        lines.append(
+            "Automated validation: "
+            f"plans approved={plan_counts.get('auto_approve', 0)}, "
+            f"held={plan_counts.get('hold', 0)}; "
+            f"requests approved={step_counts.get('auto_approve', 0)}, "
+            f"blocked={step_counts.get('blocked_scope', 0)}"
+        )
+    elif plan_events or step_events:
         plan_counts = Counter(item.get("action", "unknown") for item in plan_events)
         step_counts = Counter(item.get("action", "unknown") for item in step_events)
         lines.append(
@@ -626,8 +640,24 @@ def _render_detailed_summary(finding_count, scanner_status, metrics, statuses, f
                     status_label += f" | confidence: {confidence:.2f}"
                 lines.append("    " + _bold(status_label, color))
                 lines.append(f"    Proposed by: {source} (proposal, not evidence)")
-                human_review = details.get("human_review") if isinstance(details, dict) else {}
-                if isinstance(human_review, dict) and human_review.get("status"):
+                human_review = (details.get("validation_control") or details.get("human_review")
+                                if isinstance(details, dict) else {})
+                automated_control = (isinstance(human_review, dict) and (
+                    str(human_review.get("status", "")).endswith("automated")
+                    or human_review.get("status") == "approved_tier_a_auto"
+                    or str(human_review.get("approval_mode", "")).startswith("automatic")
+                ))
+                if automated_control:
+                    lines.append("    Automated control: " +
+                                 _clean(human_review.get("status"), 48))
+                    reviewed_steps = human_review.get("steps") or []
+                    if reviewed_steps:
+                        lines.append("    Automated request gates: " + "; ".join(
+                            f"step {item.get('step_index', '?')}="
+                            f"{_clean(item.get('action', 'unknown'), 24)}"
+                            for item in reviewed_steps[:12] if isinstance(item, dict)
+                        ))
+                elif isinstance(human_review, dict) and human_review.get("status"):
                     lines.append(
                         "    Human decision: "
                         f"{_clean(human_review.get('status'), 48)}"
@@ -782,13 +812,13 @@ def _render_detailed_summary(finding_count, scanner_status, metrics, statuses, f
                                ("Suggested review", "review_procedure")):
                 for item in proposal.get(key, []):
                     lines.append(f"    {label}: {_clean(item, 280)}")
-            lines.append("    Citation IDs checked; whether they support the claim requires human review.")
+            lines.append("    Citation IDs are recorded; this advisory has no automated vulnerability validation.")
             planner_context = proposal.get("planner_context") or {}
             if planner_context.get("matching_plan_ids"):
                 lines.append("    Planner finding-ID overlap: " + ", ".join(
                     _clean(item, 32) for item in planner_context["matching_plan_ids"]) +
                     "; overlap does not validate the relationship.")
-            lines.append("    Human judgment: " + _clean(proposal.get("outcome", "pending_human_review"), 40))
+            lines.append("    Review status: " + _clean(proposal.get("outcome", "advisory_only"), 40))
             lines.append("    Advisory only: no request was executed for this proposal.")
 
     lines.append("\nProposals and scanner observations are not proof of exploitability. "
@@ -986,7 +1016,8 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                    hypotheses=None, *, target=None, duration_seconds=None,
                    summary_only=False, guidance=False, belief_state=None,
                    planner_report=None, human_review_events=None, proposals=None,
-                   color=False, verbose=False, report_file=None):
+                   validation_control_events=None, color=False, verbose=False,
+                   report_file=None):
     """Render a beginner-friendly result by default, with an opt-in technical view."""
     if verbose:
         return _render_detailed_summary(
@@ -994,6 +1025,7 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
             hypotheses, target=target, duration_seconds=duration_seconds,
             summary_only=summary_only, guidance=guidance, belief_state=belief_state,
             planner_report=planner_report, human_review_events=human_review_events,
+            validation_control_events=validation_control_events,
             proposals=proposals, color=color,
         )
 
@@ -1001,6 +1033,8 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
     hypotheses = list(hypotheses or [])
     confirmed = [item for item in hypotheses if _field(item, "status", "") == "confirmed"]
     lines = ["", _bold("SCAN RESULT", color) + " — " + _target_label(target)]
+    if metrics.get("validation_mode") == "automated":
+        lines.append("Validation: automated scope preflight; no human review prompts")
     if duration_seconds is not None:
         lines.append(f"Run time: {max(0.0, float(duration_seconds)):.1f} seconds")
     lines.append(f"Scanner results: {len(scanner_status or {})} scanner(s); {finding_count} observations collected")
@@ -1090,8 +1124,11 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                     for step_index, event in enumerate(evidence[:4], 1):
                         step = steps[step_index - 1] if step_index <= len(steps) else {}
                         lines.append("    " + _compact_step_result(step, event, step_index, target))
-                    review = details.get("human_review") if isinstance(details, dict) else {}
-                    if isinstance(review, dict) and review.get("status") == "deferred":
+                    review = (details.get("validation_control") or details.get("human_review")
+                              if isinstance(details, dict) else {})
+                    if isinstance(review, dict) and review.get("status") == "held_automated":
+                        lines.append("    Remaining checks were held by automated scope preflight.")
+                    elif isinstance(review, dict) and review.get("status") == "deferred":
                         lines.append("    The remaining check was deferred during review.")
                     elif len(evidence) < len(steps):
                         lines.append("    Remaining planned checks were not run")
