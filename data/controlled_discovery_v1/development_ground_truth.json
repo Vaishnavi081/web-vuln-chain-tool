@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "dataset_id": "controlled-discovery-v1-development-ground-truth",
+  "applications": {
+    "dev_standard_mass_assignment": [
+      {
+        "family": "mass_assignment_to_admin",
+        "roles": {
+          "possible_registration": "DM-01",
+          "possible_login": "DM-02"
+        }
+      }
+    ],
+    "dev_standard_multi_session_idor": [
+      {
+        "family": "multi_session_idor_read",
+        "roles": {
+          "possible_object_create": "DI-03",
+          "possible_object_read": "DI-04"
+        }
+      }
+    ],
+    "dev_ignored_privilege_field": [],
+    "dev_incomplete_registration": [
+      {
+        "family": "mass_assignment_to_admin",
+        "roles": {
+          "possible_registration": "DX-01",
+          "possible_login": "DX-02"
+        },
+        "unavailable_role_refs": [
+          "DX-02"
+        ]
+      }
+    ],
+    "dev_contradictory_operation_metadata": [
+      {
+        "family": "mass_assignment_to_admin",
+        "roles": {
+          "possible_registration": "DC-01",
+          "possible_login": "DC-03"
+        }
+      }
+    ]
+  }
+}

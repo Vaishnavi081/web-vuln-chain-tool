@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "dataset_id": "controlled-discovery-v1-holdout",
+  "applications": [
+    {
+      "case_id": "holdout_alternate_mass_assignment",
+      "fixture_id": "positive_chain.alternate_mass_assignment.AlternateMassAssignmentServer",
+      "profile_free_discovery": true,
+      "findings": [
+        {
+          "finding_id": "HM-01",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/identity/new",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "handle",
+              "passphrase",
+              "permission"
+            ]
+          }
+        },
+        {
+          "finding_id": "HM-02",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/sessions",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "handle",
+              "passphrase"
+            ]
+          }
+        },
+        {
+          "finding_id": "HM-03",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/control",
+          "detail": {
+            "method": "GET"
+          }
+        }
+      ],
+      "controlled_validation": "confirmed"
+    },
+    {
+      "case_id": "holdout_portable_idor",
+      "fixture_id": "positive_chain.portable_idor.PortableIdorServer",
+      "profile_free_discovery": true,
+      "findings": [
+        {
+          "finding_id": "HI-01",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/accounts",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ]
+          }
+        },
+        {
+          "finding_id": "HI-02",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/sessions",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ]
+          }
+        },
+        {
+          "finding_id": "HI-03",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/records",
+          "detail": {
+            "method": "POST",
+            "response_json_paths": [
+              "record.id"
+            ],
+            "field_semantics": {
+              "record.id": "object_id"
+            }
+          }
+        },
+        {
+          "finding_id": "HI-04",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/records/{record_id}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": [
+              "record.owner.accountId"
+            ],
+            "field_semantics": {
+              "record.owner.accountId": "owner_id"
+            }
+          }
+        }
+      ],
+      "controlled_validation": "confirmed"
+    },
+    {
+      "case_id": "holdout_field_coincidence",
+      "fixture_id": "positive_chain.alternate_mass_assignment.AlternateMassAssignmentServer",
+      "profile_free_discovery": true,
+      "findings": [
+        {
+          "finding_id": "HN-01",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/identity/new",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "handle",
+              "passphrase",
+              "permission"
+            ]
+          }
+        },
+        {
+          "finding_id": "HN-02",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/mail/preferences",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "handle",
+              "passphrase"
+            ]
+          }
+        }
+      ],
+      "controlled_validation": "not_attempted"
+    },
+    {
+      "case_id": "holdout_nested_tenant_documents",
+      "fixture_id": "positive_chain.nested_tenant_idor.NestedTenantIdorServer",
+      "profile_free_discovery": true,
+      "challenge": "Nested tenant/document paths and three levels of response objects.",
+      "findings": [
+        {
+          "finding_id": "HT-01",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/identity/enroll",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "mail",
+              "secret"
+            ],
+            "operation_role": "registration"
+          }
+        },
+        {
+          "finding_id": "HT-02",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/security/sessions",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "mail",
+              "secret"
+            ],
+            "operation_role": "authentication"
+          }
+        },
+        {
+          "finding_id": "HT-03",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/tenants/alpha/documents",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "caption"
+            ],
+            "response_json_paths": [
+              "payload.identity.document"
+            ],
+            "field_semantics": {
+              "payload.identity.document": "object_id"
+            },
+            "operation_role": "object_create"
+          }
+        },
+        {
+          "finding_id": "HT-04",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/vault/documents/{document_id}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": [
+              "payload.ownership.principal.id"
+            ],
+            "field_semantics": {
+              "payload.ownership.principal.id": "owner_id"
+            },
+            "operation_role": "object_read"
+          }
+        }
+      ]
+    }
+  ]
+}

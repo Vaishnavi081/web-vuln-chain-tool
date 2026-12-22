@@ -1,0 +1,287 @@
+{
+  "application_case_count": 4,
+  "applications": [
+    {
+      "all_proposals_traceable": true,
+      "case_id": "holdout_alternate_mass_assignment",
+      "correct_matches": 1,
+      "false_positives": 0,
+      "fixture_id": "positive_chain.alternate_mass_assignment.AlternateMassAssignmentServer",
+      "input_order_independent": true,
+      "labelled_relationships": 1,
+      "missed_labels": [],
+      "missed_relationships": 0,
+      "profile_free_discovery": true,
+      "proposal_judgements": [
+        {
+          "candidate_id": "CP-2041fd4bfa767401",
+          "judgement": "matched",
+          "label_index": 0,
+          "resource_relationship": {
+            "claim_evidence": [],
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-aa36c81d722357f6",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-2a47b51a12c47a65",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-63dcf6356d90d3fd"
+              ],
+              "value": "handle"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-e1749b575d3002ce"
+              ],
+              "value": "handle"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-63dcf6356d90d3fd"
+              ],
+              "value": "passphrase"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-e1749b575d3002ce"
+              ],
+              "value": "passphrase"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-63dcf6356d90d3fd"
+              ],
+              "value": "permission"
+            }
+          ],
+          "uncertainty": "structural_only",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_relationships": 1
+    },
+    {
+      "all_proposals_traceable": true,
+      "case_id": "holdout_portable_idor",
+      "correct_matches": 1,
+      "false_positives": 0,
+      "fixture_id": "positive_chain.portable_idor.PortableIdorServer",
+      "input_order_independent": true,
+      "labelled_relationships": 1,
+      "missed_labels": [],
+      "missed_relationships": 0,
+      "profile_free_discovery": true,
+      "proposal_judgements": [
+        {
+          "candidate_id": "CP-1b6470b97a000650",
+          "judgement": "matched",
+          "label_index": 0,
+          "resource_relationship": {
+            "claim_evidence": [],
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-28d6f9447005a449",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-adc34a08af4496d9",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-4fee86bf3a5a229f"
+              ],
+              "value": "record.id:object_id"
+            },
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-953c0a3e87dfffb2"
+              ],
+              "value": "record.owner.accountId:owner_id"
+            },
+            {
+              "kind": "response_field_name",
+              "observation_ids": [
+                "EO-4fee86bf3a5a229f"
+              ],
+              "value": "record.id"
+            }
+          ],
+          "uncertainty": "structural_only",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_relationships": 1
+    },
+    {
+      "all_proposals_traceable": true,
+      "case_id": "holdout_field_coincidence",
+      "correct_matches": 0,
+      "false_positives": 1,
+      "fixture_id": "positive_chain.alternate_mass_assignment.AlternateMassAssignmentServer",
+      "input_order_independent": true,
+      "labelled_relationships": 0,
+      "missed_labels": [],
+      "missed_relationships": 0,
+      "profile_free_discovery": true,
+      "proposal_judgements": [
+        {
+          "candidate_id": "CP-82da4c0765c774e1",
+          "judgement": "false_positive",
+          "label_index": null,
+          "resource_relationship": {
+            "claim_evidence": [],
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-aa36c81d722357f6",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-f4a3ee9a60fdf320",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-23cc95bce330f287"
+              ],
+              "value": "handle"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-76e249ce492a9ae8"
+              ],
+              "value": "handle"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-23cc95bce330f287"
+              ],
+              "value": "passphrase"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-76e249ce492a9ae8"
+              ],
+              "value": "passphrase"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-76e249ce492a9ae8"
+              ],
+              "value": "permission"
+            }
+          ],
+          "uncertainty": "structural_only",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_relationships": 1
+    },
+    {
+      "all_proposals_traceable": true,
+      "case_id": "holdout_nested_tenant_documents",
+      "correct_matches": 1,
+      "false_positives": 0,
+      "fixture_id": "positive_chain.nested_tenant_idor.NestedTenantIdorServer",
+      "input_order_independent": true,
+      "labelled_relationships": 1,
+      "missed_labels": [],
+      "missed_relationships": 0,
+      "profile_free_discovery": true,
+      "proposal_judgements": [
+        {
+          "candidate_id": "CP-d556d42e46df9886",
+          "judgement": "matched",
+          "label_index": 0,
+          "resource_relationship": {
+            "claim_evidence": [],
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-93f2f5ca006f2b49",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-fa30f98bfa08059e",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-99d6fee399af95a3"
+              ],
+              "value": "payload.identity.document:object_id"
+            },
+            {
+              "kind": "declared_field_semantics",
+              "observation_ids": [
+                "EO-612e079653482627"
+              ],
+              "value": "payload.ownership.principal.id:owner_id"
+            },
+            {
+              "kind": "declared_operation_role",
+              "observation_ids": [
+                "EO-99d6fee399af95a3"
+              ],
+              "value": "object_create"
+            },
+            {
+              "kind": "declared_operation_role",
+              "observation_ids": [
+                "EO-612e079653482627"
+              ],
+              "value": "object_read"
+            }
+          ],
+          "uncertainty": "semantic_suggested",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_relationships": 1
+    }
+  ],
+  "correct_match_count": 3,
+  "dataset_id": "controlled-discovery-v1-holdout",
+  "false_positive_count": 1,
+  "ground_truth_dataset_id": "controlled-discovery-v1-holdout-ground-truth",
+  "labelled_relationship_count": 3,
+  "metrics": {
+    "all_proposals_traceable": true,
+    "input_order_independent": true,
+    "precision": 0.75,
+    "profile_free_discovery": true,
+    "recall": 1.0
+  },
+  "missed_relationship_count": 0,
+  "proposed_relationship_count": 4,
+  "schema_version": 1
+}

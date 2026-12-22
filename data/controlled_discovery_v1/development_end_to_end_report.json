@@ -1,0 +1,187 @@
+{
+  "application_case_count": 5,
+  "applications": [
+    {
+      "case_id": "dev_standard_mass_assignment",
+      "discovery": {
+        "correct_match_count": 1,
+        "false_positive_count": 0,
+        "labelled_relationship_count": 1,
+        "missed_relationship_count": 0,
+        "proposals": [
+          {
+            "candidate_id": "CD-bd2e42d1bcce7f24",
+            "family": "mass_assignment_to_admin",
+            "judgement": "matched",
+            "label_index": 0,
+            "role_finding_ids": {
+              "possible_login": [
+                "DM-02"
+              ],
+              "possible_registration": [
+                "DM-01"
+              ]
+            },
+            "uncertainty": "structural_only",
+            "validation_eligible": false
+          }
+        ],
+        "proposed_relationship_count": 1
+      },
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "validation_outcome": "confirmed",
+      "validation_runs": [
+        {
+          "candidate_id": "CD-bd2e42d1bcce7f24",
+          "candidate_judgement": "matched",
+          "confirmed": true,
+          "evidence_grade": "E2",
+          "family": "mass_assignment_to_admin",
+          "profile_class": "standard_mass_assignment_test_fixture",
+          "request_count": 4,
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "case_id": "dev_standard_multi_session_idor",
+      "discovery": {
+        "correct_match_count": 1,
+        "false_positive_count": 0,
+        "labelled_relationship_count": 1,
+        "missed_relationship_count": 0,
+        "proposals": [
+          {
+            "candidate_id": "CD-0f95b604d303e7f4",
+            "family": "multi_session_idor_read",
+            "judgement": "matched",
+            "label_index": 0,
+            "role_finding_ids": {
+              "possible_object_create": [
+                "DI-03"
+              ],
+              "possible_object_read": [
+                "DI-04"
+              ]
+            },
+            "uncertainty": "structural_only",
+            "validation_eligible": false
+          }
+        ],
+        "proposed_relationship_count": 1
+      },
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "validation_outcome": "confirmed",
+      "validation_runs": [
+        {
+          "candidate_id": "CD-0f95b604d303e7f4",
+          "candidate_judgement": "matched",
+          "confirmed": true,
+          "evidence_grade": "E1",
+          "family": "multi_session_idor_read",
+          "profile_class": "standard_idor_reference",
+          "request_count": 7,
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "case_id": "dev_ignored_privilege_field",
+      "discovery": {
+        "correct_match_count": 0,
+        "false_positive_count": 1,
+        "labelled_relationship_count": 0,
+        "missed_relationship_count": 0,
+        "proposals": [
+          {
+            "candidate_id": "CD-247b022e9b4442ad",
+            "family": "mass_assignment_to_admin",
+            "judgement": "false_positive",
+            "label_index": null,
+            "role_finding_ids": {
+              "possible_login": [
+                "DN-02"
+              ],
+              "possible_registration": [
+                "DN-01"
+              ]
+            },
+            "uncertainty": "structural_only",
+            "validation_eligible": false
+          }
+        ],
+        "proposed_relationship_count": 1
+      },
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer(ignore_privilege=True)",
+      "validation_outcome": "failed",
+      "validation_runs": [
+        {
+          "candidate_id": "CD-247b022e9b4442ad",
+          "candidate_judgement": "false_positive",
+          "confirmed": false,
+          "evidence_grade": "E0",
+          "family": "mass_assignment_to_admin",
+          "profile_class": "standard_mass_assignment_test_fixture",
+          "request_count": 1,
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "case_id": "dev_incomplete_registration",
+      "discovery": {
+        "correct_match_count": 0,
+        "false_positive_count": 0,
+        "labelled_relationship_count": 1,
+        "missed_relationship_count": 1,
+        "proposals": [],
+        "proposed_relationship_count": 0
+      },
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "validation_outcome": "not_attempted",
+      "validation_runs": []
+    },
+    {
+      "case_id": "dev_contradictory_operation_metadata",
+      "discovery": {
+        "correct_match_count": 0,
+        "false_positive_count": 0,
+        "labelled_relationship_count": 1,
+        "missed_relationship_count": 1,
+        "proposals": [],
+        "proposed_relationship_count": 0
+      },
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "validation_outcome": "not_attempted",
+      "validation_runs": []
+    }
+  ],
+  "correct_match_count": 2,
+  "dataset_id": "controlled-discovery-v1-development",
+  "false_positive_count": 1,
+  "ground_truth_dataset_id": "controlled-discovery-v1-development-ground-truth",
+  "ground_truth_label_sha256": "b5142c178367999fcfade89c89e4efde934b1c9d8e537afb0e47b1ff16dbd49d",
+  "labelled_relationship_count": 4,
+  "metrics": {
+    "precision": 0.6666666666666666,
+    "profile_free_discovery": true,
+    "recall": 0.5,
+    "unvalidated_candidate_count": 0,
+    "validation_attempted_candidate_count": 3,
+    "validation_run_count": 3,
+    "validation_status_counts": {
+      "confirmed": 2,
+      "failed": 1
+    }
+  },
+  "missed_relationship_count": 2,
+  "offline_discovery_metrics": {
+    "all_proposals_traceable": true,
+    "input_order_independent": true,
+    "precision": 0.6666666666666666,
+    "profile_free_discovery": true,
+    "recall": 0.5
+  },
+  "proposed_relationship_count": 3,
+  "schema_version": 1
+}

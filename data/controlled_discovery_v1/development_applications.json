@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "dataset_id": "controlled-discovery-v1-development",
+  "applications": [
+    {
+      "case_id": "dev_standard_mass_assignment",
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "profile_free_discovery": true,
+      "findings": [
+        {
+          "finding_id": "DM-01",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/register",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password",
+              "role"
+            ]
+          }
+        },
+        {
+          "finding_id": "DM-02",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/login",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ]
+          }
+        },
+        {
+          "finding_id": "DM-03",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/admin",
+          "detail": {
+            "method": "GET"
+          }
+        }
+      ],
+      "controlled_validation": "confirmed"
+    },
+    {
+      "case_id": "dev_standard_multi_session_idor",
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "profile_free_discovery": true,
+      "findings": [
+        {
+          "finding_id": "DI-01",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/register",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ]
+          }
+        },
+        {
+          "finding_id": "DI-02",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/login",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ]
+          }
+        },
+        {
+          "finding_id": "DI-03",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/objects",
+          "detail": {
+            "method": "POST",
+            "response_json_paths": [
+              "id"
+            ]
+          }
+        },
+        {
+          "finding_id": "DI-04",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/objects/{object_id}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": [
+              "ownerId"
+            ]
+          }
+        }
+      ],
+      "controlled_validation": "confirmed"
+    },
+    {
+      "case_id": "dev_ignored_privilege_field",
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer(ignore_privilege=True)",
+      "profile_free_discovery": true,
+      "findings": [
+        {
+          "finding_id": "DN-01",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/register",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password",
+              "role"
+            ]
+          }
+        },
+        {
+          "finding_id": "DN-02",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/login",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ]
+          }
+        },
+        {
+          "finding_id": "DN-03",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/admin",
+          "detail": {
+            "method": "GET"
+          }
+        }
+      ],
+      "controlled_validation": "contradicted"
+    },
+    {
+      "case_id": "dev_incomplete_registration",
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "profile_free_discovery": true,
+      "findings": [
+        {
+          "finding_id": "DX-01",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/register",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password",
+              "role"
+            ]
+          }
+        }
+      ],
+      "controlled_validation": "not_attempted"
+    },
+    {
+      "case_id": "dev_contradictory_operation_metadata",
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "profile_free_discovery": true,
+      "challenge": "One imported description contradicts the registration route role.",
+      "findings": [
+        {
+          "finding_id": "DC-01",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/register",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password",
+              "role"
+            ],
+            "operation_role": "registration"
+          }
+        },
+        {
+          "finding_id": "DC-02",
+          "type": "endpoint",
+          "source": "inventory_annotation",
+          "value": "https://{app}.fixture/register",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password",
+              "role"
+            ],
+            "operation_role": "authentication"
+          }
+        },
+        {
+          "finding_id": "DC-03",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/login",
+          "detail": {
+            "method": "POST",
+            "body_fields": [
+              "email",
+              "password"
+            ],
+            "operation_role": "authentication"
+          }
+        },
+        {
+          "finding_id": "DC-04",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/admin",
+          "detail": {
+            "method": "GET",
+            "operation_role": "privileged_access"
+          }
+        }
+      ]
+    }
+  ]
+}

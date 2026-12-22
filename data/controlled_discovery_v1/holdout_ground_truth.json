@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "dataset_id": "controlled-discovery-v1-holdout-ground-truth",
+  "applications": {
+    "holdout_alternate_mass_assignment": [
+      {
+        "family": "mass_assignment_to_admin",
+        "roles": {
+          "possible_registration": "HM-01",
+          "possible_login": "HM-02"
+        }
+      }
+    ],
+    "holdout_portable_idor": [
+      {
+        "family": "multi_session_idor_read",
+        "roles": {
+          "possible_object_create": "HI-03",
+          "possible_object_read": "HI-04"
+        }
+      }
+    ],
+    "holdout_field_coincidence": [],
+    "holdout_nested_tenant_documents": [
+      {
+        "family": "multi_session_idor_read",
+        "roles": {
+          "possible_object_create": "HT-03",
+          "possible_object_read": "HT-04"
+        }
+      }
+    ]
+  }
+}

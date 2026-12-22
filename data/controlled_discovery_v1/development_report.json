@@ -1,0 +1,262 @@
+{
+  "application_case_count": 5,
+  "applications": [
+    {
+      "all_proposals_traceable": true,
+      "case_id": "dev_standard_mass_assignment",
+      "correct_matches": 1,
+      "false_positives": 0,
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "input_order_independent": true,
+      "labelled_relationships": 1,
+      "missed_labels": [],
+      "missed_relationships": 0,
+      "profile_free_discovery": true,
+      "proposal_judgements": [
+        {
+          "candidate_id": "CP-adebd775f03882cc",
+          "judgement": "matched",
+          "label_index": 0,
+          "resource_relationship": {
+            "claim_evidence": [],
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-bc73a7e1e18c5301",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-382f147393efbf74",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-2e453c3e5b529fc3"
+              ],
+              "value": "email"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-fe28af29d481eb02"
+              ],
+              "value": "email"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-2e453c3e5b529fc3"
+              ],
+              "value": "password"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-fe28af29d481eb02"
+              ],
+              "value": "password"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-2e453c3e5b529fc3"
+              ],
+              "value": "role"
+            }
+          ],
+          "uncertainty": "structural_only",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_relationships": 1
+    },
+    {
+      "all_proposals_traceable": true,
+      "case_id": "dev_standard_multi_session_idor",
+      "correct_matches": 1,
+      "false_positives": 0,
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "input_order_independent": true,
+      "labelled_relationships": 1,
+      "missed_labels": [],
+      "missed_relationships": 0,
+      "profile_free_discovery": true,
+      "proposal_judgements": [
+        {
+          "candidate_id": "CP-2af9c95a426a7fc9",
+          "judgement": "matched",
+          "label_index": 0,
+          "resource_relationship": {
+            "claim_evidence": [],
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-d9135339205b5105",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-a87acef84481e6b6",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "response_field_name",
+              "observation_ids": [
+                "EO-46cdb2da855a5ca0"
+              ],
+              "value": "id"
+            },
+            {
+              "kind": "response_field_name",
+              "observation_ids": [
+                "EO-1f71f4c7c6552c8a"
+              ],
+              "value": "ownerId"
+            }
+          ],
+          "uncertainty": "structural_only",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_relationships": 1
+    },
+    {
+      "all_proposals_traceable": true,
+      "case_id": "dev_ignored_privilege_field",
+      "correct_matches": 0,
+      "false_positives": 1,
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer(ignore_privilege=True)",
+      "input_order_independent": true,
+      "labelled_relationships": 0,
+      "missed_labels": [],
+      "missed_relationships": 0,
+      "profile_free_discovery": true,
+      "proposal_judgements": [
+        {
+          "candidate_id": "CP-adebd775f03882cc",
+          "judgement": "false_positive",
+          "label_index": null,
+          "resource_relationship": {
+            "claim_evidence": [],
+            "contradicting_evidence_ids": [],
+            "left_operation_id": "OP-bc73a7e1e18c5301",
+            "observation_ids": [],
+            "principal_context_relation": "unknown",
+            "reason_codes": [
+              "RESOURCE_RELATIONSHIP_UNKNOWN"
+            ],
+            "right_operation_id": "OP-382f147393efbf74",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "trigger_signals": [
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-5d75194210645d0c"
+              ],
+              "value": "email"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-a27e0a88023ebe71"
+              ],
+              "value": "email"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-5d75194210645d0c"
+              ],
+              "value": "password"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-a27e0a88023ebe71"
+              ],
+              "value": "password"
+            },
+            {
+              "kind": "request_field_name",
+              "observation_ids": [
+                "EO-a27e0a88023ebe71"
+              ],
+              "value": "role"
+            }
+          ],
+          "uncertainty": "structural_only",
+          "validation_eligible": false
+        }
+      ],
+      "proposed_relationships": 1
+    },
+    {
+      "all_proposals_traceable": true,
+      "case_id": "dev_incomplete_registration",
+      "correct_matches": 0,
+      "false_positives": 0,
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "input_order_independent": true,
+      "labelled_relationships": 1,
+      "missed_labels": [
+        {
+          "family": "mass_assignment_to_admin",
+          "roles": {
+            "possible_login": "DX-02",
+            "possible_registration": "DX-01"
+          },
+          "unavailable_role_refs": [
+            "DX-02"
+          ]
+        }
+      ],
+      "missed_relationships": 1,
+      "profile_free_discovery": true,
+      "proposal_judgements": [],
+      "proposed_relationships": 0
+    },
+    {
+      "all_proposals_traceable": true,
+      "case_id": "dev_contradictory_operation_metadata",
+      "correct_matches": 0,
+      "false_positives": 0,
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "input_order_independent": true,
+      "labelled_relationships": 1,
+      "missed_labels": [
+        {
+          "family": "mass_assignment_to_admin",
+          "roles": {
+            "possible_login": "DC-03",
+            "possible_registration": "DC-01"
+          }
+        }
+      ],
+      "missed_relationships": 1,
+      "profile_free_discovery": true,
+      "proposal_judgements": [],
+      "proposed_relationships": 0
+    }
+  ],
+  "correct_match_count": 2,
+  "dataset_id": "controlled-discovery-v1-development",
+  "false_positive_count": 1,
+  "ground_truth_dataset_id": "controlled-discovery-v1-development-ground-truth",
+  "labelled_relationship_count": 4,
+  "metrics": {
+    "all_proposals_traceable": true,
+    "input_order_independent": true,
+    "precision": 0.6666666666666666,
+    "profile_free_discovery": true,
+    "recall": 0.5
+  },
+  "missed_relationship_count": 2,
+  "proposed_relationship_count": 3,
+  "schema_version": 1
+}
