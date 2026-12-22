@@ -235,18 +235,22 @@ def _is_actionable_finding(finding):
     if finding.get("spa_fallback") or finding.get("type") == "spa_fallback_group":
         return False
     grade = str(finding.get("evidence_grade") or "E0")
-    severity = str(finding.get("severity") or "").lower()
-    primary = str(finding.get("primary_class") or "").lower()
+    if grade == "NA":
+        return False
     kind = str(finding.get("type") or "").lower()
+    if grade == "E0" and kind in {"live_response", "endpoint", "hidden_endpoint",
+                                   "discovered_endpoint", "parameter", "configuration"}:
+        return False
+    severity = str(finding.get("severity") or "").lower()
     if grade in {"E2", "E1"}:
         return True
     if severity in {"critical", "high", "medium", "low"}:
         return True
     if kind in {"credential_exposure", "token_leak", "partial_finding"}:
         return True
-    if grade == "NA":
-        return False
-    return primary in IMPORTANT_CLASSES or primary in {"session", "data_flow", "client_policy"}
+    # A class or route label by itself is only a discovery hint. Keep it out of
+    # the beginner-facing bug list until there is a stronger observation.
+    return False
 
 
 def _finding_priority(finding):
@@ -335,7 +339,7 @@ def _event_label(event, index):
     return f"Observation {index}: {_clean(result, 220)}"
 
 
-def render_summary(finding_count, scanner_status, metrics, statuses, findings=None,
+def _render_detailed_summary(finding_count, scanner_status, metrics, statuses, findings=None,
                    hypotheses=None, *, target=None, duration_seconds=None,
                    summary_only=False, guidance=False, belief_state=None,
                    planner_report=None, human_review_events=None, proposals=None, color=False):
@@ -787,4 +791,237 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
 
     lines.append("\nProposals and scanner observations are not proof of exploitability. "
                  "Missing findings or incomplete scans do not establish that the target is secure.")
+    return "\n".join(lines)
+
+
+def _hypothesis_details(hypothesis):
+    if isinstance(hypothesis, dict):
+        return hypothesis
+    to_dict = getattr(hypothesis, "to_dict", None)
+    return to_dict() if callable(to_dict) else {}
+
+
+def _friendly_name(value):
+    words = " ".join(part.casefold() for part in re.split(r"[_\s]+", str(value or "").strip()) if part)
+    for pattern, replacement in ((r"\bsqli\b", "SQL injection"), (r"\bssrf\b", "SSRF"),
+                                 (r"\bidor\b", "IDOR"), (r"\brce\b", "RCE"),
+                                 (r"\bjwt\b", "JWT")):
+        words = re.sub(pattern, replacement, words)
+    return (words[:1].upper() + words[1:]) if words else "Unknown"
+
+
+def _finding_title(finding):
+    kind = str(finding.get("type") or "observation").casefold()
+    known = {
+        "credential_exposure": "Credential-like value found in a public resource",
+        "token_leak": "Token-like value may be exposed",
+        "ssrf": "Server-side request check",
+        "access_control": "Access-control observation",
+        "login_route": "Login route observed",
+        "hidden_endpoint": "Unlisted route discovered",
+        "discovered_endpoint": "Application route discovered",
+        "parameter": "Input parameter discovered",
+        "endpoint": "Application endpoint observed",
+    }
+    return known.get(kind, _friendly_name(kind))
+
+
+def _compact_step_result(step, event, index, target):
+    method = _clean((step or {}).get("method", "GET"), 12).upper()
+    path = _route((step or {}).get("path") or (step or {}).get("url"))
+    if isinstance(event, dict):
+        method = _clean(event.get("method") or method, 12).upper()
+        path = _route(event.get("url") or (step or {}).get("path") or (step or {}).get("url"))
+        status_code = event.get("status_code")
+        checks = event.get("assertions") if isinstance(event.get("assertions"), list) else []
+        passed = sum(isinstance(item, dict) and item.get("passed") is True for item in checks)
+        total = sum(isinstance(item, dict) for item in checks)
+        if event.get("ok") is True:
+            detail = f"returned HTTP {status_code}" if type(status_code) is int else "completed"
+            expectation = (step or {}).get("expect") if isinstance((step or {}).get("expect"), dict) else {}
+            field_checks = expectation.get("json_equals") if isinstance(expectation.get("json_equals"), dict) else {}
+            checked_fields = [_clean(field, 64) for field in field_checks]
+            if checked_fields:
+                detail += " and response checks passed for " + ", ".join(checked_fields[:3])
+            elif total:
+                detail += f" and {passed} of {total} checks passed"
+            else:
+                detail += " and the step passed"
+            return f"Step {index} passed: {method} {path} {detail}."
+        if event.get("ok") is False:
+            detail = f"returned HTTP {status_code}" if type(status_code) is int else "did not pass its checks"
+            return f"Step {index} did not pass: {method} {path} {detail}."
+        if event.get("error"):
+            return f"Step {index} stopped: {_clean(event.get('error'), 100)}."
+    return f"Step {index} was not reached: {method} {path}."
+
+
+def _render_short_finding(finding, index, target, color):
+    fid = _clean(finding.get("finding_id") or finding.get("id") or f"finding {index}", 32)
+    grade = str(finding.get("evidence_grade") or "E0")
+    evidence_label = {
+        "E2": "independently corroborated",
+        "E1": "strong single observation",
+        "E0": "unconfirmed signal",
+        "NA": "not assessed",
+    }.get(grade, "unconfirmed signal")
+    route = _route(finding.get("value"))
+    title = _finding_title(finding)
+    lines = ["  " + _bold(f"{title} — {evidence_label}", color),
+             f"    Route: {route} (reference {fid})"]
+    establishes = finding.get("what_this_establishes")
+    unvalidated = finding.get("what_this_does_not_establish")
+    if establishes:
+        lines.append("    Observed: " + _clean(establishes, 220))
+    if unvalidated:
+        lines.append("    Still unknown: " + _clean(unvalidated, 220))
+    steps = [step for step in (finding.get("validation_steps") or []) if isinstance(step, dict)]
+    if steps:
+        lines.append("    Reproduction check:")
+        for step_index, step in enumerate(steps[:2], 1):
+            lines.append(f"      {step_index}. {_clean(step.get('title', 'Repeat this check'), 100)}")
+            lines.append(f"         {_curl_command(step, target)}")
+            if step.get("expected"):
+                lines.append("         Look for: " + _clean(step["expected"], 180))
+    else:
+        lines.append("    Reproduction: the scan did not save a safe replay command for this observation.")
+    return lines
+
+
+def _group_similar_signals(findings):
+    """Collapse repeated scanner hits of the same credential-exposure pattern."""
+    groups = {}
+    for finding in sorted(findings, key=_finding_priority):
+        key = ("credential_exposure" if finding.get("type") == "credential_exposure"
+               else f"{finding.get('type')}:{_route(finding.get('value'))}")
+        if key not in groups:
+            groups[key] = [finding, 0]
+        groups[key][1] += 1
+    return list(groups.values())
+
+
+def render_summary(finding_count, scanner_status, metrics, statuses, findings=None,
+                   hypotheses=None, *, target=None, duration_seconds=None,
+                   summary_only=False, guidance=False, belief_state=None,
+                   planner_report=None, human_review_events=None, proposals=None,
+                   color=False, verbose=False, report_file=None):
+    """Render a beginner-friendly result by default, with an opt-in technical view."""
+    if verbose:
+        return _render_detailed_summary(
+            finding_count, scanner_status, metrics, statuses, findings,
+            hypotheses, target=target, duration_seconds=duration_seconds,
+            summary_only=summary_only, guidance=guidance, belief_state=belief_state,
+            planner_report=planner_report, human_review_events=human_review_events,
+            proposals=proposals, color=color,
+        )
+
+    findings = [item for item in (findings or []) if isinstance(item, dict)]
+    hypotheses = list(hypotheses or [])
+    confirmed = [item for item in hypotheses if _field(item, "status", "") == "confirmed"]
+    lines = ["", _bold("SCAN RESULT", color) + " — " + _target_label(target)]
+    if duration_seconds is not None:
+        lines.append(f"Run time: {max(0.0, float(duration_seconds)):.1f} seconds")
+    lines.append(f"Scanner results: {len(scanner_status or {})} scanner(s); {finding_count} observations collected")
+    lines.append(f"Findings recorded: {finding_count}")
+
+    from validation.evidence import evidence_assessment
+    evidence_counts = Counter(item.get("evidence_grade", "E0") for item in findings)
+    verified_findings = [item for item in findings if item.get("evidence_grade") == "E2"]
+    strong_findings = [item for item in findings if str(item.get("evidence_grade") or "E0") == "E1"]
+    signals = [item for item in findings if str(item.get("evidence_grade") or "E0") == "E0"
+               and _is_actionable_finding(item)]
+
+    if confirmed:
+        lines.extend(["", _bold("*** CONFIRMED CHAIN(S) ***", color)])
+        lines.append(f"The tool marked {len(confirmed)} chain(s) confirmed in this run.")
+        if summary_only:
+            lines.append("Detailed chain steps were omitted by --summary-only.")
+        else:
+            for index, hypothesis in enumerate(confirmed[:5], 1):
+                chain = _field(hypothesis, "chain_type", "unknown")
+                grade = evidence_assessment(
+                    _field(hypothesis, "evidence", []) or [],
+                    status=_field(hypothesis, "status"),
+                )["grade"]
+                lines.append("  " + _bold(f"{index}. {_friendly_name(chain)}", color))
+                if grade == "E2":
+                    lines.append("     Evidence was independently corroborated.")
+                elif grade == "E1":
+                    lines.append("     A strong final-effect check passed once; independent corroboration is still missing.")
+                else:
+                    lines.append(f"     Evidence review is still needed (grade {grade}).")
+                steps = _field(hypothesis, "steps", []) or []
+                evidence = _field(hypothesis, "evidence", []) or []
+                lines.append("     Reproduce the chain")
+                for step_index, step in enumerate(steps, 1):
+                    event = evidence[step_index - 1] if step_index <= len(evidence) else None
+                    result = "PASSED" if isinstance(event, dict) and event.get("ok") is True else "CHECK"
+                    lines.append(f"       {step_index}. [{result}] {_curl_command(step, target)}")
+            if len(confirmed) > 5:
+                lines.append(f"  Plus {len(confirmed) - 5} more confirmed chain(s).")
+    else:
+        lines.extend(["", _bold("*** NO CHAINS CONFIRMED ***", color)])
+        lines.append(f"The run checked {len(hypotheses)} chain idea(s). None passed every required check.")
+
+        if not summary_only:
+            partials = []
+            for hypothesis in hypotheses:
+                details = _hypothesis_details(hypothesis)
+                evidence = _field(hypothesis, "evidence", []) or []
+                if any(isinstance(event, dict) and event.get("ok") is True for event in evidence):
+                    partials.append((hypothesis, details, evidence))
+            if partials:
+                lines.extend(["", _bold("PARTIAL RESULTS — useful progress, chain still unconfirmed", color)])
+                for hypothesis, details, evidence in partials[:3]:
+                    chain = _field(hypothesis, "chain_type", "unknown")
+                    lines.append("  " + _bold(_friendly_name(chain), color))
+                    steps = _field(hypothesis, "steps", []) or []
+                    for step_index, event in enumerate(evidence[:4], 1):
+                        step = steps[step_index - 1] if step_index <= len(steps) else {}
+                        lines.append("    " + _compact_step_result(step, event, step_index, target))
+                    review = details.get("human_review") if isinstance(details, dict) else {}
+                    if isinstance(review, dict) and review.get("status") == "deferred":
+                        lines.append("    The remaining check was deferred during review.")
+                    elif len(evidence) < len(steps):
+                        lines.append("    Remaining planned checks were not run")
+                        for next_index, next_step in enumerate(steps[len(evidence):], len(evidence) + 1):
+                            lines.append(f"      {next_index}. {_step_label(next_step, next_index)}")
+                    lines.append("    This shows an intermediate result. It does not prove the complete chain.")
+
+        lines.extend(["", _bold("INDIVIDUAL FINDINGS", color)])
+        if summary_only:
+            lines.append(f"Individually corroborated: {len(verified_findings)}; strong observations: {len(strong_findings)}; unconfirmed leads: {len(signals)}; not assessed: {evidence_counts.get('NA', 0)}.")
+        else:
+            if verified_findings:
+                lines.append(f"{len(verified_findings)} individual finding(s) were independently corroborated.")
+                for index, finding in enumerate(sorted(verified_findings, key=_finding_priority)[:3], 1):
+                    lines.extend(_render_short_finding(finding, index, target, color))
+            else:
+                lines.append("No standalone vulnerability was independently confirmed by the recorded evidence.")
+            possible = sorted(strong_findings + signals, key=_finding_priority)
+            if possible:
+                examples = _group_similar_signals(possible)
+                lines.append(f"Possible leads ({len(possible)} unconfirmed observations across {len(examples)} type(s)):")
+                for index, (finding, group_count) in enumerate(examples[:3], 1):
+                    lines.extend(_render_short_finding(finding, index, target, color))
+                    if group_count > 1:
+                        lines.append(f"    The same signal appeared on {group_count} resources; one example is shown.")
+                if len(examples) > 3:
+                    lines.append(f"  Plus {len(examples) - 3} lower-priority finding type(s).")
+            if not verified_findings and not possible:
+                lines.append("The scan recorded routes and scanner observations, but no individual bug met the evidence threshold.")
+            not_assessed = evidence_counts.get("NA", 0)
+            if not_assessed:
+                lines.append(f"{not_assessed} observation(s) could not be checked because a usable response was unavailable.")
+
+    scanner_problems = [(name, state) for name, state in sorted((scanner_status or {}).items())
+                        if str(state).casefold() not in {"completed", "complete", "success", "ok"}]
+    if scanner_problems:
+        lines.append("Scanner limits: " + ", ".join(
+            f"{_clean(name, 24)} {_clean(state, 32)}" for name, state in scanner_problems[:5]))
+    lines.append("A result not confirmed in this run does not mean the target is safe.")
+    if report_file:
+        lines.append("Full technical evidence: " + _clean(report_file, 240))
+    elif not summary_only:
+        lines.append("Use --verbose-report for the full technical terminal output.")
     return "\n".join(lines)

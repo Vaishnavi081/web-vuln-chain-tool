@@ -42,12 +42,12 @@ def test_citations_are_grounded_and_raw_evidence_is_not_printed():
 
 def test_terminal_summary_never_includes_defensive_guidance():
     output = render_summary(1, {"nuclei": "timed_out"}, {}, ["inconclusive"],
-                            findings=[{"type": "endpoint"}])
+                            findings=[{"type": "endpoint"}], verbose=True)
     assert "inconclusive=1" in output
     assert "nuclei=timed_out" in output
     assert "DEFENSIVE GUIDANCE" not in output
     guided = render_summary(1, {"nuclei": "timed_out"}, {}, ["inconclusive"],
-                            findings=[{"type": "endpoint"}], guidance=True)
+                            findings=[{"type": "endpoint"}], guidance=True, verbose=True)
     assert "DEFENSIVE GUIDANCE" not in guided
 
 

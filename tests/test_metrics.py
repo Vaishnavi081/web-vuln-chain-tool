@@ -116,9 +116,9 @@ def test_cli_summary_with_fixture_results(tmp_path, monkeypatch, baseline_enable
     terminal = capsys.readouterr().out
     assert "SCAN RESULT" in terminal
     assert "Findings recorded: 1" in terminal
-    assert "none; no hypotheses to validate" in terminal
-    assert "Hypotheses still needing evidence review:" in terminal
-    assert "Evidence grades:" in terminal
+    assert "The run checked 0 chain idea(s). None passed every required check." in terminal
+    assert "Individually corroborated: 0" in terminal
+    assert "unconfirmed leads:" in terminal
     assert result["findings_count"] == 1
     assert result["metrics"]["baseline_findings_count"] == (0 if baseline_enabled else None)
     assert report.stat().st_mode & 0o077 == 0

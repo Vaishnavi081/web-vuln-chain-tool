@@ -368,6 +368,10 @@ Examples:
         help="Keep the final CLI summary aggregate-only; if --output is set, export aggregate JSON only.",
     )
     parser.add_argument(
+        "--verbose-report", action="store_true",
+        help="Show the full technical findings and validation details in the terminal.",
+    )
+    parser.add_argument(
         "--benchmark-labels", metavar="FILE",
         help="Read expected chain-family labels for this target for benchmark scoring.",
     )
@@ -701,7 +705,7 @@ def main(argv=None):
     credential_vault.attach(hypotheses)
     credential_vault.clear()
     print(f"      ✓ {len(hypotheses)} hypotheses proposed")
-    if not args.summary_only:
+    if args.verbose_report and not args.summary_only:
         for h in hypotheses:
             source_tag = f"[{h.source}|{h.confidence:.2f}]"
             print(f"        • [{h.chain_type}] {source_tag} {h.reasoning[:70]}…")
@@ -805,7 +809,7 @@ def main(argv=None):
         findings = annotate_findings(findings)
         print(f"      ✓ Added {len(live_observations)} live observations to the finding set")
     print(f"\n      ✓ {len(confirmed)} chains confirmed in Pass 1")
-    if not args.summary_only:
+    if args.verbose_report and not args.summary_only:
         for c in confirmed:
             print(
                 f"        • [{c.chain_type}] via {c.source} steps "
@@ -942,7 +946,7 @@ def main(argv=None):
                 if c2.chain_type not in confirmed_types:
                     confirmed.append(c2)
                     confirmed_types.add(c2.chain_type)
-                    if not args.summary_only:
+                    if args.verbose_report and not args.summary_only:
                         print(f"        • [{c2.chain_type}] via {c2.source} "
                               f"(confidence={c2.confidence:.2f}) — NEW from Pass 2")
     elif acquired_context and has_initial_auth:
@@ -990,7 +994,7 @@ def main(argv=None):
 
     print(f"\n      ✓ Total confirmed chains: {len(confirmed)}")
 
-    if not args.summary_only:
+    if args.verbose_report and not args.summary_only:
         for hypothesis in hypotheses:
             if hypothesis.status != "confirmed":
                 print(f"      [{hypothesis.status}] {hypothesis.chain_type}: {hypothesis.validation_reason}")
@@ -1088,10 +1092,11 @@ def main(argv=None):
     from cascade.L2_belief import build_belief_state
     belief_state = build_belief_state(findings, hypotheses, scanner_status)
     metrics["belief_truth_counts"] = belief_state["truth_counts"]
-    print_report(metrics, baseline_count)
+    if args.verbose_report:
+        print_report(metrics, baseline_count)
 
     # Print Proof-of-Concept curl commands for confirmed chains
-    if confirmed and not args.summary_only:
+    if confirmed and args.verbose_report and not args.summary_only:
         print("\n" + "=" * 55)
         print("  REPRODUCIBLE PROOF-OF-CONCEPT (PoC) CHAINS")
         print("=" * 55)
@@ -1116,6 +1121,8 @@ def main(argv=None):
         human_review_events=review_events,
         proposals=proposals,
         color=sys.stdout.isatty() and "NO_COLOR" not in os.environ,
+        verbose=args.verbose_report,
+        report_file=args.output,
     ))
 
     # Optional export to JSON

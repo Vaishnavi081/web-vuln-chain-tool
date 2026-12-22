@@ -82,7 +82,7 @@ def test_product_metadata_stays_out_of_model_prompt_and_in_local_summary():
     proposals, status = finding_first_proposals([finding], query_model=model)
     assert status == "completed" and len(proposals) == 1
     assert proposals[0]["claims"] == []
-    summary = render_summary(1, {}, {}, [], findings=[finding], proposals=proposals)
+    summary = render_summary(1, {}, {}, [], findings=[finding], proposals=proposals, verbose=True)
     assert "Response header reports product nginx, version 1.25.2" in summary
     assert "Scanner template metadata lists product nginx, version 1.20.1" in summary
     assert proposals[0]["supporting_finding_ids"] == ["F-1"]
@@ -155,7 +155,8 @@ def test_final_human_outcome_is_separate_from_machine_grade(tmp_path):
     joined = summarize_review_ledger(path, "run-1", [hypothesis], proposals)
     assert joined["joined"]["final_outcome"] == {"partial": 1, "deferred": 1}
     assert joined["accuracy"] is None
-    summary = render_summary(0, {}, {}, ["observed"], hypotheses=[hypothesis], proposals=proposals)
+    summary = render_summary(0, {}, {}, ["observed"], hypotheses=[hypothesis], proposals=proposals,
+                             verbose=True)
     assert "Final human judgment: partial" in summary
     assert "Advisory only: no request was executed" in summary
 

@@ -16,7 +16,7 @@ def test_form_replay_uses_form_encoding_and_redacts_secret():
 
 
 def test_summary_accepts_derived_outcome_values():
-    output = render_summary(0, {}, {}, ["partial"], hypotheses=[])
+    output = render_summary(0, {}, {}, ["partial"], hypotheses=[], verbose=True)
     assert "Recorded validation outcomes: partial=1" in output
 
 
@@ -24,7 +24,7 @@ def test_hypothesis_derived_partial_outcome_is_available_to_cli():
     hypothesis = Hypothesis("example", [], "", status="failed", evidence=[{"ok": True}])
     assert hypothesis.to_dict()["outcome"] == "partial"
     output = render_summary(0, {}, {}, [hypothesis.to_dict()["outcome"]],
-                            hypotheses=[hypothesis])
+                            hypotheses=[hypothesis], verbose=True)
     assert "Recorded validation outcomes: partial=1" in output
 
 
@@ -44,7 +44,7 @@ def test_summary_prints_finding_replay_recipe_and_unvalidated_limit():
         }],
     }
     output = render_summary(1, {}, {"finding_class_counts": {"injection": 1}}, [],
-                            findings=[finding], target="http://example.test")
+                            findings=[finding], target="http://example.test", verbose=True)
     assert "Means: A query parameter was observed." in output
     assert "Still unvalidated: It does not establish injection." in output
     assert "Reproducible validation steps" in output
@@ -62,7 +62,7 @@ def test_summary_prints_chain_playbook_and_rag_provenance():
     )
     output = render_summary(0, {}, {"rag_enabled": True, "llm_enabled": True,
                                    "reasoning_mode": "hybrid"}, ["failed"],
-                            hypotheses=[hypothesis], target="http://example.test")
+                            hypotheses=[hypothesis], target="http://example.test", verbose=True)
     assert "Reasoning: TF-IDF RAG enabled; LLM enabled; mode=hybrid" in output
     assert "RAG context: retrieved 2/4 findings (F-001, F-002)" in output
     assert "Reproducible chain validation" in output
@@ -101,7 +101,7 @@ def test_individual_findings_fallback_prioritizes_bugs_and_explains_no_chain():
     output = render_summary(
         2, {}, {"finding_class_counts": {"configuration": 1, "data_flow": 1}},
         ["failed"], findings=findings, hypotheses=[hypothesis],
-        target="http://example.test",
+        target="http://example.test", verbose=True,
     )
     assert "INDIVIDUAL FINDINGS (chaining not confirmed)" in output
     assert "Why chaining was not confirmed:" in output
@@ -112,3 +112,61 @@ def test_individual_findings_fallback_prioritizes_bugs_and_explains_no_chain():
     assert "<OWNER_TEST_ID>" in output
     assert "secret" not in output
     assert "1 discovery-only endpoint(s) / SPA fallback(s) omitted" in output
+
+
+def test_beginner_summary_highlights_partial_chain_and_next_unrun_step():
+    hypothesis = Hypothesis(
+        "mass_assignment_to_admin", [], "",
+        steps=[
+            {"method": "POST", "path": "/api/Users",
+             "expect": {"status_in": [200, 201], "json_equals": {"data.role": "admin"}}},
+            {"method": "POST", "path": "/rest/user/login"},
+            {"method": "GET", "path": "/api/Users"},
+        ],
+        status="inconclusive",
+        evidence=[{"method": "POST", "url": "http://example.test/api/Users",
+                   "status_code": 201, "ok": True,
+                   "assertions": [{"name": "status_in", "passed": True},
+                                  {"name": "json_equals", "passed": True}]}],
+    )
+    output = render_summary(2, {"nuclei": "completed"}, {}, ["inconclusive"],
+                            hypotheses=[hypothesis], target="http://example.test")
+    assert "*** NO CHAINS CONFIRMED ***" in output
+    assert "PARTIAL RESULTS" in output
+    assert "Mass assignment to admin" in output
+    assert "Step 1 passed: POST /api/Users returned HTTP 201 and response checks passed for data.role." in output
+    assert "Remaining planned checks were not run" in output and "POST /rest/user/login" in output
+    assert "GET /api/Users" in output
+    assert "does not prove the complete chain" in output
+
+
+def test_beginner_summary_labels_signals_and_shows_safe_reproduction():
+    finding = {
+        "finding_id": "F-036", "type": "credential_exposure", "primary_class": "exposure",
+        "value": "https://example.test/main.js", "evidence_grade": "E0",
+        "what_this_establishes": "A credential-like value was detected.",
+        "what_this_does_not_establish": "Its validity is unknown.",
+        "validation_steps": [{"title": "Repeat the safe check", "method": "GET",
+                              "path": "/main.js", "expected": "Review the response."}],
+    }
+    output = render_summary(1, {}, {}, [], findings=[finding], target="https://example.test")
+    assert "*** NO CHAINS CONFIRMED ***" in output
+    assert "No standalone vulnerability was independently confirmed" in output
+    assert "Credential-like value found in a public resource — unconfirmed signal" in output
+    assert "curl -sS -i -X GET https://example.test/main.js" in output
+    assert "FINDINGS (1)" not in output
+
+
+def test_confirmed_chain_is_prominent_and_includes_reproduction_steps():
+    hypothesis = Hypothesis(
+        "idor", [], "", steps=[{"method": "GET", "path": "/api/item/1"}],
+        status="confirmed", evidence=[{"method": "GET", "url": "https://example.test/api/item/1",
+                                      "status_code": 200, "ok": True}],
+    )
+    output = render_summary(0, {}, {}, ["confirmed"], hypotheses=[hypothesis],
+                            target="https://example.test")
+    assert "*** CONFIRMED CHAIN(S) ***" in output
+    assert "IDOR" in output
+    assert "Reproduce the chain" in output
+    assert "curl -sS -i -X GET https://example.test/api/item/1" in output
+    assert "*** NO CHAINS CONFIRMED ***" not in output

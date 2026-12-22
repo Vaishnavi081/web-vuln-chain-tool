@@ -728,12 +728,14 @@ The JSON report contains the target, run ID and artifact directory, scanner outc
 profile, normalized findings, proposed hypotheses, confirmed chains, execution evidence,
 curl examples, and benchmark metrics. A run with no normalized findings still writes
 an empty-result report and continues through final reporting. When `--output report.json`
-is supplied, the live run writes only the requested JSON file. The CLI summary is
-printed directly to the terminal and includes per-finding meaning and limitations,
-planned chain steps, recorded responses, evidence grades, review requirements, scanner
-outcomes, duration, and coverage gaps. `--summary-only` keeps the final CLI summary
-aggregate-only and, when `--output` is supplied, does the same for the JSON export. Missing findings do
-not establish that the target is secure.
+is supplied, the live run writes only the requested JSON file. The default terminal
+summary starts with a clear chain verdict. Confirmed chains are highlighted with
+reproduction commands. If no chain is confirmed, it shows any successful intermediate
+checks and then the strongest individual findings or unconfirmed leads with available
+reproduction commands. Repeated scanner observations stay in the JSON report.
+Use `--verbose-report` to print the full technical finding and validation detail in the
+terminal. `--summary-only` keeps the terminal and JSON output aggregate-only. Missing
+findings do not establish that the target is secure.
 The JSON remains the machine-readable source of truth; existing JSON reports can
 also be rendered later with `exploit-chain report report.json -o report.md`.
 
@@ -832,7 +834,8 @@ For a shareable summary, add `--summary-only` to `--output summary.json`.
 The summary file includes a run ID, elapsed time, settings, scanner artifact availability
 and outcome counts. It omits the target URL, raw findings, steps, credentials and response
 content. `--summary-only` also suppresses per-finding and per-hypothesis details in the
-final terminal summary. Other terminal logs, scanner artifacts and detailed exports can contain
+final terminal summary. `--verbose-report` prints that technical detail when summary-only
+is not enabled. Other terminal logs, scanner artifacts and detailed exports can contain
 sensitive material.
 
 Reports use schema version 2. The confirmation rate counts confirmed hypotheses divided

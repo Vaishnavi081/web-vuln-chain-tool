@@ -289,6 +289,7 @@ def test_rejected_hypothesis_stays_in_summary_with_standalone_finding():
         1, {}, {}, [hypothesis.to_dict()["outcome"]],
         findings=[finding], hypotheses=[hypothesis], target="https://fixture.invalid",
         human_review_events=events,
+        verbose=True,
     )
 
     assert approved == []
