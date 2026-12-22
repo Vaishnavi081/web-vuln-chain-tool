@@ -14,6 +14,7 @@ import sys
 import time
 import tempfile
 import urllib.parse
+import yaml
 from uuid import uuid4
 from datetime import datetime, timezone
 
@@ -31,7 +32,8 @@ from config.scope import ScopeContract, ScopeViolation
 from cascade.L5_executor.oracle import LabOracle
 from recon.recon_pipeline import run_recon
 from recon.katana_runner import run_katana
-from normalize.normalizer import normalize
+from normalize.normalizer import normalize, deduplicate
+from normalize.imported_specs import import_har, import_openapi
 from normalize.profile_routes import declared_profile_routes
 from normalize.interpretation import annotate_findings, promote_partial_findings, hypothesis_outcome, FINDING_CLASSES
 from reasoning.agentic_loop import generate_hypotheses
@@ -310,6 +312,14 @@ Examples:
         help="Require mapped seeded-canary checks from a private local-lab oracle manifest.",
     )
     parser.add_argument(
+        "--openapi", action="append", default=[], metavar="FILE",
+        help="Add passive route hints from an OpenAPI JSON/YAML file. Can be repeated.",
+    )
+    parser.add_argument(
+        "--har", action="append", default=[], metavar="FILE",
+        help="Add passive route hints from a HAR file, keeping only exact-target-origin entries. Can be repeated.",
+    )
+    parser.add_argument(
         "--audience", choices=("guided", "professional"), default="guided",
         help="Review presentation for learners or professional assessors (default: guided).",
     )
@@ -377,9 +387,9 @@ Examples:
     )
     parser.add_argument(
         "--profile",
-        choices=("generic", "juice-shop", "test-fixture"),
         default=os.getenv("APP_PROFILE", "generic"),
-        help="Application request profile used by curated workflows.",
+        metavar="NAME_OR_FILE",
+        help="Built-in profile name or a local JSON/YAML application profile file.",
     )
     parser.add_argument(
         "--reasoning-mode",
@@ -464,6 +474,23 @@ def main(argv=None):
         scope.check_active()
     except (OSError, ValueError, ScopeViolation) as exc:
         parser.error(f"Invalid scope contract: {exc}")
+    try:
+        profile_spec = get_profile(args.profile)
+    except (OSError, ValueError, json.JSONDecodeError, yaml.YAMLError) as exc:
+        parser.error(f"Invalid application profile: {exc}")
+    imported_route_hints = []
+    imported_artifact_stats = []
+    try:
+        for artifact in args.openapi:
+            imported, stats = import_openapi(artifact, target)
+            imported_route_hints.extend(imported)
+            imported_artifact_stats.append(("OpenAPI", artifact, stats))
+        for artifact in args.har:
+            imported, stats = import_har(artifact, target)
+            imported_route_hints.extend(imported)
+            imported_artifact_stats.append(("HAR", artifact, stats))
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        parser.error(f"Cannot import route artifact: {exc}")
     lab_oracle = None
     if args.lab_oracle:
         try:
@@ -591,8 +618,20 @@ def main(argv=None):
         katana_path=recon_paths.get("katana"),
         arjun_path=recon_paths.get("arjun"),
     )
+    if imported_route_hints:
+        findings = annotate_findings(deduplicate([*findings, *imported_route_hints]))
+        print(f"      ✓ Added {len(imported_route_hints)} passive route hint(s) from supplied artifacts")
+    for artifact_kind, artifact_path, artifact_stats in imported_artifact_stats:
+        safe_path = os.path.basename(str(artifact_path))
+        imported_count = artifact_stats.get("routes_imported",
+                         artifact_stats.get("same_origin_entries_imported", 0))
+        ignored = artifact_stats.get("entries_skipped_for_origin", 0)
+        detail = f"{artifact_kind} {safe_path}: {imported_count} route hint(s)"
+        if ignored:
+            detail += f", {ignored} out-of-origin entry/entries ignored"
+        print(f"      Artifact input: {detail}")
     profile_route_findings = declared_profile_routes(
-        findings, get_profile(args.profile), target_url,
+        findings, profile_spec, target_url,
     )
     if profile_route_findings:
         findings = annotate_findings([*findings, *profile_route_findings])

@@ -338,6 +338,7 @@ _CHAIN_SIGNAL_TERMS = {
     "cors_misconfig_to_data_theft": ("api", "user", "profile", "account", "cors"),
     "open_redirect_to_auth_theft": ("redirect", "callback", "return", "next", "oauth"),
     "idor_to_account_takeover": ("user", "profile", "account", "order", "basket"),
+    "multi_session_idor_read": ("object", "record", "resource", "idor", "bola"),
     "ssti_to_rce": ("render", "template", "preview", "search", "query", "greeting"),
     "python_eval_to_rce": ("python", "flask", "werkzeug", "eval", "exec", "execute",
                             "formula", "expression", "code", "calculate"),
@@ -469,6 +470,24 @@ def _chain_has_signal(chain_type: str, findings: list[dict]) -> bool:
 
 def _chain_is_supported(chain_type: str, findings: list[dict], profile: str) -> bool:
     """Require positive evidence and request conventions before planning a family."""
+    if chain_type == "multi_session_idor_read":
+        workflow = get_profile(profile).get("idor_workflow")
+        if not isinstance(workflow, dict):
+            return False
+        required = (
+            ("register_path", "POST"), ("login_path", "POST"),
+            ("create_path", "POST"), ("object_path", "GET"),
+        )
+        observed = set()
+        for item in findings:
+            if not isinstance(item, dict) or item.get("type") not in {
+                    "endpoint", "hidden_endpoint", "discovered_endpoint", "declared_endpoint"}:
+                continue
+            detail = item.get("detail") if isinstance(item.get("detail"), dict) else {}
+            observed.add((_route_path(_clean_path(item.get("value"))),
+                          str(detail.get("method", "GET")).upper()))
+        return all((_route_path(workflow.get(key)), method) in observed
+                   for key, method in required)
     if chain_type in {"nosql_injection_login", "credential_login"}:
         return _chain_has_signal(chain_type, findings)
     if chain_type == "mass_assignment_to_admin":
@@ -878,6 +897,114 @@ def _infer_json_merge_path(findings: list[dict]) -> str:
     return "/api/settings"
 
 
+def _build_multi_session_idor_hypothesis(findings: list[dict], profile_spec: dict,
+                                         workflow: dict) -> Hypothesis | None:
+    """Build a profile-bound, two-regular-user BOLA read check."""
+    if not isinstance(workflow, dict):
+        return None
+    try:
+        register_path = _clean_path(workflow["register_path"])
+        login_path = _clean_path(workflow["login_path"])
+        create_path = _clean_path(workflow["create_path"])
+        object_path = _clean_path(workflow["object_path"])
+        email_field = workflow["email_field"]
+        password_field = workflow["password_field"]
+        auth_header = workflow["auth_header"]
+        auth_prefix = workflow["auth_prefix"]
+        token_path = workflow["token_path"]
+        actor_id_path = workflow["principal_id_path"]
+        actor_role_path = workflow["principal_role_path"]
+        object_id_path = workflow["object_id_path"]
+        owner_id_path = workflow["owner_id_path"]
+        marker_path = workflow["marker_path"]
+        marker_field = workflow["marker_field"]
+    except (KeyError, TypeError):
+        return None
+    if not all(isinstance(value, str) and value for value in (
+            register_path, login_path, create_path, object_path, token_path,
+            email_field, password_field, auth_header,
+            actor_id_path, actor_role_path, object_id_path, owner_id_path,
+            marker_path, marker_field)) or not isinstance(auth_prefix, str):
+        return None
+
+    uid = _unique_id()
+    domain = str(profile_spec.get("registration_domain") or "example.test")
+    repeat_field = profile_spec.get("registration_repeat_field")
+    credentials = {
+        "owner_email": f"idor_owner_{uid}@{domain}",
+        "owner_password": f"Check-{uid}-Owner!",
+        "actor_email": f"idor_actor_{uid}@{domain}",
+        "actor_password": f"Check-{uid}-Actor!",
+        "owner_marker": f"owner-marker-{uid}",
+    }
+    headers = {"Content-Type": "application/json"}
+
+    def registration_body(identity: str) -> dict:
+        body = {email_field: "{{" + identity + "_email}}",
+                password_field: "{{" + identity + "_password}}"}
+        if isinstance(repeat_field, str) and repeat_field:
+            body[repeat_field] = "{{" + identity + "_password}}"
+        return body
+
+    def session_header(variable: str) -> dict:
+        return {auth_header: auth_prefix + "{{" + variable + "}}"}
+
+    bound_object_path = re.sub(r"\{[^{}]+\}", "{{object_id}}", object_path)
+    steps = [
+        {"step_id": "OWNER-REGISTER", "method": "POST", "path": register_path,
+         "headers": headers, "body": registration_body("owner"),
+         "expect": {"status_in": [200, 201]},
+         "note": "Create the first fresh regular test account"},
+        {"step_id": "OWNER-LOGIN", "method": "POST", "path": login_path,
+         "headers": headers,
+         "body": {email_field: "{{owner_email}}", password_field: "{{owner_password}}"},
+         "expect": {"status": 200},
+         "extract": {"owner_token": token_path, "owner_id": actor_id_path},
+         "note": "Sign in as the object owner and capture its identity"},
+        {"step_id": "OWNER-CREATE", "method": "POST", "path": create_path,
+         "headers": {**session_header("owner_token"), **headers},
+         "body": {marker_field: "{{owner_marker}}"},
+         "expect": {"status_in": [200, 201], "json_equals": {
+             owner_id_path: "{{owner_id}}", marker_path: "{{owner_marker}}",
+         }},
+         "extract": {"object_id": object_id_path},
+         "note": "Create a uniquely marked object as the owner"},
+        {"step_id": "OWNER-READ", "method": "GET", "path": bound_object_path,
+         "headers": session_header("owner_token"), "body": None,
+         "expect": {"status": 200, "json_equals": {
+             owner_id_path: "{{owner_id}}", marker_path: "{{owner_marker}}",
+         }},
+         "note": "Check that the owner can read the new object"},
+        {"step_id": "ACTOR-REGISTER", "method": "POST", "path": register_path,
+         "headers": headers, "body": registration_body("actor"),
+         "expect": {"status_in": [200, 201]},
+         "note": "Create a second, distinct regular test account"},
+        {"step_id": "ACTOR-LOGIN", "method": "POST", "path": login_path,
+         "headers": headers,
+         "body": {email_field: "{{actor_email}}", password_field: "{{actor_password}}"},
+         "expect": {"status": 200},
+         "extract": {"actor_token": token_path, "principal_id": actor_id_path,
+                     "principal_role": actor_role_path},
+         "note": "Sign in as the second user and record its regular-user identity"},
+        {"step_id": "ACTOR-READ", "method": "GET", "path": bound_object_path,
+         "headers": session_header("actor_token"), "body": None,
+         "expect": {"status": 200},
+         "confirm": {
+             "json_equals": {marker_path: "{{owner_marker}}"},
+             "json_not_equals": {owner_id_path: "{{principal_id}}"},
+         },
+         "note": "Check whether the second user can read the owner's marked object"},
+    ]
+    return Hypothesis(
+        chain_type="multi_session_idor_read", findings_used=findings,
+        reasoning=("Profile-bound two-account check. The owner creates and reads a unique object, "
+                   "then a separate regular account requests that object and is checked against "
+                   "the recorded owner identity."),
+        confidence=0.75, source="fallback", steps=steps,
+        runtime_secrets=credentials,
+    )
+
+
 def _get_fallback_hypotheses(findings: list[dict], profile: str = "generic") -> dict[str, Hypothesis]:
     """Returns generic fallback hypotheses derived from ACTUAL discovered endpoints.
     These serve as a safety net when LLM-generated steps fail validation.
@@ -903,6 +1030,10 @@ def _get_fallback_hypotheses(findings: list[dict], profile: str = "generic") -> 
     graphql_path = _infer_graphql_path(findings)
     json_merge_path = _infer_json_merge_path(findings)
     upload_path, upload_field = _infer_upload_form(findings)
+    idor_workflow = profile_spec.get("idor_workflow")
+    multi_session_idor = (_build_multi_session_idor_hypothesis(
+        findings, profile_spec, idor_workflow,
+    ) if isinstance(idor_workflow, dict) else None)
 
     profile_name = (profile or "generic").lower()
     # PHP form applications commonly expose .php endpoints and establish a
@@ -1295,6 +1426,11 @@ def _get_fallback_hypotheses(findings: list[dict], profile: str = "generic") -> 
                     "note": "Verify profile update on target object ID",
                 },
             ],
+        ),
+        "multi_session_idor_read": multi_session_idor or Hypothesis(
+            chain_type="multi_session_idor_read", findings_used=findings,
+            reasoning="No application profile defines an observed two-account object-read workflow.",
+            confidence=0.0, source="fallback", steps=[],
         ),
 
         # ── CTF-focused chain archetypes ─────────────────────────────
@@ -1948,7 +2084,8 @@ def generate_hypotheses(findings: list[dict], threshold: float | None = None,
         blocked = [chain for chain in active_chains
                    if (chain == "jwt_forgery_to_admin"
                        and known_rank >= privilege_rank("admin"))
-                   or (chain in IDOR_FAMILIES and known_rank != privilege_rank("regular"))]
+                   or (chain in IDOR_FAMILIES - {"multi_session_idor_read"}
+                       and known_rank != privilege_rank("regular"))]
         active_chains = [chain for chain in active_chains if chain not in blocked]
         for chain in blocked:
             reason = ("current principal is not a regular-user baseline"
@@ -1976,7 +2113,7 @@ def generate_hypotheses(findings: list[dict], threshold: float | None = None,
             print(f"[react_loop] skipping {chain_type}: no supporting recon signal")
             continue
         if chain_type in {"nosql_injection_login", "credential_login", "python_eval_to_rce",
-                          "mass_assignment_to_admin"}:
+                          "mass_assignment_to_admin", "multi_session_idor_read"}:
             bounded = fallback_by_type.get(chain_type)
             if bounded and _fallback_is_route_bound(bounded, findings):
                 hypotheses.append(bounded)

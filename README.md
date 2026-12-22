@@ -645,12 +645,21 @@ The optional juice-shop profile contains known request conventions used by the s
 
     exploit-chain http://127.0.0.1:3000 --profile juice-shop -y
 
-Profiles are defined in config/profiles.py. More profiles can be added for training applications when their request fields and response structures are known.
+Profiles can be built in or supplied as local JSON/YAML files. A custom profile
+keeps route names and JSON field paths outside the chain logic. The
+`multi_session_idor_read` workflow is proposed only when all configured routes
+were observed with the required HTTP methods in scan or imported route records.
+The profile alone does not count as route evidence. The validator creates two fresh
+regular accounts, creates a uniquely marked object as the owner, checks the
+owner read, then checks the second account's read and compares owner IDs.
+
+See [`docs/APP_PROFILES.md`](docs/APP_PROFILES.md) for a profile example and
+the supported shape.
 
 The `test-fixture` profile pairs with the loopback-only positive application in
 [`fixtures/positive_chain/`](fixtures/positive_chain/). Its focused integration
-test uses observed route and request-shape records, then checks the mass-assignment
-chain's final admin response:
+tests check the mass-assignment chain and a two-user IDOR chain. A second local
+fixture uses a custom profile with different routes and nested JSON fields:
 
     ./.venv/bin/python -m pytest -q tests/test_positive_chain_fixture.py
 
@@ -947,13 +956,20 @@ The tool is a working workflow prototype, but several areas need further work fo
 The current layer mapping and claim boundaries are documented in
 [`docs/CASCADE_ALIGNMENT.md`](docs/CASCADE_ALIGNMENT.md).
 
+HAR and OpenAPI files can add passive route hints. HAR entries from a different
+origin are ignored, and request values, cookies, authorization headers, and
+bodies are not retained. Imported artifacts do not cause requests by
+themselves. For example:
+
+    ./.venv/bin/python main.py http://127.0.0.1:3000 --profile juice-shop \
+      --openapi api.yaml --har browser-traffic.har --output scan-report.json
+
 ### Better target understanding
 
 - parse HTML forms and infer field names
-- import HAR files and raw HTTP requests
+- import raw HTTP requests
 - learn request formats from captured traffic
-- detect OpenAPI and GraphQL schemas automatically
-- support user-defined target profiles in YAML
+- automatically discover and validate GraphQL schemas
 - identify public and authenticated routes
 
 ### Stronger chain execution
@@ -962,7 +978,7 @@ The current layer mapping and claim boundaries are documented in
 - connect the concurrent-burst executor to a guided race workflow with a safe, explicit final-effect check
 - add multipart file-upload support
 - support CSRF token refresh and session renewal
-- support multiple named user sessions for IDOR comparisons
+- extend multi-session IDOR coverage to more application-specific object and account workflows
 - compare object state before and after a request
 - add browser automation for JavaScript-dependent challenges
 - add WebSocket request support

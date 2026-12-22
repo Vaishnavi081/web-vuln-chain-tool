@@ -237,8 +237,130 @@ CHAIN_DEFINITIONS = {
         "stores it. Acceptance alone does not prove code execution; any execution test requires "
         "an explicit, separately authorized workflow and an exact final-effect assertion."
     ),
+    "multi_session_idor_read": (
+        "Two fresh regular-user identities are created. The owner creates an object, then the "
+        "other user requests that same object. A successful read containing the owner's marker "
+        "and a different owner ID demonstrates broken object-level authorization."
+    ),
 }
 CHAIN_TYPES = list(CHAIN_DEFINITIONS.keys())
+
+# Beginner-facing explanations and the evidence each family needs are kept
+# beside the technical chain catalog.  The terminal renderer only presents
+# these values.  Chain-specific wording must not be embedded in the renderer.
+CHAIN_PRESENTATION = {
+    "sqli_auth_bypass_to_idor": {
+        "summary": "A login-query flaw can create a session without valid credentials. A separate access-control flaw can then expose another user's data.",
+        "prerequisites": "An observed login route and a protected object route, plus a known regular-user identity or a safe way to create test identities.",
+        "confirmation": "Show that the login bypass produced a session, then show that the session accessed an object owned by a different user.",
+    },
+    "nosql_injection_login": {
+        "summary": "Login input changes the database query, which can let someone sign in without the right credentials.",
+        "prerequisites": "An observed login route on an application with compatible NoSQL request handling.",
+        "confirmation": "A bounded input probe must produce authenticated state or match a seeded lab oracle. A successful status code alone is insufficient.",
+    },
+    "credential_login": {
+        "summary": "A credential exposed by one part of the application is reused to sign in to an account.",
+        "prerequisites": "A credential pair and a matching observed login route.",
+        "confirmation": "The credential must produce an authenticated session and a separately checked account effect. Secret values stay redacted.",
+    },
+    "jwt_forgery_to_admin": {
+        "summary": "A token-checking flaw lets a changed session token claim admin access, and a protected feature accepts it.",
+        "prerequisites": "An ordinary user session, a protected route, and a bounded token-forgery strategy.",
+        "confirmation": "The ordinary session is denied on the same protected route, while the altered token reaches an explicitly checked admin-only effect.",
+    },
+    "mass_assignment_to_admin": {
+        "summary": "The sign-up request accepted a privileged role. The new account then signed in and reached a feature restricted to privileged users.",
+        "prerequisites": "An observed account-creation route, a role-like input, a login route, and a protected feature.",
+        "confirmation": "Verify the privileged role on the created account, authenticate as that account, and confirm access to the protected feature.",
+    },
+    "path_traversal_to_secret_leak": {
+        "summary": "A file-path flaw exposes a server file. Secrets in that file may then unlock another protected service or account.",
+        "prerequisites": "An observed file or download route with a path-like input.",
+        "confirmation": "Confirm a harmless, explicitly authorized file-read effect. Do not retrieve credentials or sensitive system files as proof.",
+    },
+    "ssrf_to_internal_metadata": {
+        "summary": "A server-side fetch flaw reaches an internal service that ordinary visitors cannot access.",
+        "prerequisites": "An observed URL-fetch input and an explicitly authorized internal test endpoint or lab oracle.",
+        "confirmation": "Match a safe internal canary response. A request to an internal address or a status code alone is not confirmation.",
+    },
+    "cors_misconfig_to_data_theft": {
+        "summary": "A browser trust-setting flaw may let an untrusted site read data from a user's signed-in session.",
+        "prerequisites": "A protected data route and a browser-origin policy that can be checked without exposing user data.",
+        "confirmation": "Verify the origin and credential response headers, then confirm a harmless authenticated read under the configured policy.",
+    },
+    "open_redirect_to_auth_theft": {
+        "summary": "An unsafe redirect in a sign-in flow can send a sensitive login code or token to an outside site.",
+        "prerequisites": "An observed redirect input connected to an authentication flow.",
+        "confirmation": "Show that an untrusted destination is accepted in the relevant sign-in flow. A generic redirect alone does not prove token theft.",
+    },
+    "idor_to_account_takeover": {
+        "summary": "An access-control flaw lets one user change another user's account details, which can lead to account takeover.",
+        "prerequisites": "Two distinct regular-user identities and an observed account-update route tied to a user identifier.",
+        "confirmation": "Show a denied same-resource baseline, then verify that one user's request changed the other user's account or credentials.",
+    },
+    "ssti_to_rce": {
+        "summary": "A template-processing flaw evaluates user input. Evaluation alone does not prove that server commands can run.",
+        "prerequisites": "An observed template-rendering input on a compatible server-side template surface.",
+        "confirmation": "A safe expression can confirm template evaluation. Code execution needs a separate authorized proof and is not inferred from evaluation.",
+    },
+    "python_eval_to_rce": {
+        "summary": "A Python expression endpoint evaluates user input. A calculation result does not prove server code execution.",
+        "prerequisites": "An observed calculation or expression endpoint on a compatible Python application.",
+        "confirmation": "A bounded arithmetic result can confirm evaluation only. The current validator does not confirm operating-system command execution.",
+    },
+    "php_type_juggling_to_auth_bypass": {
+        "summary": "Loose type comparisons can treat different login values as equal and bypass a sign-in check.",
+        "prerequisites": "An observed PHP-compatible login or token-validation route.",
+        "confirmation": "A type-confused input must produce authenticated state and a separately checked protected effect.",
+    },
+    "insecure_deserialization_to_rce": {
+        "summary": "The server trusts a crafted serialized object. Processing it can trigger unintended server-side actions.",
+        "prerequisites": "An observed serialized-data input and a compatible deserialization surface.",
+        "confirmation": "A safe lab marker must show the deserialization effect. The current validator does not confirm command execution.",
+    },
+    "race_condition_to_privilege": {
+        "summary": "Two requests may arrive before the application records the first change, repeating an action or granting extra access.",
+        "prerequisites": "A state-changing route and explicit authorization for a bounded concurrent test.",
+        "confirmation": "Compare a baseline with the bounded concurrent result and verify the duplicated state change. Sequential success is insufficient.",
+    },
+    "graphql_introspection_to_bola": {
+        "summary": "The GraphQL schema reveals object operations, and a separate access-control flaw may expose another user's objects.",
+        "prerequisites": "An observed GraphQL endpoint, an object query, and two distinct regular-user identities.",
+        "confirmation": "Verify that the actor can read an owner-controlled object while the returned owner differs from the actor.",
+    },
+    "prototype_pollution_to_privilege": {
+        "summary": "Untrusted input changes shared object properties that authorization checks rely on, potentially granting extra access.",
+        "prerequisites": "An observed JSON merge or nested-property input and a protected feature.",
+        "confirmation": "Show a denied baseline and a safe, isolated lab marker demonstrating the privilege change.",
+    },
+    "file_upload_to_rce": {
+        "summary": "An upload rule may accept a dangerous file. Acceptance alone does not show that the server executed it.",
+        "prerequisites": "An observed upload route and an identified upload field.",
+        "confirmation": "A benign canary can confirm upload handling only. The current validator does not confirm server-side execution.",
+    },
+    "multi_session_idor_read": {
+        "summary": "One regular user creates an object, then a second regular user reads it. This connects an authenticated session to a missing owner check.",
+        "prerequisites": "Two distinct regular-user accounts, an object-creation route, and a parameterized object-read route supported by an application profile.",
+        "confirmation": "Verify the owner can read the object, then verify the second user can read the same unique owner-marked object and its owner ID differs from the second user's ID.",
+    },
+}
+
+
+def chain_presentation(chain_type: str) -> dict[str, str]:
+    """Return catalog-owned beginner text and proof requirements for a family."""
+    item = CHAIN_PRESENTATION.get(str(chain_type))
+    if item:
+        return dict(item)
+    return {
+        "summary": "This proposed chain connects more than one security condition. Its specific relationship needs review.",
+        "prerequisites": "The run must provide evidence for each step in the proposed chain.",
+        "confirmation": "The complete claim needs an explicit final-effect check. A failed or incomplete run is not proof that the target is safe.",
+    }
+
+
+if set(CHAIN_PRESENTATION) != set(CHAIN_TYPES):
+    raise RuntimeError("Every chain family must have catalog-owned presentation metadata")
 
 # Chains requiring an existing authenticated session / user context
 POST_AUTH_CHAINS = [

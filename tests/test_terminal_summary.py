@@ -1,6 +1,6 @@
 from reasoning.hypothesis import Hypothesis
-from config.settings import CHAIN_TYPES
-from web_chain_cli.terminal_summary import _CHAIN_PLAIN_EXPLANATIONS, _curl_command, render_summary
+from config.settings import CHAIN_PRESENTATION, CHAIN_TYPES, chain_presentation
+from web_chain_cli.terminal_summary import _curl_command, render_summary
 
 
 def test_form_replay_uses_form_encoding_and_redacts_secret():
@@ -209,7 +209,7 @@ def test_confirmed_mass_assignment_explains_vulnerability_links_and_each_result(
     output = render_summary(0, {}, {}, ["confirmed"], hypotheses=[hypothesis],
                             target="https://example.test", color=True)
     assert "*** HOW THE VULNERABILITIES CONNECT ***" in output
-    assert "The sign-up request accepted an admin role that should have been protected" in output
+    assert "The sign-up request accepted a privileged role. The new account then signed in and reached a feature restricted to privileged users." in output
     assert "*** STEP-BY-STEP REPRODUCTION ***" in output
     assert "STEP 1 — Create a test account and request an admin role" in output
     assert "STEP 2 — Sign in with the new account and get its session token" in output
@@ -222,10 +222,33 @@ def test_confirmed_mass_assignment_explains_vulnerability_links_and_each_result(
     assert "use the session or token from the sign-in step" in output
     assert "use a fresh test account identifier" in output
     assert output.count("curl -sS -i -X") == 3
-    assert "\033[1mThe sign-up request accepted an admin role that should have been protected" in output
+    assert "\033[1mThe sign-up request accepted a privileged role. The new account then signed in and reached a feature restricted to privileged users." in output
 
 
 def test_every_registered_chain_family_has_a_plain_language_summary():
-    assert set(CHAIN_TYPES) == set(_CHAIN_PLAIN_EXPLANATIONS)
-    assert all(len(explanation.split()) < 40
-               for explanation in _CHAIN_PLAIN_EXPLANATIONS.values())
+    assert set(CHAIN_TYPES) == set(CHAIN_PRESENTATION)
+    assert all(len(chain_presentation(family)["summary"].split()) < 40
+               for family in CHAIN_TYPES)
+    assert all(chain_presentation(family)["prerequisites"]
+               and chain_presentation(family)["confirmation"]
+               for family in CHAIN_TYPES)
+
+
+def test_unknown_family_has_a_neutral_fallback_explanation():
+    assert "specific relationship needs review" in chain_presentation("unregistered")["summary"]
+
+
+def test_multi_session_idor_summary_uses_its_own_catalog_explanation():
+    hypothesis = Hypothesis(
+        "multi_session_idor_read", [], "",
+        steps=[{"method": "GET", "path": "/records/{{object_id}}",
+                "note": "Use the second user's session to request the owner's object"}],
+        status="confirmed",
+        evidence=[{"method": "GET", "url": "https://example.test/records/1",
+                   "status_code": 200, "ok": True, "confirmation_ok": True}],
+    )
+    output = render_summary(0, {}, {}, ["confirmed"], hypotheses=[hypothesis],
+                            target="https://example.test", color=True)
+    assert "One regular user creates an object, then a second regular user reads it." in output
+    assert "owner check" in output
+    assert "STEP 1 — Use the second user's session" in output

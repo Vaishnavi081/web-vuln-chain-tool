@@ -12,6 +12,9 @@ class PositiveMassAssignmentServer(ThreadingHTTPServer):
     def __init__(self, server_address):
         self.accounts = {}
         self.tokens = {}
+        self.objects = {}
+        self.next_id = 1
+        self.enforce_object_owner = False
         super().__init__(server_address, PositiveMassAssignmentHandler)
 
 
@@ -34,6 +37,11 @@ class PositiveMassAssignmentHandler(BaseHTTPRequestHandler):
             return {}
         return value if isinstance(value, dict) else {}
 
+    def _account(self):
+        authorization = self.headers.get("Authorization", "")
+        token = authorization.removeprefix("Bearer ")
+        return self.server.tokens.get(token)
+
     def do_POST(self):
         route = urlsplit(self.path).path
         body = self._read_json()
@@ -46,8 +54,13 @@ class PositiveMassAssignmentHandler(BaseHTTPRequestHandler):
             role = body.get("role", "customer")
             if not isinstance(role, str):
                 role = "customer"
-            self.server.accounts[email] = {"password": password, "role": role}
-            self._send_json(201, {"status": "success", "data": {"email": email, "role": role}})
+            account = {"id": self.server.next_id, "email": email,
+                       "password": password, "role": role}
+            self.server.next_id += 1
+            self.server.accounts[email] = account
+            self._send_json(201, {"status": "success", "data": {
+                "id": account["id"], "email": email, "role": role,
+            }})
             return
 
         if route == "/login":
@@ -57,22 +70,53 @@ class PositiveMassAssignmentHandler(BaseHTTPRequestHandler):
                 self._send_json(401, {"error": "invalid credentials"})
                 return
             token = secrets.token_urlsafe(18)
-            self.server.tokens[token] = account["role"]
-            self._send_json(200, {"access_token": token})
+            self.server.tokens[token] = account
+            self._send_json(200, {"access_token": token,
+                                  "principal_id": account["id"],
+                                  "principal_role": account["role"]})
+            return
+
+        if route == "/objects":
+            account = self._account()
+            if not account:
+                self._send_json(401, {"error": "authentication required"})
+                return
+            object_id = self.server.next_id
+            self.server.next_id += 1
+            obj = {"id": object_id, "ownerId": account["id"],
+                   "label": body.get("label")}
+            self.server.objects[str(object_id)] = obj
+            self._send_json(201, obj)
             return
 
         self._send_json(404, {"error": "not found"})
 
     def do_GET(self):
-        if urlsplit(self.path).path != "/admin":
-            self._send_json(404, {"error": "not found"})
+        route = urlsplit(self.path).path
+        if route == "/admin":
+            authorization = self.headers.get("Authorization", "")
+            token = authorization.removeprefix("Bearer ")
+            account = self.server.tokens.get(token)
+            if not account or account.get("role") != "admin":
+                self._send_json(403, {"error": "forbidden"})
+                return
+            self._send_json(200, {"role": "admin", "admin": True})
             return
-        authorization = self.headers.get("Authorization", "")
-        token = authorization.removeprefix("Bearer ")
-        if self.server.tokens.get(token) != "admin":
-            self._send_json(403, {"error": "forbidden"})
+        if route.startswith("/objects/"):
+            account = self._account()
+            if not account:
+                self._send_json(401, {"error": "authentication required"})
+                return
+            obj = self.server.objects.get(route.rsplit("/", 1)[-1])
+            if not obj:
+                self._send_json(404, {"error": "not found"})
+                return
+            if self.server.enforce_object_owner and account["id"] != obj["ownerId"]:
+                self._send_json(403, {"error": "forbidden"})
+                return
+            self._send_json(200, obj)
             return
-        self._send_json(200, {"role": "admin", "admin": True})
+        self._send_json(404, {"error": "not found"})
 
     def log_message(self, *_args):
         pass

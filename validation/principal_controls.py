@@ -16,6 +16,7 @@ IDOR_FAMILIES = {
     "sqli_auth_bypass_to_idor",
     "idor_to_account_takeover",
     "graphql_introspection_to_bola",
+    "multi_session_idor_read",
 }
 
 
@@ -160,6 +161,8 @@ def chain_control_issue(chain_type: str, steps: list[dict],
             return "JWT privilege claim requires an explicit final-effect assertion after the control"
 
     if chain_type in IDOR_FAMILIES:
+        if not steps or any(not isinstance(step, dict) for step in steps):
+            return "IDOR claim requires a complete list of request steps"
         prior_extracts = {}
         for step in steps[:-1]:
             if isinstance(step.get("extract"), dict):
@@ -176,4 +179,54 @@ def chain_control_issue(chain_type: str, steps: list[dict],
         if not isinstance(comparisons, dict) or not any(
                 value == "{{principal_id}}" for value in comparisons.values()):
             return "IDOR claim requires a final owner-field comparison against the authenticated principal_id"
+        if chain_type == "multi_session_idor_read":
+            owner_login = next((step for step in steps[:-1]
+                                if isinstance(step, dict)
+                                and str(step.get("method", "")).upper() == "POST"
+                                and isinstance(step.get("body"), dict)
+                                and step["body"].get("email") == "{{owner_email}}"
+                                and isinstance(step.get("extract"), dict)
+                                and "owner_token" in step["extract"]), None)
+            actor_login = next((step for step in steps[:-1]
+                                if isinstance(step, dict)
+                                and str(step.get("method", "")).upper() == "POST"
+                                and isinstance(step.get("body"), dict)
+                                and step["body"].get("email") == "{{actor_email}}"
+                                and isinstance(step.get("extract"), dict)
+                                and step["extract"].get("actor_token")
+                                and step["extract"].get("principal_id")
+                                and step["extract"].get("principal_role")), None)
+            if not owner_login or not actor_login or steps.index(owner_login) >= steps.index(actor_login):
+                return "Multi-session IDOR needs separate owner and actor logins with extracted sessions"
+            if "owner_token" not in owner_login["extract"]:
+                return "Owner session must be extracted before creating the test object"
+            owner_token_bound = any(
+                isinstance(step, dict) and isinstance(step.get("headers"), dict)
+                and any("{{owner_token}}" in str(value)
+                        for value in step["headers"].values())
+                and step.get("method") == "POST"
+                for step in steps[:steps.index(actor_login)]
+            )
+            object_ids = {
+                name for step in steps[:steps.index(actor_login)]
+                for name in (step.get("extract", {}) if isinstance(step, dict)
+                             and isinstance(step.get("extract"), dict) else {})
+                if name == "object_id"
+            }
+            final = steps[-1]
+            actor_token_bound = isinstance(final.get("headers"), dict) and any(
+                "{{actor_token}}" in str(value) for value in final["headers"].values()
+            )
+            owner_read = any(
+                isinstance(step, dict) and step.get("method") == "GET"
+                and step.get("path") == final.get("path")
+                and isinstance(step.get("headers"), dict)
+                and any("{{owner_token}}" in str(value)
+                        for value in step["headers"].values())
+                and isinstance(step.get("expect"), dict)
+                and step["expect"].get("status") == 200
+                for step in steps[:steps.index(actor_login)]
+            )
+            if not owner_token_bound or not object_ids or not actor_token_bound or not owner_read:
+                return "Multi-session IDOR needs an owner-created object, owner-access baseline, and actor request to the same object"
     return None

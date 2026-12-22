@@ -9,6 +9,8 @@ import re
 import shlex
 from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 
+from config.settings import chain_presentation
+
 
 STATUSES = {"confirmed", "observed", "suspected", "inconclusive", "failed", "pending"}
 IMPORTANT_CLASSES = {"authn", "authz", "exposure", "injection"}
@@ -810,28 +812,6 @@ def _friendly_name(value):
     return (words[:1].upper() + words[1:]) if words else "Unknown"
 
 
-_CHAIN_PLAIN_EXPLANATIONS = {
-    "sqli_auth_bypass_to_idor": "A login-query flaw can create a session without valid credentials. A separate access-control flaw can then expose another user's data.",
-    "nosql_injection_login": "Login input changes the database query, which can let someone sign in without the right credentials.",
-    "credential_login": "A credential exposed by one part of the application is reused to sign in to an account.",
-    "jwt_forgery_to_admin": "A token-checking flaw lets a changed session token claim admin access, and a protected feature accepts it.",
-    "mass_assignment_to_admin": "The sign-up request accepted an admin role that should have been protected. That account then signed in and reached user data reserved for privileged access.",
-    "path_traversal_to_secret_leak": "A file-path flaw exposes a server file. Secrets in that file may then unlock another protected service or account.",
-    "ssrf_to_internal_metadata": "A server-side fetch flaw reaches an internal service that ordinary visitors cannot access, potentially exposing its data or credentials.",
-    "cors_misconfig_to_data_theft": "A browser trust-setting flaw lets an untrusted site read data from a user's signed-in session.",
-    "open_redirect_to_auth_theft": "An unsafe redirect in a sign-in flow sends a sensitive login code or token to an outside site.",
-    "idor_to_account_takeover": "An access-control flaw lets one user change another user's account details, which can lead to account takeover.",
-    "ssti_to_rce": "A template-processing flaw evaluates user input. If the input can reach server commands, that can lead to code execution.",
-    "python_eval_to_rce": "A Python expression endpoint evaluates user input. That can become server code execution if the input is not safely restricted.",
-    "php_type_juggling_to_auth_bypass": "Loose type comparisons treat different login values as equal, which can bypass the sign-in check.",
-    "insecure_deserialization_to_rce": "The server trusts a crafted serialized object. Processing it can trigger unintended server-side actions or code execution.",
-    "race_condition_to_privilege": "Two requests arrive before the app records the first change, allowing a repeated action to grant an extra benefit or privilege.",
-    "graphql_introspection_to_bola": "The GraphQL schema reveals object operations, and a separate access-control flaw can expose another user's objects.",
-    "prototype_pollution_to_privilege": "Untrusted input changes shared object properties that authorization checks rely on, potentially granting extra access.",
-    "file_upload_to_rce": "An upload rule may accept a dangerous file. Acceptance alone does not show that the server executed it.",
-}
-
-
 def _finding_title(finding):
     kind = str(finding.get("type") or "observation").casefold()
     known = {
@@ -1052,10 +1032,11 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                     lines.append("     A strong final-effect check passed once; independent corroboration is still missing.")
                 else:
                     lines.append(f"     Evidence review is still needed (grade {grade}).")
-                definition = _CHAIN_PLAIN_EXPLANATIONS.get(str(chain))
-                if definition:
-                    lines.append("     " + _bold("*** HOW THE VULNERABILITIES CONNECT ***", color))
-                    lines.append("     " + _bold(definition, color))
+                presentation = chain_presentation(str(chain))
+                lines.append("     " + _bold("*** HOW THE VULNERABILITIES CONNECT ***", color))
+                lines.append("     " + _bold(presentation["summary"], color))
+                lines.append("     " + _bold("Confirmation check: ", color)
+                             + presentation["confirmation"])
                 steps = _field(hypothesis, "steps", []) or []
                 evidence = _field(hypothesis, "evidence", []) or []
                 step_events = _step_event_map(steps, evidence)
@@ -1083,6 +1064,8 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                     lines.append("     Reproduction note: replace redacted test values locally and reuse the same test password at sign-in.")
                 if any("<CAPTURED_SESSION>" in command for command in commands):
                     lines.append("     Reproduction note: use the session or token from the sign-in step in the later authenticated request.")
+                if str(chain) == "multi_session_idor_read":
+                    lines.append("     Reproduction note: use two different fresh accounts. Keep the first account's session and object ID for its owner-read check, then use the second account's session for the final request. Replace the displayed placeholders locally.")
                 if any("email" in command.casefold() or "username" in command.casefold() for command in commands):
                     lines.append("     If the shown test account is already registered, use a fresh test account identifier in the creation and sign-in steps.")
             if len(confirmed) > 5:
@@ -1146,7 +1129,10 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                         if str(state).casefold() not in {"completed", "complete", "success", "ok"}]
     if scanner_problems:
         lines.append("Scanner limits: " + ", ".join(
-            f"{_clean(name, 24)} {_clean(state, 32)}" for name, state in scanner_problems[:5]))
+            f"{_clean(name, 24)} {dict(empty='returned no findings', timed_out='timed out',
+                                        unavailable='unavailable', failed='failed',
+                                        disabled='not selected', not_run='not run').get(str(state).casefold(), _clean(state, 32))}"
+            for name, state in scanner_problems[:5]))
     lines.append("A result not confirmed in this run does not mean the target is safe.")
     if report_file:
         lines.append("Full technical evidence: " + _clean(report_file, 240))

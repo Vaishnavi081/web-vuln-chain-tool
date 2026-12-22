@@ -183,8 +183,12 @@ def test_expanded_chain_definitions_in_fallbacks():
         assert ctype in fallbacks
         hypo = fallbacks[ctype]
         assert hypo.chain_type == ctype
-        assert len(hypo.steps) > 0
-        assert hypo.confidence > 0.0
+        if ctype == "multi_session_idor_read":
+            assert hypo.steps == []  # no generic route contract is invented without a profile
+            assert hypo.confidence == 0.0
+        else:
+            assert len(hypo.steps) > 0
+            assert hypo.confidence > 0.0
 
 
 # ── Action masking / target_chains filtering tests ───────────────────
