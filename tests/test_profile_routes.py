@@ -17,8 +17,8 @@ def test_profile_seeds_only_routes_missing_from_recon_and_labels_provenance():
         findings, get_profile("juice-shop"), "http://127.0.0.1:3000",
     )
 
-    assert len(declared) == 1
-    login = declared[0]
+    assert len(declared) == 4
+    login = next(item for item in declared if item["value"].endswith("/rest/user/login"))
     assert login["value"] == "http://127.0.0.1:3000/rest/user/login"
     assert login["type"] == "declared_endpoint"
     assert login["source"] == "profile"
@@ -27,6 +27,10 @@ def test_profile_seeds_only_routes_missing_from_recon_and_labels_provenance():
     assert login["detail"]["method"] == "POST"
     assert login["detail"]["body_fields"] == ["email", "password"]
     assert "not independently reached" in login["what_this_does_not_establish"]
+    assert any(item["value"].endswith("/api/Users")
+               and item["detail"]["method"] == "POST" for item in declared)
+    assert any(item["value"].endswith("/api/Users")
+               and item["detail"]["method"] == "GET" for item in declared)
 
 
 def test_declared_login_route_can_bind_mass_assignment_plan_without_calling_it_recon():
@@ -99,8 +103,8 @@ def test_juice_shop_profile_binds_two_account_basket_check_to_observed_routes():
          "detail": {"method": "POST"}},
         {"type": "endpoint", "value": "http://target.test/rest/user/login",
          "detail": {"method": "POST"}},
-        {"type": "hidden_endpoint", "value": "http://target.test/rest/basket/1",
-         "detail": "status=401"},
+            {"type": "hidden_endpoint", "value": "http://target.test/rest/basket/{basket_id}",
+             "detail": {"method": "GET"}},
     ]
     hypotheses = generate_hypotheses(
         findings, target_chains=["multi_session_idor_read"],

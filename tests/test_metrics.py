@@ -102,7 +102,7 @@ def test_cli_summary_with_fixture_results(tmp_path, monkeypatch, baseline_enable
         sys.argv.append("--baseline")
     monkeypatch.setattr(main, "run_recon", lambda *a, **kw: {"effective_url": target})
     monkeypatch.setattr(main, "normalize", lambda **kw: [{"value": "sensitive-evidence"}])
-    monkeypatch.setattr(main, "generate_hypotheses", lambda *a, **kw: [])
+    monkeypatch.setattr(main, "evaluate_deterministic_contracts", lambda *a, **kw: ([], []))
     monkeypatch.setattr(main, "validate_all_adaptive", lambda *a, **kw: [])
     baseline = tmp_path / "baseline.jsonl"
     baseline.write_text("")
@@ -156,7 +156,7 @@ def test_monitoring_skips_extra_comparison(monkeypatch, tmp_path, code):
                                       "--scanners", "nuclei", "--summary-only", "-o", str(output)])
     monkeypatch.setattr(main, "run_recon", lambda *a, **kw: {"scanner_status": {"nuclei": "completed"}})
     monkeypatch.setattr(main, "normalize", lambda **kw: [{"value": "fixture"}])
-    monkeypatch.setattr(main, "generate_hypotheses", lambda *a, **kw: [item])
+    monkeypatch.setattr(main, "evaluate_deterministic_contracts", lambda *a, **kw: ([item], []))
     monkeypatch.setattr(main, "validate_all_adaptive", lambda *a, **kw: [])
     monkeypatch.setattr(main, "validate_all", lambda *a, **kw: [])
     monkeypatch.setattr(main, "run_baseline", lambda *a: pytest.fail("unexpected baseline"))

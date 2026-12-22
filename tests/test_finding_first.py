@@ -235,7 +235,7 @@ def test_live_pipeline_keeps_advisory_proposal_without_human_validation(monkeypa
     monkeypatch.setattr(main, "normalize", lambda **k: [{
         "finding_id": "F-001", "type": "endpoint", "value": target + "/login",
         "source": "katana", "primary_class": "authn"}])
-    monkeypatch.setattr(main, "generate_hypotheses", lambda *a, **k: [])
+    monkeypatch.setattr(main, "evaluate_deterministic_contracts", lambda *a, **k: ([], []))
     monkeypatch.setattr(main, "finding_first_proposals", lambda *a, **k: ([{
         "proposal_id": "P-001", "kind": "finding_first", "claim": "A login surface was observed",
         "relationship": "An observation", "supporting_finding_ids": ["F-001"],
@@ -270,7 +270,7 @@ def test_live_pipeline_automatically_preflights_chain_and_step(monkeypatch, tmp_
     monkeypatch.setattr(main, "normalize", lambda **k: [{
         "finding_id": "F-001", "type": "endpoint", "value": target + "/login",
         "source": "katana", "primary_class": "authn"}])
-    monkeypatch.setattr(main, "generate_hypotheses", lambda *a, **k: [hypothesis])
+    monkeypatch.setattr(main, "evaluate_deterministic_contracts", lambda *a, **k: ([hypothesis], []))
     monkeypatch.setattr(main, "finding_first_proposals", lambda *a, **k: ([], "disabled"))
 
     def validate_automatically(hypotheses, _target, **kwargs):
@@ -303,7 +303,7 @@ def test_fallback_warns_and_records_disabled_continuation(monkeypatch, capsys):
     import main
     monkeypatch.setattr(main, "run_recon", lambda *a, **k: {"scanner_status": {"katana": "completed"}})
     monkeypatch.setattr(main, "normalize", lambda **k: [])
-    monkeypatch.setattr(main, "generate_hypotheses", lambda *a, **k: [])
+    monkeypatch.setattr(main, "evaluate_deterministic_contracts", lambda *a, **k: ([], []))
     monkeypatch.setattr(main, "validate_all_adaptive", lambda *a, **k: [])
     _, metrics = main.main(["https://example.test", "-y", "--scanners", "katana", "--reasoning-mode", "fallback"])
     assert metrics["continuation_policy"] == "disabled_no_llm"

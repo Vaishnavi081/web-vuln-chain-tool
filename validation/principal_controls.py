@@ -187,33 +187,36 @@ def chain_control_issue(chain_type: str, steps: list[dict],
                 value == "{{principal_id}}" for value in comparisons.values()):
             return "IDOR claim requires a final owner-field comparison against the authenticated principal_id"
         if chain_type == "multi_session_idor_read":
+            def has_principal_variable(step, principal):
+                body = step.get("body") if isinstance(step, dict) else None
+                serialized = repr(body)
+                return bool(re.search(
+                    r"\{\{\s*" + re.escape(principal) + r"_[A-Za-z0-9_]+\s*\}\}",
+                    serialized,
+                ))
+
             owner_login = next((step for step in steps[:-1]
                                 if isinstance(step, dict)
                                 and str(step.get("method", "")).upper() == "POST"
-                                and isinstance(step.get("body"), dict)
-                                and step["body"].get("email") == "{{owner_email}}"
+                                and step.get("principal_label") == "owner"
                                 and isinstance(step.get("extract"), dict)
                                 and "owner_token" in step["extract"]), None)
             actor_login = next((step for step in steps[:-1]
                                 if isinstance(step, dict)
                                 and str(step.get("method", "")).upper() == "POST"
-                                and isinstance(step.get("body"), dict)
-                                and step["body"].get("email") == "{{actor_email}}"
+                                and step.get("principal_label") == "actor"
                                 and isinstance(step.get("extract"), dict)
                                 and step["extract"].get("actor_token")), None)
             if not owner_login or not actor_login or steps.index(owner_login) >= steps.index(actor_login):
                 return "Multi-session IDOR needs separate owner and actor logins with extracted sessions"
             registration_steps = [step for step in steps
                                   if str(step.get("step_id", "")).endswith("REGISTER")]
-            if len(registration_steps) != 2 or any(
-                    not isinstance(step.get("body"), dict)
-                    or not any(value in {"{{owner_email}}", "{{actor_email}}"}
-                               for value in step["body"].values())
-                    or set(str(key).casefold() for key in step["body"]) & {
-                        "role", "admin", "isadmin", "permissions", "privileges",
-                    }
-                    for step in registration_steps):
-                return "Multi-session IDOR must create two distinct regular accounts without privileged fields"
+            if (len(registration_steps) != 2
+                    or {step.get("principal_label") for step in registration_steps}
+                    != {"owner", "actor"}
+                    or any(not has_principal_variable(step, step.get("principal_label"))
+                           for step in registration_steps)):
+                return "Multi-session IDOR must create distinct owner and actor principals"
             if "owner_token" not in owner_login["extract"]:
                 return "Owner session must be extracted before creating the test object"
             object_ids = {

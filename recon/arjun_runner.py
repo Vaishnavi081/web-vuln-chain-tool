@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import shlex
+import tempfile
 from config.settings import ARJUN_OUTPUT, ARJUN_TIMEOUT
 from config.scope import ScopeContract
 
@@ -29,6 +30,7 @@ def _find_arjun_binary() -> str | None:
 def run_arjun(target_url: str, output_path: str = ARJUN_OUTPUT,
               headers: list[str] | dict | None = None, *,
               raise_errors: bool = False,
+              target_urls: list[str] | None = None,
               scope: ScopeContract | None = None) -> str | None:
     """Runs Arjun against target_url and writes JSON output.
 
@@ -39,34 +41,43 @@ def run_arjun(target_url: str, output_path: str = ARJUN_OUTPUT,
         print("      [arjun] ℹ 'arjun' CLI not found. Install via 'pip install arjun' to enable parameter discovery.")
         return None
 
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
 
     threads = os.getenv("ARJUN_THREADS", "5")
     arjun_flags = shlex.split(os.getenv("ARJUN_FLAGS", "--stable"))
     if any(flag != "--stable" for flag in arjun_flags):
         raise ValueError("ARJUN_FLAGS currently supports only --stable")
-    cmd = [
-        arjun_bin,
-        "-u", target_url,
-        "-t", threads,
-        "-oJ", output_path,
-        *arjun_flags,
-    ]
-    if scope is not None:
-        cmd.extend(scope.scanner_args("arjun", target_url))
+    targets = list(dict.fromkeys(target_urls or []))
+    if targets and scope is None:
+        raise ValueError("Arjun target lists require an active scope contract")
+    for target in targets:
+        scope.check_url(target)
 
-    # Append custom headers/cookies
-    if headers:
-        header_lines = []
-        if isinstance(headers, dict):
-            for k, v in headers.items():
-                header_lines.append(f"{k}: {v}")
-        elif isinstance(headers, list):
-            header_lines.extend(str(h) for h in headers)
-        if header_lines:
-            cmd.extend(["--headers", "\n".join(header_lines)])
+    target_file = None
+    if targets:
+        with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", prefix="arjun-targets-", suffix=".txt",
+                dir=os.path.dirname(output_path) or None, delete=False) as handle:
+            target_file = handle.name
+            handle.write("\n".join(targets) + "\n")
 
+    target_args = ["-i", target_file] if target_file else ["-u", target_url]
+    cmd = [arjun_bin, *target_args, "-t", threads, "-oJ", output_path, *arjun_flags]
     try:
+        if scope is not None:
+            cmd.extend(scope.scanner_args("arjun", target_url))
+
+        # Append custom headers/cookies.
+        if headers:
+            header_lines = []
+            if isinstance(headers, dict):
+                for k, v in headers.items():
+                    header_lines.append(f"{k}: {v}")
+            elif isinstance(headers, list):
+                header_lines.extend(str(h) for h in headers)
+            if header_lines:
+                cmd.extend(["--headers", "\n".join(header_lines)])
+
         if scope is None:
             subprocess.run(cmd, check=True, timeout=ARJUN_TIMEOUT)
         else:
@@ -78,6 +89,12 @@ def run_arjun(target_url: str, output_path: str = ARJUN_OUTPUT,
             raise
         print(f"      [arjun] error ({type(e).__name__})")
         return None
+    finally:
+        if target_file:
+            try:
+                os.unlink(target_file)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

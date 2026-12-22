@@ -578,8 +578,13 @@ def _run_forge_step(i: int, raw_step: dict, context: dict) -> bool:
                 source, step.get("overrides") or {}, strategy,
                 secret=step.get("secret"), private_key=step.get("private_key"))
         else:
+            claims = step.get("claims")
+            if not isinstance(claims, dict) or not claims:
+                raise ValueError(
+                    "JWT forge step requires an extracted source token or explicit claim object"
+                )
             token = jwt_forge.forge(
-                step.get("claims") or {"email": "admin@target.local", "role": "admin", "data": {"email": "admin@target.local", "role": "admin"}},
+                claims,
                 strategy,
                 secret=step.get("secret"), private_key=step.get("private_key"))
     except Exception as e:

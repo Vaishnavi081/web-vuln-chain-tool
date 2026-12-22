@@ -34,6 +34,7 @@ def test_candidate_adapter_preserves_login_token_extraction():
 def _tier_a_candidate(steps):
     return {
         "candidate_id": "CT-tier-a-fixture",
+        "class": "basket_idor",
         "claim": "A bounded identity-boundary verification recipe.",
         "capability_proposed": {"object_type": "identity_boundary", "identity": "", "name": "verified"},
         "missing_evidence": [], "review_tier": "A",
@@ -64,6 +65,7 @@ def test_tier_a_auto_approval_records_decision_and_rechecks_each_step_scope():
     assert hypothesis.human_review["status"] == "approved_tier_a_auto"
     assert events[0]["action"] == "auto_approve"
     assert events[0]["review_tier_policy_version"] == REVIEW_TIER_POLICY_VERSION
+    assert events[0]["candidate_class"] == "basket_idor"
 
     step = hypothesis.steps[0]
     assert approve_tier_a_candidate_step(hypothesis, 0, step,
@@ -90,7 +92,7 @@ def test_tier_a_auto_approval_holds_stale_policy_for_manual_review():
         ScopeContract.for_target("https://fixture.invalid"), "stale-policy", events,
     ) is False
     assert hypothesis.human_review == {}
-    assert events[0]["action"] == "held_for_manual_review"
+    assert events[0]["action"] == "held_auto_preflight"
     assert events[0]["reason_code"] == "tier_policy_version_mismatch"
 
 
@@ -115,7 +117,10 @@ def test_tier_a_auto_approval_holds_when_scope_kill_switch_is_active(tmp_path):
     assert hypothesis.human_review == {}
 
 
-def test_tier_a_auto_approval_materializes_and_redacts_forged_review_values():
+@pytest.mark.parametrize("candidate_class", [
+    "mass_assignment_privilege", "cross_account_identity_write",
+])
+def test_non_allowlisted_tier_a_class_is_held_before_materialization(candidate_class):
     steps = [
         {"step_id": "S1", "method": "POST", "path": "/api/Users",
          "headers": {"Content-Type": "application/json"},
@@ -134,16 +139,17 @@ def test_tier_a_auto_approval_materializes_and_redacts_forged_review_values():
         {"step_id": "S4", "method": "PUT", "path": "/rest/products/1/reviews",
          "headers": {"Authorization": "Bearer {{actor_token}}",
                      "Content-Type": "application/json"},
-         "body": {"author": "{{other_identity}}", "message": "{{fresh_message:review}}"},
+         "body": {"author": "{{other_identity}}", "message": "{{fresh_value:marker}}"},
          "expect": {"status_in": [200, 201]}, "confirm": None},
         {"step_id": "S5", "method": "GET", "path": "/rest/products/1/reviews",
          "headers": {}, "body": None, "expect": {"status": 200},
          "confirm": {"json_array_contains": {"path": "data", "match": {
-             "author": "{{other_identity}}", "message": "{{fresh_message:review}}",
+             "author": "{{other_identity}}", "message": "{{fresh_value:marker}}",
          }}},
          "extract": {}},
     ]
     candidate = _tier_a_candidate(steps)
+    candidate["class"] = candidate_class
     hypothesis = candidate_to_hypothesis(candidate)
     events = []
 
@@ -151,15 +157,12 @@ def test_tier_a_auto_approval_materializes_and_redacts_forged_review_values():
         candidate, hypothesis, "http://127.0.0.1:3000",
         ScopeContract.for_target("http://127.0.0.1:3000"),
         REVIEW_TIER_POLICY_VERSION, events,
-    ) is True
-    assert hypothesis.candidate_credentials_generated is True
-    assert hypothesis.runtime_secrets
-    assert "{{fresh_email:" not in json.dumps(hypothesis.steps)
-    assert "{{fresh_password:" not in json.dumps(hypothesis.steps)
-    assert "{{fresh_message:" not in json.dumps(hypothesis.steps)
-    assert "{{actor_token}}" in json.dumps(hypothesis.steps)
-    assert "{{other_identity}}" in json.dumps(hypothesis.steps)
-    assert _reviewed_credentials_are_fresh(candidate, hypothesis) is True
+    ) is False
+    assert events[0]["action"] == "held_auto_preflight"
+    assert events[0]["reason_code"] == "candidate_class_not_allowlisted"
+    assert hypothesis.human_review == {}
+    assert getattr(hypothesis, "candidate_credentials_generated", False) is False
+    assert hypothesis.runtime_secrets == {}
 
 
 def test_candidate_execution_rejects_unreviewed_hypothesis_before_requests():
@@ -182,7 +185,7 @@ def test_candidate_execution_rejects_unreviewed_hypothesis_before_requests():
         )
 
 
-def test_candidate_execution_requires_fresh_distinct_account_setup_credentials():
+def test_candidate_execution_rejects_credentials_from_a_recipe_that_was_replaced():
     candidate = {
         "candidate_id": "CT-fixture",
         "validation_recipe": {"steps": [{
@@ -204,7 +207,7 @@ def test_candidate_execution_requires_fresh_distinct_account_setup_credentials()
         {"step_id": "S4", "method": "POST", "path": "/rest/user/login",
          "body": {"email": "actor-fresh@juice-sh.op", "password": "ActorFresh123"}},
     ]
-    assert _reviewed_credentials_are_fresh(candidate, hypothesis) is True
+    assert _reviewed_credentials_are_fresh(candidate, hypothesis) is False
 
     hypothesis.steps[2]["body"]["email"] = "owner-fresh@juice-sh.op"
     assert _reviewed_credentials_are_fresh(candidate, hypothesis) is False
@@ -279,7 +282,7 @@ def test_runner_generates_other_identity_and_unique_review_marker_without_other_
                       "repeatPassword": "{{fresh_password:other}}"}},
             {"step_id": "S4", "method": "PUT", "path": "/rest/products/1/reviews",
              "body": {"author": "{{other_identity}}",
-                      "message": "{{fresh_message:review}}"}},
+                      "message": "{{fresh_value:marker}}"}},
         ]},
     }
     hypothesis = candidate_to_hypothesis(candidate)
@@ -290,11 +293,11 @@ def test_runner_generates_other_identity_and_unique_review_marker_without_other_
     marker = hypothesis.steps[3]["body"]["message"]
 
     assert actor_email != other_email
-    assert marker.startswith("Authorized discovery test ")
+    assert marker and len(marker) >= 24
     assert hypothesis.runtime_secrets
     assert "{{fresh_" not in json.dumps(hypothesis.steps)
     assert generated_names == [
-        "email:actor", "email:other", "message:review", "password:actor", "password:other",
+        "email:actor", "email:other", "password:actor", "password:other", "value:marker",
     ]
     assert _reviewed_credentials_are_fresh(candidate, hypothesis) is True
     safe = json.dumps(_safe_run_record(hypothesis.candidate_id, hypothesis, request_made=False))

@@ -8,15 +8,105 @@ from unittest.mock import MagicMock
 import pytest
 from requests import Request
 
-from config.scope import ScopeContract, ScopeViolation, _ScopedAdapter
+from config.scope import (
+    RequestBudgetExhausted,
+    ResponseLimitExceeded,
+    ScannerRequestBudgetExhausted,
+    ScopeDeadlineExceeded,
+    ScopeContract,
+    ScopeViolation,
+    _ScopedAdapter,
+)
 
 
 def test_nuclei_scanner_args_bound_severity_and_tags():
-    args = ScopeContract.for_target("https://example.test/").scanner_args(
-        "nuclei", "https://example.test/"
+    contract = ScopeContract.for_target("https://example.test/")
+    try:
+        args = contract.scanner_args("nuclei", "https://example.test/")
+        assert args[args.index("-severity") + 1] == "critical,high"
+        assert "-tags" in args
+        assert "-p" in args and "-pi" in args
+        assert args[args.index("-pt") + 1] == "http"
+    finally:
+        contract.close_scanner_proxies()
+
+
+def test_scanner_cap_preserves_configured_validation_requests():
+    contract = ScopeContract(
+        allowed_origins=frozenset({"https://example.test:443"}),
+        max_total_http_requests=5,
+        requests_per_second=100,
+        validation_reserve_requests=2,
     )
-    assert args[args.index("-severity") + 1] == "critical,high"
-    assert "-tags" in args
+    contract._before_request("GET", "https://example.test/preflight", "preflight")
+    contract._before_request("GET", "https://example.test/one", "scanner:katana")
+    contract._before_request("GET", "https://example.test/two", "scanner:ffuf")
+
+    with pytest.raises(ScannerRequestBudgetExhausted):
+        contract._before_request("GET", "https://example.test/three", "scanner:nuclei")
+
+    assert contract.budget_exhausted is False
+    assert contract.scanner_budget_exhausted is True
+    contract._before_request("GET", "https://example.test/validation-one", "validator")
+    contract._before_request("GET", "https://example.test/validation-two", "validator")
+    with pytest.raises(RequestBudgetExhausted):
+        contract._before_request("GET", "https://example.test/over-budget", "validator")
+    assert contract.summary()["total_http_requests"] == 5
+
+
+def test_scope_file_loads_shared_budget_and_validation_reserve(tmp_path):
+    config = tmp_path / "scope.yaml"
+    config.write_text(
+        "version: 1\n"
+        "allowed_origins: [https://example.test]\n"
+        "limits:\n"
+        "  total_http_requests: 14\n"
+        "  requests_per_second: 3\n"
+        "  validation_reserve_requests: 10\n",
+        encoding="utf-8",
+    )
+
+    contract = ScopeContract.load(config)
+    assert contract.max_total_http_requests == 14
+    assert contract.requests_per_second == 3
+    assert contract.validation_reserve_requests == 10
+    assert contract.summary()["validation_request_reserve"] == 10
+
+
+def test_response_byte_limits_apply_per_response_and_run_total():
+    contract = ScopeContract(
+        allowed_origins=frozenset({"https://example.test:443"}),
+        max_total_http_requests=20,
+        requests_per_second=100,
+        max_response_bytes=4,
+        max_total_response_bytes=6,
+    )
+    contract.record_response_bytes(3, 3, "validator")
+    with pytest.raises(ResponseLimitExceeded, match="per_response"):
+        contract.record_response_bytes(2, 5, "validator")
+
+    other = ScopeContract(
+        allowed_origins=frozenset({"https://example.test:443"}),
+        max_total_http_requests=20,
+        requests_per_second=100,
+        max_response_bytes=4,
+        max_total_response_bytes=6,
+    )
+    other.record_response_bytes(3, 3, "validator")
+    with pytest.raises(ResponseLimitExceeded, match="run_total"):
+        other.record_response_bytes(4, 4, "scanner:katana")
+
+
+def test_scope_deadline_stops_new_requests():
+    contract = ScopeContract(
+        allowed_origins=frozenset({"https://example.test:443"}),
+        max_total_http_requests=20,
+        requests_per_second=100,
+        max_run_seconds=1,
+    )
+    contract._run_started_at = time.monotonic() - 2
+    with pytest.raises(ScopeDeadlineExceeded):
+        contract._before_request("GET", "https://example.test/", "validator")
 
 
 def test_kill_switch_aborts_rate_limit_wait_without_consuming_budget(tmp_path, monkeypatch):

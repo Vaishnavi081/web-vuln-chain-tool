@@ -411,23 +411,31 @@ first such URL; otherwise its status is `skipped_no_query_params`.
 Use `--scope config/scope.yaml` to apply a versioned YAML scope contract. Start
 from [`config/scope.example.yaml`](config/scope.example.yaml) and replace the
 loopback origin with an authorized target. The contract supports allowed origins,
-denied paths, scanner allowlists, per-scanner request rates, a Python-client
-request budget/rate, a kill-switch file, and a private hash-chained JSONL audit
-log. Create the configured kill-switch file during a run to terminate active
-scanner subprocesses and stop later validation requests. It does not interrupt
-a Python HTTP request already in flight; that request finishes or reaches its
-configured timeout.
+denied paths, scanner allowlists, per-scanner request rates, one shared HTTP
+request budget and rate, a reserved validation allowance, a kill-switch file,
+run deadline, response byte limits, an optional target CA bundle, and a private
+hash-chained JSONL audit log. Python
+validation and the HTTP traffic from Katana, FFUF, Nuclei, and Arjun all pass
+through the same local request meter. The meter checks origin and denied paths
+on every request, including requests after redirects, and records aggregate and
+per-scanner totals.
 
-Scanner rate caps are passed to Katana, FFUF, Nuclei, and Arjun. Katana receives
-explicit in-scope URL patterns and denied-path patterns; redirects are disabled
-for scanners that follow them. When `denied_paths` is configured, the CLI allows
-Katana alone because the other child scanners do not expose equivalent path-level
-filtering. Python request budgets count preflight and validation HTTP requests;
-scanner subprocess request totals are not exposed by those tools and are not
-counted in that budget. The CLI prints this accounting limit in its summary. The
-default scope (without `--scope`) restricts the target to its exact origin and
-applies conservative scanner rates, but does not create an audit log or
-kill-switch file.
+Scanner traffic stops when it reaches the shared budget minus the validation
+reserve. This leaves room for the bounded chain checks; those checks still stop
+at the total cap. Nuclei is restricted to HTTP templates so its other protocols
+do not bypass HTTP accounting. The default request limit and rate also apply
+without a scope file. Create the configured kill-switch file during a run to
+stop active scanner subprocesses and block later requests. A request already
+dispatched upstream may finish before the stop takes effect.
+
+Scanner rate caps are passed to Katana, FFUF, Nuclei, and Arjun. Katana also
+receives explicit in-scope URL patterns; the local meter applies origin and path
+checks to every scanner request. Redirects are disabled where a scanner offers
+that option, and followed redirects are checked by the meter. Scanner requests
+and Python requests are counted together. The CLI prints total and per-scanner
+counts in its summary. The default scope (without `--scope`) restricts the
+target to its exact origin and applies conservative run-wide limits, but does
+not create an audit log or kill-switch file.
 
 The example contract allows Katana only, so run it with:
 
@@ -646,6 +654,24 @@ account's read and compares owner IDs.
 
 See [`docs/APP_PROFILES.md`](docs/APP_PROFILES.md) for a profile example and
 the supported shape.
+
+The unattended pipeline currently validates two deterministic chain contracts:
+mass assignment to privileged access and cross-account object reads. Shared
+code uses the profile and observed operation metadata for routes, fields,
+headers, and exact effect checks. It abstains when those details are absent or
+imported security metadata conflicts. Other catalogue families, including the
+profile-described unsigned-JWT check, are not auto-preflighted.
+
+For model-generated validation candidates, the parser requires a class from a
+closed set and checks it before any automatic approval. Only `basket_idor` is
+eligible for the candidate Tier A auto-approval path. Other known classes are
+held before a request; unknown classes are rejected by the parser. This gate
+does not add target routes or response fields to shared execution logic.
+
+This is not a claim that an arbitrary URL alone can expose every chain. Targets
+with workflows the scanners cannot describe need a matching OpenAPI/HAR route
+inventory and an application profile. A missing contract is reported as an
+abstention, not as evidence that the target is safe.
 
 The `test-fixture` profile pairs with the loopback-only positive application in
 [`fixtures/positive_chain/`](fixtures/positive_chain/). Its focused integration

@@ -183,7 +183,7 @@ def test_expanded_chain_definitions_in_fallbacks():
         assert ctype in fallbacks
         hypo = fallbacks[ctype]
         assert hypo.chain_type == ctype
-        if ctype == "multi_session_idor_read":
+        if ctype in {"multi_session_idor_read", "jwt_forgery_to_admin"}:
             assert hypo.steps == []  # no generic route contract is invented without a profile
             assert hypo.confidence == 0.0
         else:
@@ -286,7 +286,8 @@ def test_generic_profile_does_not_inject_juice_shop_registration_fields():
 
     generic = _get_fallback_hypotheses([], profile="generic")
     body = generic["mass_assignment_to_admin"].steps[0]["body"]
-    assert body["email"].endswith("@example.com")
+    assert body["email"] == "{{reg_email}}"
+    assert generic["mass_assignment_to_admin"].runtime_secrets["reg_email"].endswith("@example.com")
     assert "repeatPassword" not in body
 
     steps = _sanitize_steps([
@@ -349,7 +350,7 @@ def test_login_route_inference_rejects_password_change_and_unobserved_fallbacks(
     assert mass_assignment.steps[0]["expect"]["json_equals"] == {"data.role": "admin"}
 
 
-def test_mass_assignment_uses_bounded_template_when_login_route_is_not_observed(monkeypatch):
+def test_mass_assignment_abstains_when_login_route_is_not_observed(monkeypatch):
     from reasoning import react_loop
 
     def unexpected_llm_call(*_args, **_kwargs):
@@ -366,9 +367,7 @@ def test_mass_assignment_uses_bounded_template_when_login_route_is_not_observed(
         findings, target_chains=["mass_assignment_to_admin"],
         profile="juice-shop", use_llm=True,
     )
-    assert len(hypotheses) == 1
-    assert hypotheses[0].source == "fallback"
-    assert [step["path"] for step in hypotheses[0].steps] == ["/api/Users"]
+    assert hypotheses == []
 
 
 def test_agentic_mass_assignment_uses_bounded_template_without_llm(monkeypatch):
@@ -390,9 +389,7 @@ def test_agentic_mass_assignment_uses_bounded_template_without_llm(monkeypatch):
         findings, use_rag=True, target_chains=["mass_assignment_to_admin"],
         profile="juice-shop", use_llm=True,
     )
-    assert len(hypotheses) == 1
-    assert hypotheses[0].source == "fallback"
-    assert [step["path"] for step in hypotheses[0].steps] == ["/api/Users"]
+    assert hypotheses == []
 
 
 def test_mass_assignment_fallback_uses_observed_auth_and_admin_routes():
@@ -416,7 +413,7 @@ def test_mass_assignment_fallback_uses_observed_auth_and_admin_routes():
         "password": mass_assignment.steps[0]["body"]["password"],
     }
     assert mass_assignment.steps[1]["extract"] == {"token": "authentication.token"}
-    assert mass_assignment.steps[0]["extract"] == {"principal_role": "data.role"}
+    assert mass_assignment.steps[0]["expect"]["json_equals"] == {"data.role": "admin"}
 
 
 def test_jwt_chain_gets_same_resource_denial_control_before_forgery():

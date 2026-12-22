@@ -432,28 +432,40 @@ def _render_detailed_summary(finding_count, scanner_status, metrics, statuses, f
         lines.append("Planner actions were not executed; plans remain hypotheses requiring validation.")
     scope = metrics.get("scope")
     if isinstance(scope, dict):
-        budget = scope.get("python_http_request_budget")
-        used = scope.get("python_http_requests", 0)
-        python_requests = f"{used}/{budget}" if budget is not None else f"{used}/unlimited"
+        budget = scope.get("total_http_request_budget", scope.get("python_http_request_budget"))
+        used = scope.get("total_http_requests", scope.get("python_http_requests", 0))
+        total_requests = f"{used}/{budget}" if budget is not None else f"{used}/unlimited"
+        reserve = scope.get("validation_request_reserve", 0)
         rates = scope.get("scanner_requests_per_second") or {}
         rate_text = ", ".join(f"{_clean(name, 16)}={rate}/s"
                                for name, rate in sorted(rates.items())) or "tool defaults"
         scanner_allowlist = scope.get("allowed_scanners", "all selected")
         if isinstance(scanner_allowlist, list):
             scanner_allowlist = ",".join(scanner_allowlist) or "none"
-        python_rate = scope.get("python_requests_per_second")
-        python_rate_text = f" at {python_rate:g}/s" if type(python_rate) in (float, int) else ""
+        run_rate = scope.get("requests_per_second", scope.get("python_requests_per_second"))
+        run_rate_text = f" at {run_rate:g}/s" if type(run_rate) in (float, int) else ""
+        scanner_counts = scope.get("scanner_request_counts") or {}
+        scanner_count_text = ", ".join(
+            f"{_clean(name, 16)}={count}"
+            for name, count in sorted(scanner_counts.items())
+            if isinstance(count, int)
+        ) or "none"
         switch = ("active" if scope.get("kill_switch_active") else
                   "armed" if scope.get("kill_switch_enabled") else "off")
         lines.append(
             f"Scope controls: origins={scope.get('allowed_origin_count', 0)}; "
             f"denied paths={scope.get('denied_path_count', 0)}; scanners={_clean(scanner_allowlist, 80)}; "
-            f"Python requests {python_requests}{python_rate_text}; scanner rates {rate_text}; "
+            f"total requests {total_requests}{run_rate_text}; validation reserve={reserve}; "
+            f"scanner rates {rate_text}; "
             f"audit {'on' if scope.get('audit_log_enabled') else 'off'}; kill switch {switch}"
         )
-        lines.append("Scope accounting: Python request budget excludes scanner subprocess requests; "
-                     "scanner rate caps are passed to each scanner CLI; audit records scanner stages, "
-                     "not child-tool request details.")
+        lines.append(f"Request counts by scanner: {scanner_count_text}")
+        lines.append(
+            "Response data received: "
+            f"{scope.get('total_response_bytes', 0)}/"
+            f"{scope.get('max_total_response_bytes', 'unlimited')} bytes; "
+            f"run deadline={scope.get('max_run_seconds', 'unlimited')}s"
+        )
 
     classes = metrics.get("finding_class_counts") or {}
     nonzero = [f"{_clean(name, 32)}={count}" for name, count in sorted(classes.items()) if count]

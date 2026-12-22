@@ -5,6 +5,7 @@ import subprocess
 import shutil
 import os
 import shlex
+import tempfile
 from config.settings import NUCLEI_OUTPUT, RECON_TIMEOUT
 from config.scope import ScopeContract
 
@@ -47,6 +48,7 @@ def _nuclei_options() -> dict:
 
 def run_nuclei(target_url: str, output_path: str = NUCLEI_OUTPUT,
                headers: list[str] | dict | None = None, *, allow_partial: bool = True,
+               target_urls: list[str] | None = None,
                scope: ScopeContract | None = None) -> str:
     """Runs Nuclei against target_url and writes JSON-lines output.
 
@@ -57,7 +59,7 @@ def run_nuclei(target_url: str, output_path: str = NUCLEI_OUTPUT,
     if not shutil.which("nuclei"):
         raise RuntimeError("'nuclei' executable not found in PATH. Install it via 'brew install nuclei'.")
     # Ensure the output directory exists
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     
     # Keep default matching focused on common web vulnerability categories.
     # Template/tag counts vary by installed Nuclei release; this is not a
@@ -70,30 +72,45 @@ def run_nuclei(target_url: str, output_path: str = NUCLEI_OUTPUT,
     if scope is not None:
         options["rate_limit"] = str(scope.scanner_rates.get("nuclei", int(options["rate_limit"])))
     concurrency = os.getenv("NUCLEI_CONCURRENCY", "3")
-    cmd = ["nuclei", "-u", target_url, "-c", concurrency,
+    target_file = None
+    targets = list(dict.fromkeys(target_urls or []))
+    if targets and scope is None:
+        raise ValueError("Nuclei target lists require an active scope contract")
+    for target in targets:
+        scope.check_url(target)
+
+    if targets:
+        with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", prefix="nuclei-targets-", suffix=".txt",
+                dir=os.path.dirname(output_path) or None, delete=False) as handle:
+            target_file = handle.name
+            handle.write("\n".join(targets) + "\n")
+
+    target_args = ["-list", target_file] if target_file else ["-u", target_url]
+    cmd = ["nuclei", *target_args, "-c", concurrency,
            "-retries", options["retries"], "-timeout", options["timeout"],
            "-no-interactsh", "-jsonl", "-o", output_path]
-    if scope is not None:
-        scope_args = scope.scanner_args("nuclei", target_url)
-        # Scope policy is authoritative for rate, severity, and tags. Do not
-        # append NUCLEI_TAGS as a second -tags flag: Nuclei unions duplicate
-        # tag filters, undoing the bounded scope selection.
-        cmd.extend(scope_args)
-    else:
-        cmd.extend(["-rate-limit", options["rate_limit"], "-severity", options["severity"]])
-        if tags and tags.lower() != "all":
-            cmd.extend(["-tags", tags])
-
-    # Append custom headers/cookies
-    if headers:
-        if isinstance(headers, dict):
-            for k, v in headers.items():
-                cmd.extend(["-H", f"{k}: {v}"])
-        elif isinstance(headers, list):
-            for h in headers:
-                cmd.extend(["-H", str(h)])
-
     try:
+        if scope is not None:
+            scope_args = scope.scanner_args("nuclei", target_url)
+            # Scope policy is authoritative for rate, severity, and tags. Do not
+            # append NUCLEI_TAGS as a second -tags flag: Nuclei unions duplicate
+            # tag filters, undoing the bounded scope selection.
+            cmd.extend(scope_args)
+        else:
+            cmd.extend(["-rate-limit", options["rate_limit"], "-severity", options["severity"]])
+            if tags and tags.lower() != "all":
+                cmd.extend(["-tags", tags])
+
+        # Append custom headers/cookies.
+        if headers:
+            if isinstance(headers, dict):
+                for k, v in headers.items():
+                    cmd.extend(["-H", f"{k}: {v}"])
+            elif isinstance(headers, list):
+                for h in headers:
+                    cmd.extend(["-H", str(h)])
+
         if scope is None:
             subprocess.run(cmd, check=True, timeout=RECON_TIMEOUT)
         else:
@@ -103,6 +120,12 @@ def run_nuclei(target_url: str, output_path: str = NUCLEI_OUTPUT,
         if not allow_partial:
             raise
         print(f"      [nuclei] ⚠ Nuclei scan timed out after {RECON_TIMEOUT}s — using partial findings if written.")
+    finally:
+        if target_file:
+            try:
+                os.unlink(target_file)
+            except OSError:
+                pass
     return output_path
 
 

@@ -12,7 +12,7 @@ import sys
 from urllib.parse import urljoin, urlsplit
 
 from config.scope import ScopeViolation
-from config.settings import CHAIN_TYPES
+from config.settings import LIMITED_AUTOMATED_CHAIN_TYPES
 
 
 _METHODS = {"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"}
@@ -413,8 +413,8 @@ def review_hypotheses(hypotheses: list, target: str, events: list[dict], *,
                     raise ValueError("active scope unavailable")
                 scope.check_active()
                 scope.check_url(target)
-                if hypothesis.chain_type not in CHAIN_TYPES:
-                    raise ValueError("candidate family is not in the supported chain set")
+                if hypothesis.chain_type not in LIMITED_AUTOMATED_CHAIN_TYPES:
+                    raise ValueError("chain family is outside the unattended allowlist")
                 if candidate_id:
                     raise ValueError("search candidate is below the automatic Tier A gate")
                 if not isinstance(hypothesis.steps, list) or not hypothesis.steps:

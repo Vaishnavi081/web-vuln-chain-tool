@@ -1,8 +1,7 @@
 """Declarative scope checks and content-free audit events for live runs.
 
-HTTP request budgets and per-request enforcement cover Python clients in this
-process. External scanner subprocesses are constrained to the allowlisted base
-origin and stage lifecycle, but their internal request counts are not visible.
+Python clients and scanner subprocesses share one request counter and rate
+limiter. Scanners send requests through a local request-aware proxy.
 """
 from __future__ import annotations
 
@@ -30,10 +29,31 @@ from requests.exceptions import RequestException
 
 SUPPORTED_SCANNERS = {"katana", "ffuf", "nuclei", "arjun"}
 DEFAULT_SCANNER_RATES = {"katana": 5, "ffuf": 5, "nuclei": 20, "arjun": 5}
+DEFAULT_TOTAL_HTTP_BUDGET = 300
+DEFAULT_TOTAL_REQUESTS_PER_SECOND = 5.0
+DEFAULT_MAX_RUN_SECONDS = 1800
+DEFAULT_MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+DEFAULT_MAX_TOTAL_RESPONSE_BYTES = 64 * 1024 * 1024
 
 
 class ScopeViolation(RequestException):
     """A request or scanner selection violates the active run scope."""
+
+
+class RequestBudgetExhausted(ScopeViolation):
+    """The shared run-wide HTTP request budget has been exhausted."""
+
+
+class ScannerRequestBudgetExhausted(RequestBudgetExhausted):
+    """Scanner traffic reached its cap while validation reserve remains."""
+
+
+class ScopeDeadlineExceeded(ScopeViolation):
+    """The configured wall-clock limit for this run was reached."""
+
+
+class ResponseLimitExceeded(ScopeViolation):
+    """A response exceeded a configured per-response or run-wide byte limit."""
 
 
 def _origin(url: str) -> str:
@@ -72,21 +92,75 @@ class ScopeContract:
     denied_paths: tuple[str, ...] = ()
     allowed_scanners: frozenset[str] | None = None
     scanner_rates: dict[str, int] = field(default_factory=lambda: dict(DEFAULT_SCANNER_RATES))
+    max_total_http_requests: int | None = None
+    requests_per_second: float | None = None
+    validation_reserve_requests: int = 0
+    max_run_seconds: int = DEFAULT_MAX_RUN_SECONDS
+    max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES
+    max_total_response_bytes: int = DEFAULT_MAX_TOTAL_RESPONSE_BYTES
+    # Legacy aliases remain accepted by callers and version 1 scope files.
     max_python_http_requests: int | None = None
     python_requests_per_second: float | None = None
     kill_switch_file: Path | None = None
     audit_log_file: Path | None = None
+    target_ca_bundle: Path | None = None
     _request_count: int = 0
+    _response_bytes: int = 0
+    _run_started_at: float = field(default_factory=time.monotonic, repr=False)
+    _request_counts_by_component: dict[str, int] = field(default_factory=dict, repr=False)
     _next_request_at: float = 0.0
     _scanner_runs: list[dict] = field(default_factory=list, repr=False)
     _previous_hash: str = "0" * 64
     _audit_salt: bytes = field(default_factory=secrets.token_bytes, repr=False)
     _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
+    _scanner_proxies: dict[str, object] = field(default_factory=dict, repr=False)
+    _budget_exhausted: bool = False
+    _scanner_budget_exhausted: bool = False
+
+    def __post_init__(self):
+        if self.max_total_http_requests is None:
+            self.max_total_http_requests = self.max_python_http_requests
+        if self.max_python_http_requests is None:
+            self.max_python_http_requests = self.max_total_http_requests
+        if (self.max_total_http_requests is not None
+                and self.max_python_http_requests is not None
+                and self.max_total_http_requests != self.max_python_http_requests):
+            raise ValueError("Legacy Python and total HTTP request budgets must match")
+        if self.requests_per_second is None:
+            self.requests_per_second = self.python_requests_per_second
+        if self.python_requests_per_second is None:
+            self.python_requests_per_second = self.requests_per_second
+        if (self.requests_per_second is not None
+                and self.python_requests_per_second is not None
+                and self.requests_per_second != self.python_requests_per_second):
+            raise ValueError("Legacy Python and total request rates must match")
+        if type(self.max_run_seconds) is not int or self.max_run_seconds < 1:
+            raise ValueError("max_run_seconds must be a positive integer")
+        if type(self.max_response_bytes) is not int or self.max_response_bytes < 1:
+            raise ValueError("max_response_bytes must be a positive integer")
+        if (type(self.max_total_response_bytes) is not int
+                or self.max_total_response_bytes < self.max_response_bytes):
+            raise ValueError("max_total_response_bytes must be at least max_response_bytes")
 
     @classmethod
     def for_target(cls, target: str) -> "ScopeContract":
-        """Create a default contract allowing exactly the CLI target origin."""
-        return cls(allowed_origins=frozenset({_origin(target)}))
+        """Create a bounded default contract for exactly the CLI target origin.
+
+        The kill-switch path is watched even while no file exists. Creating the
+        file stops subsequent Python requests and terminates active scanner
+        subprocesses at their next poll.
+        """
+        project_root = Path(__file__).resolve().parents[1]
+        kill_value = os.environ.get("WEB_CHAIN_KILL_SWITCH_FILE")
+        kill_path = Path(kill_value).expanduser().resolve() if kill_value else (
+            project_root / "data" / "STOP_SCAN"
+        )
+        return cls(
+            allowed_origins=frozenset({_origin(target)}),
+            max_total_http_requests=DEFAULT_TOTAL_HTTP_BUDGET,
+            requests_per_second=DEFAULT_TOTAL_REQUESTS_PER_SECOND,
+            kill_switch_file=kill_path,
+        )
 
     @classmethod
     def load(cls, filename: str | os.PathLike) -> "ScopeContract":
@@ -133,32 +207,69 @@ class ScopeContract:
         limits = data.get("limits", {})
         if not isinstance(limits, dict):
             raise ValueError("limits must be a mapping")
-        budget = limits.get("python_http_requests")
-        rate = limits.get("python_requests_per_second")
-        if budget is not None and (type(budget) is not int or budget < 1):
-            raise ValueError("limits.python_http_requests must be a positive integer")
-        if rate is not None and (type(rate) not in (float, int) or not 0 < rate <= 100):
-            raise ValueError("limits.python_requests_per_second must be between 0 and 100")
-        kill_value = data.get("kill_switch_file")
+        legacy_budget = limits.get("python_http_requests")
+        budget = limits.get("total_http_requests", legacy_budget if legacy_budget is not None
+                            else DEFAULT_TOTAL_HTTP_BUDGET)
+        legacy_rate = limits.get("python_requests_per_second")
+        rate = limits.get("requests_per_second", legacy_rate if legacy_rate is not None
+                          else DEFAULT_TOTAL_REQUESTS_PER_SECOND)
+        if "total_http_requests" in limits and legacy_budget is not None and budget != legacy_budget:
+            raise ValueError("limits.total_http_requests and legacy python_http_requests must match")
+        if "requests_per_second" in limits and legacy_rate is not None and rate != legacy_rate:
+            raise ValueError("limits.requests_per_second and legacy python_requests_per_second must match")
+        reserve = limits.get("validation_reserve_requests", 0)
+        max_run_seconds = limits.get("max_run_seconds", DEFAULT_MAX_RUN_SECONDS)
+        max_response_bytes = limits.get("max_response_bytes", DEFAULT_MAX_RESPONSE_BYTES)
+        max_total_response_bytes = limits.get(
+            "max_total_response_bytes", DEFAULT_MAX_TOTAL_RESPONSE_BYTES,
+        )
+        if type(budget) is not int or budget < 1:
+            raise ValueError("limits.total_http_requests must be a positive integer")
+        if type(rate) not in (float, int) or not 0 < rate <= 100:
+            raise ValueError("limits.requests_per_second must be between 0 and 100")
+        if type(reserve) is not int or reserve < 0 or reserve >= budget:
+            raise ValueError("limits.validation_reserve_requests must be >= 0 and smaller than the total budget")
+        if type(max_run_seconds) is not int or max_run_seconds < 1:
+            raise ValueError("limits.max_run_seconds must be a positive integer")
+        if type(max_response_bytes) is not int or max_response_bytes < 1:
+            raise ValueError("limits.max_response_bytes must be a positive integer")
+        if (type(max_total_response_bytes) is not int
+                or max_total_response_bytes < max_response_bytes):
+            raise ValueError("limits.max_total_response_bytes must be at least max_response_bytes")
+        default_kill_switch = Path(__file__).resolve().parents[1] / "data" / "STOP_SCAN"
+        kill_value = data.get("kill_switch_file", str(default_kill_switch))
         audit_value = data.get("audit_log_file")
+        ca_value = data.get("target_ca_bundle")
         if kill_value is not None and (not isinstance(kill_value, str) or not kill_value.strip()):
             raise ValueError("kill_switch_file must be a nonempty path")
         if audit_value is not None and (not isinstance(audit_value, str) or not audit_value.strip()):
             raise ValueError("audit_log_file must be a nonempty path")
+        if ca_value is not None and (not isinstance(ca_value, str) or not ca_value.strip()):
+            raise ValueError("target_ca_bundle must be a nonempty path")
         base = path.parent
         kill_path = (base / kill_value).resolve() if isinstance(kill_value, str) else None
         audit_path = (base / audit_value).resolve() if isinstance(audit_value, str) else None
-        if kill_path == path or audit_path == path or (kill_path and kill_path == audit_path):
+        ca_path = (base / ca_value).resolve() if isinstance(ca_value, str) else None
+        if ca_path is not None and not ca_path.is_file():
+            raise ValueError("target_ca_bundle must name a readable CA certificate file")
+        if (path in {kill_path, audit_path, ca_path}
+                or (kill_path and kill_path == audit_path)
+                or (ca_path and ca_path in {kill_path, audit_path})):
             raise ValueError("Scope, audit, and kill-switch files must be distinct paths")
         contract = cls(
             allowed_origins=allowed,
             denied_paths=tuple(_path(f"http://scope.invalid{item}") for item in denied),
             allowed_scanners=frozenset(scanners) if scanners is not None else None,
             scanner_rates=scanner_rates,
-            max_python_http_requests=budget,
-            python_requests_per_second=float(rate) if rate is not None else None,
+            max_total_http_requests=budget,
+            requests_per_second=float(rate) if rate is not None else None,
+            validation_reserve_requests=reserve,
+            max_run_seconds=max_run_seconds,
+            max_response_bytes=max_response_bytes,
+            max_total_response_bytes=max_total_response_bytes,
             kill_switch_file=kill_path,
             audit_log_file=audit_path,
+            target_ca_bundle=ca_path,
         )
         contract._load_audit_head()
         return contract
@@ -223,11 +334,6 @@ class ScopeContract:
     def check_scanners(self, scanners: list[str]) -> None:
         if self.allowed_scanners is not None and not set(scanners).issubset(self.allowed_scanners):
             raise ValueError("Selected scanners exceed the configured scanner allowlist")
-        if self.denied_paths and set(scanners) - {"katana"}:
-            raise ValueError(
-                "Denied paths are enforced for Python HTTP and Katana only; "
-                "select Katana alone or remove denied_paths"
-            )
 
     @property
     def kill_switch_active(self) -> bool:
@@ -237,6 +343,24 @@ class ScopeContract:
         if self.kill_switch_active:
             self._audit("kill_switch", component="pipeline")
             raise ScopeViolation("Scope kill switch is active")
+        if time.monotonic() - self._run_started_at >= self.max_run_seconds:
+            self._audit("run_deadline_exceeded", component="pipeline")
+            raise ScopeDeadlineExceeded("Run wall-clock deadline exceeded")
+
+    def record_response_bytes(self, count: int, response_bytes: int, component: str) -> None:
+        """Account received response bytes and fail closed at either byte cap."""
+        if type(count) is not int or count < 0 or type(response_bytes) is not int:
+            raise ValueError("Response byte counts must be integers")
+        with self._lock:
+            self._response_bytes += count
+            response_exceeded = response_bytes > self.max_response_bytes
+            run_exceeded = self._response_bytes > self.max_total_response_bytes
+            if response_exceeded or run_exceeded:
+                reason = "per_response" if response_exceeded else "run_total"
+                self._audit("response_byte_limit_exceeded", component=component,
+                            reason=reason, response_bytes=response_bytes,
+                            total_response_bytes=self._response_bytes)
+                raise ResponseLimitExceeded(f"Response byte limit exceeded ({reason})")
 
     @staticmethod
     def _origin_pattern(origin: str) -> str:
@@ -278,10 +402,11 @@ class ScopeContract:
         ]
 
     def scanner_args(self, scanner: str, target: str) -> list[str]:
-        """Return installed-tool flags for rate and URL-scope enforcement."""
+        """Return tool flags for the shared rate, meter, and URL-scope controls."""
         self.check_url(target)
         if scanner not in SUPPORTED_SCANNERS:
             raise ValueError(f"Unsupported scanner: {scanner}")
+        proxy = self.scanner_proxy_url(scanner)
         args = []
         rate = self.scanner_rates.get(scanner)
         if rate is not None:
@@ -289,12 +414,14 @@ class ScopeContract:
                          "nuclei": "-rate-limit", "arjun": "--rate-limit"}[scanner]
             args.extend([rate_flag, str(rate)])
         if scanner == "katana":
+            args.extend(["-proxy", proxy])
             args.extend(["-duc", "-dr", "-ns"])
             args.extend([item for origin in sorted(self.allowed_origins)
                          for item in ("-cs", self._origin_pattern(origin))])
             args.extend([item for pattern in self._denied_patterns()
                          for item in ("-cos", pattern)])
         elif scanner == "nuclei":
+            args.extend(["-p", proxy, "-pi", "-pt", "http"])
             # The default template runner does not crawl. Keep redirect following off.
             args.extend([
                 "-dr", "-duc",
@@ -307,15 +434,92 @@ class ScopeContract:
             ])
         elif scanner == "arjun":
             args.append("--disable-redirects")
+        elif scanner == "ffuf":
+            args.extend(["-x", proxy])
         return args
+
+    def scanner_proxy_url(self, scanner: str) -> str:
+        """Start or return the request-aware local proxy for one scanner."""
+        if scanner not in SUPPORTED_SCANNERS:
+            raise ValueError(f"Unsupported scanner: {scanner}")
+        if self.max_total_http_requests is None:
+            raise ScopeViolation(
+                "External scanners require a finite total_http_requests budget"
+            )
+        if self.requests_per_second is None or self.requests_per_second <= 0:
+            raise ScopeViolation("External scanners require a finite requests_per_second limit")
+        with self._lock:
+            proxy = self._scanner_proxies.get(scanner)
+            if proxy is None:
+                from web_chain_cli.metered_proxy import MeteredRequestProxy
+                proxy = MeteredRequestProxy(self, f"scanner:{scanner}")
+                self._scanner_proxies[scanner] = proxy
+            return proxy.url
+
+    def scanner_proxy_environment(self, scanner: str) -> dict[str, str]:
+        """Environment used by scanner HTTP libraries for proxy and CA trust."""
+        self.scanner_proxy_url(scanner)
+        with self._lock:
+            proxy = self._scanner_proxies[scanner]
+            return proxy.environment()
+
+    def close_scanner_proxies(self):
+        with self._lock:
+            proxies = list(self._scanner_proxies.values())
+            self._scanner_proxies.clear()
+        for proxy in proxies:
+            proxy.close()
+
+    def close_scanner_proxy(self, scanner: str):
+        with self._lock:
+            proxy = self._scanner_proxies.pop(scanner, None)
+        if proxy is not None:
+            proxy.close()
+
+    @property
+    def budget_exhausted(self) -> bool:
+        return self._budget_exhausted
+
+    @property
+    def scanner_budget_exhausted(self) -> bool:
+        return self._scanner_budget_exhausted
+
+    def reserve_validation_requests(self, count: int):
+        if type(count) is not int or count < 0:
+            raise ValueError("Validation request reserve must be a nonnegative integer")
+        if (self.max_total_http_requests is None
+                or count + 1 >= self.max_total_http_requests):
+            raise ValueError(
+                "Total HTTP budget must cover preflight, scanner discovery, and the validation reserve"
+            )
+        with self._lock:
+            if self._request_count:
+                raise ValueError("Validation request reserve must be set before network activity")
+            self.validation_reserve_requests = count
+
+    def mark_budget_exhausted(self):
+        with self._lock:
+            if not self._budget_exhausted:
+                self._budget_exhausted = True
+                self._audit("budget_exhausted", component="run")
+
+    def request_count(self, component: str | None = None) -> int:
+        with self._lock:
+            if component is None:
+                return self._request_count
+            return self._request_counts_by_component.get(component, 0)
 
     def run_scanner_process(self, command: list[str], *, scanner: str, target: str,
                             timeout: float | None, check: bool = True):
         """Run a child scanner while polling the kill switch and wall timeout."""
+        self.check_active()
         self.scanner_event("scanner_process_started", scanner, target)
         started = time.monotonic()
         try:
-            process = subprocess.Popen(command, start_new_session=(os.name == "posix"))
+            environment = os.environ.copy()
+            environment.update(self.scanner_proxy_environment(scanner))
+            process = subprocess.Popen(command, start_new_session=(os.name == "posix"),
+                                       env=environment)
         except OSError as exc:
             elapsed = round(time.monotonic() - started, 3)
             with self._lock:
@@ -325,6 +529,7 @@ class ScopeContract:
                 })
             self._audit("scanner_process_finished", scanner=scanner,
                         outcome=type(exc).__name__)
+            self.close_scanner_proxy(scanner)
             raise
 
         def stop_process():
@@ -336,19 +541,45 @@ class ScopeContract:
                 process.wait(timeout=2)
             except subprocess.TimeoutExpired:
                 if os.name == "posix":
-                    os.killpg(process.pid, signal.SIGKILL)
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except PermissionError:
+                        process.kill()
                 else:
                     process.kill()
                 process.wait()
-            except ProcessLookupError:
-                pass
+            except (ProcessLookupError, PermissionError):
+                if process.poll() is None:
+                    try:
+                        process.terminate()
+                        process.wait(timeout=2)
+                    except (OSError, subprocess.TimeoutExpired):
+                        process.kill()
+                        process.wait()
 
         try:
             while process.poll() is None:
+                if self.budget_exhausted:
+                    self._audit("scanner_terminated", scanner=scanner,
+                                reason="request_budget_exhausted")
+                    stop_process()
+                    raise RequestBudgetExhausted("Total HTTP request budget exhausted")
+                if self.scanner_budget_exhausted:
+                    self._audit("scanner_terminated", scanner=scanner,
+                                reason="scanner_request_budget_exhausted")
+                    stop_process()
+                    raise ScannerRequestBudgetExhausted(
+                        "Scanner request budget exhausted; validation reserve remains"
+                    )
                 if self.kill_switch_active:
                     self._audit("scanner_terminated", scanner=scanner, reason="kill_switch")
                     stop_process()
                     raise ScopeViolation("Scope kill switch terminated the active scanner")
+                if time.monotonic() - self._run_started_at >= self.max_run_seconds:
+                    self._audit("scanner_terminated", scanner=scanner,
+                                reason="run_deadline_exceeded")
+                    stop_process()
+                    raise ScopeDeadlineExceeded("Run wall-clock deadline exceeded")
                 if timeout is not None and time.monotonic() - started >= timeout:
                     stop_process()
                     raise subprocess.TimeoutExpired(command, timeout)
@@ -368,9 +599,16 @@ class ScopeContract:
             return_code = process.poll()
             if return_code is None:
                 stop_process()
+            self.close_scanner_proxy(scanner)
 
         elapsed = round(time.monotonic() - started, 3)
         result = subprocess.CompletedProcess(command, process.returncode)
+        if self.budget_exhausted:
+            raise RequestBudgetExhausted("Total HTTP request budget exhausted")
+        if self.scanner_budget_exhausted:
+            raise ScannerRequestBudgetExhausted(
+                "Scanner request budget exhausted; validation reserve remains"
+            )
         outcome = "completed" if not result.returncode else "exit_nonzero"
         with self._lock:
             self._scanner_runs.append({
@@ -392,6 +630,9 @@ class ScopeContract:
             if self.kill_switch_active:
                 self._audit("kill_switch", component=component)
                 raise ScopeViolation("Scope kill switch is active")
+            if time.monotonic() - self._run_started_at >= self.max_run_seconds:
+                self._audit("run_deadline_exceeded", component=component)
+                raise ScopeDeadlineExceeded("Run wall-clock deadline exceeded")
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return
@@ -403,26 +644,66 @@ class ScopeContract:
             if self.kill_switch_active:
                 self._audit("kill_switch", component=component)
                 raise ScopeViolation("Scope kill switch is active")
-            if (self.max_python_http_requests is not None
-                    and self._request_count >= self.max_python_http_requests):
+            if time.monotonic() - self._run_started_at >= self.max_run_seconds:
+                self._audit("run_deadline_exceeded", component=component)
+                raise ScopeDeadlineExceeded("Run wall-clock deadline exceeded")
+            if self._budget_exhausted:
+                raise RequestBudgetExhausted("Total HTTP request budget exhausted")
+            if (self.max_total_http_requests is not None
+                    and self._request_count >= self.max_total_http_requests):
+                self._budget_exhausted = True
                 self._audit("budget_exhausted", component=component)
-                raise ScopeViolation("Configured Python HTTP request budget is exhausted")
-            now = time.monotonic()
-            interval = (1.0 / self.python_requests_per_second
-                        if self.python_requests_per_second else 0.0)
-            delay = max(0.0, self._next_request_at - now)
-            self._next_request_at = max(now, self._next_request_at) + interval
-        if delay:
+                raise RequestBudgetExhausted("Total HTTP request budget exhausted")
+            if (component.startswith("scanner:")
+                    and self.max_total_http_requests is not None
+                    and self._request_count >= self.max_total_http_requests
+                    - self.validation_reserve_requests):
+                self._scanner_budget_exhausted = True
+                self._audit("scanner_budget_exhausted", component=component,
+                            reserve=self.validation_reserve_requests)
+                raise ScannerRequestBudgetExhausted(
+                    "Scanner request budget exhausted; validation reserve remains"
+                )
+            interval = (1.0 / self.requests_per_second if self.requests_per_second else 0.0)
+        # Claim each start slot only after its wait completes. If a waiting
+        # thread wakes late, the next caller recalculates from the actual start
+        # time instead of inheriting a stale slot and creating a burst.
+        while True:
+            with self._lock:
+                now = time.monotonic()
+                delay = max(0.0, self._next_request_at - now)
+                if delay <= 0:
+                    self._next_request_at = now + interval
+                    break
             self._sleep_interruptible(delay, component)
         with self._lock:
             if self.kill_switch_active:
                 self._audit("kill_switch", component=component)
                 raise ScopeViolation("Scope kill switch is active")
-            if (self.max_python_http_requests is not None
-                    and self._request_count >= self.max_python_http_requests):
+            if time.monotonic() - self._run_started_at >= self.max_run_seconds:
+                self._audit("run_deadline_exceeded", component=component)
+                raise ScopeDeadlineExceeded("Run wall-clock deadline exceeded")
+            if self._budget_exhausted:
+                raise RequestBudgetExhausted("Total HTTP request budget exhausted")
+            if (self.max_total_http_requests is not None
+                    and self._request_count >= self.max_total_http_requests):
+                self._budget_exhausted = True
                 self._audit("budget_exhausted", component=component)
-                raise ScopeViolation("Configured Python HTTP request budget is exhausted")
+                raise RequestBudgetExhausted("Total HTTP request budget exhausted")
+            if (component.startswith("scanner:")
+                    and self.max_total_http_requests is not None
+                    and self._request_count >= self.max_total_http_requests
+                    - self.validation_reserve_requests):
+                self._scanner_budget_exhausted = True
+                self._audit("scanner_budget_exhausted", component=component,
+                            reserve=self.validation_reserve_requests)
+                raise ScannerRequestBudgetExhausted(
+                    "Scanner request budget exhausted; validation reserve remains"
+                )
             self._request_count += 1
+            self._request_counts_by_component[component] = (
+                self._request_counts_by_component.get(component, 0) + 1
+            )
             request_number = self._request_count
         origin = _origin(url)
         self._audit("request_started", component=component, method=method.upper(),
@@ -455,15 +736,55 @@ class ScopeContract:
             "denied_path_count": len(self.denied_paths),
             "allowed_scanners": sorted(self.allowed_scanners) if self.allowed_scanners is not None else "all selected",
             "scanner_requests_per_second": dict(sorted(self.scanner_rates.items())),
-            "python_http_requests": self._request_count,
-            "python_http_request_budget": self.max_python_http_requests,
-            "python_requests_per_second": self.python_requests_per_second,
+            "total_http_requests": self._request_count,
+            "total_http_request_budget": self.max_total_http_requests,
+            "validation_request_reserve": self.validation_reserve_requests,
+            "budget_exhausted": self._budget_exhausted,
+            "scanner_budget_exhausted": self._scanner_budget_exhausted,
+            "requests_per_second": self.requests_per_second,
+            "max_run_seconds": self.max_run_seconds,
+            "max_response_bytes": self.max_response_bytes,
+            "max_total_response_bytes": self.max_total_response_bytes,
+            "total_response_bytes": self._response_bytes,
+            "request_counts_by_component": dict(sorted(self._request_counts_by_component.items())),
+            # Legacy report keys remain for consumers of version 1 reports.
+            "python_http_requests": sum(
+                count for component, count in self._request_counts_by_component.items()
+                if not component.startswith("scanner:")
+            ),
+            "python_http_request_budget": self.max_total_http_requests,
+            "python_requests_per_second": self.requests_per_second,
             "audit_log_enabled": self.audit_log_file is not None,
             "kill_switch_enabled": self.kill_switch_file is not None,
             "kill_switch_active": self.kill_switch_active,
             "scanner_runs": list(self._scanner_runs),
-            "scanner_request_counts": "not instrumented by child scanner tools",
+            "scanner_request_counts": {
+                scanner: self._request_counts_by_component.get(f"scanner:{scanner}", 0)
+                for scanner in sorted(SUPPORTED_SCANNERS)
+            },
         }
+
+
+class _BoundedResponseRaw:
+    """Transparent raw-response adapter that accounts bytes as callers read."""
+
+    def __init__(self, raw, policy: ScopeContract, component: str):
+        self._raw = raw
+        self._policy = policy
+        self._component = component
+        self._response_bytes = 0
+
+    def __getattr__(self, name):
+        return getattr(self._raw, name)
+
+    def stream(self, amt=65536, decode_content=None, **kwargs):
+        for chunk in self._raw.stream(
+                amt=amt, decode_content=decode_content, **kwargs):
+            self._response_bytes += len(chunk)
+            self._policy.record_response_bytes(
+                len(chunk), self._response_bytes, self._component,
+            )
+            yield chunk
 
 
 class _ScopedAdapter(HTTPAdapter):
@@ -479,6 +800,7 @@ class _ScopedAdapter(HTTPAdapter):
         except RequestException as exc:
             self.policy._after_request(self.component, request.url, error=type(exc).__name__)
             raise
+        response.raw = _BoundedResponseRaw(response.raw, self.policy, self.component)
         if self.policy.kill_switch_active:
             response.close()
             self.policy._audit("kill_switch", component=self.component)
@@ -492,6 +814,8 @@ class _ScopedAdapter(HTTPAdapter):
 
 def scoped_session(policy: ScopeContract, component: str) -> Session:
     session = Session()
+    if policy.target_ca_bundle is not None:
+        session.verify = str(policy.target_ca_bundle)
     adapter = _ScopedAdapter(policy, component)
     session.mount("http://", adapter)
     session.mount("https://", adapter)

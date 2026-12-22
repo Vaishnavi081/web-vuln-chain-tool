@@ -4,8 +4,8 @@ version: 1
 allowed_origins:
   - http://127.0.0.1:8765
 
-# Path exclusions are enforced for the Python HTTP client and Katana.
-# If denied_paths is nonempty, the CLI rejects other scanner selections.
+# The CLI's request meter checks these exclusions for Python and scanner HTTP
+# requests, including requests made after redirects.
 denied_paths:
   - /admin
   - /logout
@@ -20,11 +20,19 @@ scanner_limits:
   katana:
     requests_per_second: 3
 
-# These limits cover requests sent by Python HTTP clients in this process.
-# Scanner subprocess request totals are not exposed by their CLI output.
+# One shared limit covers preflight, scanner, and validator HTTP requests.
 limits:
-  python_http_requests: 200
-  python_requests_per_second: 2
+  total_http_requests: 200
+  requests_per_second: 2
+  validation_reserve_requests: 10
+  max_run_seconds: 1800
+  max_response_bytes: 8388608
+  max_total_response_bytes: 67108864
+
+# Optional private CA bundle for validating the target's upstream TLS cert.
+# The meter's temporary CA is separate and is used only between scanners and
+# the local request meter.
+# target_ca_bundle: private-target-ca.pem
 
 # Create this file to stop the run. Child scanners are terminated promptly.
 kill_switch_file: STOP_SCAN

@@ -28,6 +28,7 @@ def bundle():
 def candidate(*, path="/rest/user/login", citations=None):
     citations = citations or [{"record_id": "F-022", "refs": ["E01_route", "E02_declared_method"]}]
     return {
+        "class": "mass_assignment_privilege",
         "claim": "A registration request can set an administrative role",
         "capability_proposed": {"object_type": "account", "identity": "", "name": "admin_role"},
         "supporting_evidence_ids": ["F-022"], "evidence_refs": citations,
@@ -47,6 +48,7 @@ def candidate(*, path="/rest/user/login", citations=None):
 
 def basket_candidate(*, basket_path="/rest/basket/{{owner_basket_id}}"):
     item = candidate()
+    item["class"] = "basket_idor"
     item["claim"] = "The authenticated actor can read the owner's basket."
     item["missing_evidence"] = []
     item["validation_recipe"] = {
@@ -92,6 +94,7 @@ def basket_candidate(*, basket_path="/rest/basket/{{owner_basket_id}}"):
 
 def forged_review_candidate():
     item = candidate()
+    item["class"] = "cross_account_identity_write"
     item["claim"] = "The authenticated customer can create a review with another user's author identity."
     item["missing_evidence"] = []
     item["validation_recipe"] = {
@@ -118,14 +121,14 @@ def forged_review_candidate():
             {"step_id": "S4", "method": "PUT", "path": "/rest/products/1/reviews",
              "headers": {"Authorization": "Bearer {{actor_token}}"},
              "params": None,
-             "body": {"author": "{{other_identity}}", "message": "{{fresh_message:review}}"},
+             "body": {"author": "{{other_identity}}", "message": "{{fresh_value:marker}}"},
              "body_format": "json", "expect": {"status_in": [200, 201]}, "confirm": None},
             {"step_id": "S5", "method": "GET", "path": "/rest/products/1/reviews",
              "headers": {"Authorization": "Bearer {{actor_token}}"},
              "params": None, "body": None, "body_format": None,
              "expect": {"status": 200},
              "confirm": {"json_array_contains": {"path": "data", "match": {
-                 "author": "{{other_identity}}", "message": "{{fresh_message:review}}",
+                 "author": "{{other_identity}}", "message": "{{fresh_value:marker}}",
              }}},
             },
         ],
@@ -175,6 +178,33 @@ def test_candidate_parser_derives_review_and_scope_state_locally():
     assert item["review_status"] == "unreviewed"
     assert item["review_metadata"] == {"reviewer": None, "reviewed_at": None, "decision": None}
     assert item["validation_outcome"] == "not_validated"
+    assert item["class"] == "mass_assignment_privilege"
+
+
+def test_candidate_parser_rejects_missing_or_unknown_class_even_in_partial_mode():
+    evidence, findings = bundle()
+    item = candidate()
+    item.pop("class")
+    result = parse_candidate_test_response(
+        json.dumps({"candidates": [item]}), findings, evidence,
+        ScopeContract.for_target("http://127.0.0.1:3000"), "http://127.0.0.1:3000",
+        allow_partial=True,
+    )
+    assert result["candidates"] == []
+    assert result["rejected_candidate_diagnostics"][0]["reason"] == (
+        "candidate contains missing or unexpected fields"
+    )
+
+    item["class"] = "juice_shop_basket"
+    result = parse_candidate_test_response(
+        json.dumps({"candidates": [item]}), findings, evidence,
+        ScopeContract.for_target("http://127.0.0.1:3000"), "http://127.0.0.1:3000",
+        allow_partial=True,
+    )
+    assert result["candidates"] == []
+    assert result["rejected_candidate_diagnostics"][0]["reason"] == (
+        "candidate class is not in the supported class set"
+    )
 
 
 def test_candidate_parser_accepts_specific_array_membership_confirmation():
@@ -407,17 +437,17 @@ def test_candidate_with_unbound_dependency_is_flagged_before_review():
                for issue in result["review_gate"]["issue_codes"])
 
 
-def test_two_account_basket_recipe_rejects_literal_basket_id():
+def test_candidate_audit_uses_route_neutral_contract_checks():
     evidence, findings = bundle()
-    item = basket_candidate(basket_path="/rest/basket/1")
+    item = basket_candidate(basket_path="/objects/1")
     result = parse_candidate_test_response(
         json.dumps({"candidates": [item]}), findings, evidence,
         ScopeContract.for_target("http://127.0.0.1:3000"), "http://127.0.0.1:3000",
     )[0]
 
-    assert result["recipe_complete"] is False
-    assert "step_5_basket_path_not_bound_to_owner_setup" in result["recipe_issues"]
-    assert result["review_gate"]["recipe_ready_for_validation_review"] is False
+    assert result["recipe_complete"] is True
+    assert result["review_tier"] == "A"
+    assert result["review_gate"]["recipe_ready_for_validation_review"] is True
 
 
 def test_two_account_basket_recipe_can_be_tier_a_with_generated_credentials():
@@ -475,10 +505,8 @@ def test_forged_review_recipe_without_identity_links_is_blocked():
 
     assert result["recipe_complete"] is False
     assert result["review_gate"]["recipe_ready_for_validation_review"] is False
-    assert "step_4_review_author_not_extracted_from_other_account" in result["recipe_issues"]
-    assert "step_4_review_actor_token_not_extracted_from_login" in result["recipe_issues"]
-    assert "step_4_review_message_not_unique_runner_value" in result["recipe_issues"]
-    assert "step_4_review_confirmation_not_unique_array_match" in result["recipe_issues"]
+    assert "step_4_unbound_recipe_variables" in result["recipe_issues"]
+    assert "step_5_unbound_recipe_variables" in result["recipe_issues"]
     assert any(reason.startswith("unbound_recipe_variables:actor_token")
                for reason in result["review_tier_reasons"])
 
@@ -547,15 +575,11 @@ def test_candidate_prompt_receives_only_cited_safe_finding_evidence():
     assert result["tier_a_rate"] is None
     assert "private response text" not in captured[0][0]
     assert "script_request" in captured[0][0]
-    assert "AUTHORIZATION BOUNDARY VIOLATIONS" in captured[0][0]
-    assert "actor_output_mismatch: true" in captured[0][0]
-    assert "status-only assertion" in captured[0][0]
-    assert "data.N.author" in captured[0][0]
-    assert "author` alone is" in captured[0][0]
-    assert "json_array_contains" in captured[0][0]
-    assert '"owner_basket_id": "authentication.bid"' in captured[0][0]
-    assert '"json_not_equals": {"data.UserId": "{{actor_user_id}}"}' in captured[0][0]
-    assert "Do not replace a missing mapping with a value" in captured[0][0]
+    assert "explicitly supplied application profile" in captured[0][0]
+    assert "common vulnerability pattern alone" in captured[0][0]
+    assert "/rest/basket" not in captured[0][0]
+    assert "/api/Users" not in captured[0][0]
+    assert "do not guess it" in captured[0][0]
     assert "Do not contact any target" in captured[0][1]["system"]
     assert "Do not infer an exploit chain" not in captured[0][1]["system"]
     assert captured[0][1]["retries"] == 0

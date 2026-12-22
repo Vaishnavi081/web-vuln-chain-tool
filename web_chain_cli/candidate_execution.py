@@ -18,20 +18,24 @@ from validation.evidence import evidence_assessment
 from validation.validator import validate_hypothesis
 from web_chain_cli.linked_observation import build_linked_chain_observation, response_json_paths
 from web_chain_cli.live_review import _safe_step, approve_validation_step, review_hypotheses
-from web_chain_cli.candidate_tests import REVIEW_TIER_POLICY_VERSION
+from web_chain_cli.candidate_tests import (
+    AUTO_APPROVED_CANDIDATE_CLASSES,
+    REVIEW_TIER_POLICY_VERSION,
+)
 
 
 _FRESH_CREDENTIAL_PLACEHOLDER = re.compile(
-    r"\{\{fresh_(email|password):(owner|actor|other)\}\}"
+    r"\{\{fresh_([A-Za-z][A-Za-z0-9_]{0,31}):(owner|actor|other)\}\}"
 )
-_FRESH_MESSAGE_PLACEHOLDER = re.compile(r"\{\{fresh_message:review\}\}")
+_FRESH_VALUE_PLACEHOLDER = re.compile(r"\{\{fresh_value:([A-Za-z][A-Za-z0-9_]{0,31})\}\}")
+_CREDENTIAL_FIELD = re.compile(r"(?:email|mail|user(?:name)?|login|handle|account|pass(?:word|phrase)?)", re.I)
 
 
 def candidate_to_hypothesis(candidate: dict) -> Hypothesis:
     """Translate one candidate recipe to the validator's Hypothesis shape.
 
     Credential placeholders stay symbolic until the runner prepares an
-    eligible Tier A recipe or a reviewer handles the candidate manually.
+    eligible Tier A recipe for unattended execution.
     """
     if not isinstance(candidate, dict):
         raise ValueError("candidate must be an object")
@@ -74,6 +78,7 @@ def candidate_to_hypothesis(candidate: dict) -> Hypothesis:
     )
     hypothesis.candidate_missing_evidence = deepcopy(candidate.get("missing_evidence", []))
     hypothesis.candidate_id = candidate_id
+    hypothesis.candidate_class = candidate.get("class")
     hypothesis.candidate_review_tier = candidate.get("review_tier")
     hypothesis.candidate_review_tier_reasons = deepcopy(candidate.get("review_tier_reasons", []))
     hypothesis.react_trace.append({"event": "candidate_link", "candidate_id": candidate_id})
@@ -94,6 +99,8 @@ def prepare_tier_a_auto_approval(candidate: dict, hypothesis: Hypothesis, target
     gate = candidate.get("review_gate")
     if policy_version != REVIEW_TIER_POLICY_VERSION:
         reason = "tier_policy_version_mismatch"
+    elif candidate.get("class") not in AUTO_APPROVED_CANDIDATE_CLASSES:
+        reason = "candidate_class_not_allowlisted"
     elif not isinstance(gate, dict) or gate.get("recipe_ready_for_validation_review") is not True:
         reason = "recipe_not_ready"
     elif (candidate.get("recipe_complete") is not True
@@ -139,13 +146,9 @@ def prepare_tier_a_auto_approval(candidate: dict, hypothesis: Hypothesis, target
             _mark_reviewed_credentials_for_redaction(hypothesis)
         recipe = candidate.get("validation_recipe")
         original_steps = recipe.get("steps") if isinstance(recipe, dict) else []
-        has_account_setup = any(
-            isinstance(step, dict)
-            and str(step.get("method", "")).upper() == "POST"
-            and str(step.get("path", "")).split("?", 1)[0].rstrip("/").casefold()
-                in {"/api/users", "/rest/user/login"}
-            for step in original_steps if isinstance(original_steps, list)
-        )
+        has_account_setup = bool(_FRESH_CREDENTIAL_PLACEHOLDER.search(
+            json.dumps(original_steps, ensure_ascii=True),
+        ))
         if has_account_setup and not _reviewed_credentials_are_fresh(candidate, hypothesis):
             reason = "fresh_credentials_incomplete"
         elif re.search(r"\{\{fresh_(?:email|password|message):", json.dumps(hypothesis.steps)):
@@ -157,7 +160,8 @@ def prepare_tier_a_auto_approval(candidate: dict, hypothesis: Hypothesis, target
     if reason is not None:
         events.append({
             "kind": "tier_a_auto_approval", "candidate_id": candidate_id,
-            "action": "held_for_manual_review", "reason_code": reason,
+            "candidate_class": candidate.get("class"),
+            "action": "held_auto_preflight", "reason_code": reason,
             "review_tier": "A", "review_tier_policy_version": policy_version,
             "timestamp": timestamp,
         })
@@ -168,6 +172,7 @@ def prepare_tier_a_auto_approval(candidate: dict, hypothesis: Hypothesis, target
         "reason_code": "tier_a_current_policy_and_in_scope",
         "reviewed_at": timestamp, "steps": [], "hypothesis_id": hypothesis_id,
         "candidate_id": candidate_id, "review_tier": "A",
+        "candidate_class": candidate.get("class"),
         "review_tier_policy_version": policy_version,
         "approval_mode": "automatic_structural_tier",
     }
@@ -175,6 +180,7 @@ def prepare_tier_a_auto_approval(candidate: dict, hypothesis: Hypothesis, target
     events.append({
         "kind": "hypothesis", "hypothesis_id": hypothesis_id,
         "hypothesis_index": None, "candidate_id": candidate_id,
+        "candidate_class": candidate.get("class"),
         "chain_type": hypothesis.chain_type, "action": "auto_approve",
         "reason_code": review["reason_code"], "review_tier": "A",
         "review_tier_policy_version": policy_version,
@@ -334,61 +340,43 @@ def _safe_run_record(candidate_id, hypothesis, *, request_made, reason=None):
 
 
 def _reviewed_credentials_are_fresh(candidate: dict, hypothesis: Hypothesis) -> bool:
-    """Require concrete, fresh credential edits for every reviewed auth step."""
+    """Require every runner-generated identity value to be fresh and consistent."""
     recipe = candidate.get("validation_recipe") if isinstance(candidate, dict) else None
     original_steps = recipe.get("steps") if isinstance(recipe, dict) else None
     original_by_id = {
         step.get("step_id"): step for step in original_steps or []
         if isinstance(step, dict) and isinstance(step.get("step_id"), str)
     }
-    credential_steps = []
-    registrations_requiring_login = []
-    logins = []
-    registration_emails = set()
-
+    if len(original_by_id) != len(hypothesis.steps):
+        return False
+    values_by_placeholder = {}
+    identity_values = {}
+    found = False
     for step in hypothesis.steps:
         if not isinstance(step, dict):
-            continue
-        body = step.get("body") if isinstance(step.get("body"), dict) else {}
-        if not any(key in body for key in ("email", "password", "repeatPassword")):
-            continue
-        credential_steps.append(step)
-        email, password = body.get("email"), body.get("password")
-        values = [email, password]
-        if any(not isinstance(value, str) or not value.strip() or "{{" in value
-               for value in values):
             return False
-
         original = original_by_id.get(step.get("step_id"), {})
         old_body = original.get("body") if isinstance(original.get("body"), dict) else {}
-        for key in ("email", "password", "repeatPassword"):
-            if key in old_body and body.get(key) in (None, "", old_body[key]):
-                return False
-
-        method = str(step.get("method", "")).upper()
-        path = str(step.get("path", "")).split("?", 1)[0].rstrip("/").casefold()
-        if method == "POST" and path == "/api/users":
-            repeated = body.get("repeatPassword")
-            if not isinstance(repeated, str) or repeated != password:
-                return False
-            normalized_email = email.strip().casefold()
-            if normalized_email in registration_emails:
-                return False
-            registration_emails.add(normalized_email)
-            pair = (normalized_email, password)
-            original_email = old_body.get("email")
-            other_account = (isinstance(original_email, str)
-                             and re.fullmatch(r"\{\{fresh_email:other\}\}", original_email))
-            if not other_account:
-                registrations_requiring_login.append(pair)
-        elif method == "POST" and path == "/rest/user/login":
-            logins.append((email.strip().casefold(), password))
-
-    if not credential_steps:
-        return False
-    if registrations_requiring_login and any(pair not in logins for pair in registrations_requiring_login):
-        return False
-    return True
+        body = step.get("body") if isinstance(step.get("body"), dict) else {}
+        for field, raw_value in old_body.items():
+            if not isinstance(raw_value, str):
+                continue
+            for kind, role in _FRESH_CREDENTIAL_PLACEHOLDER.findall(raw_value):
+                found = True
+                actual = body.get(field)
+                if not isinstance(actual, str) or not actual.strip() or "{{" in actual:
+                    return False
+                key = (kind, role)
+                if key in values_by_placeholder and values_by_placeholder[key] != actual:
+                    return False
+                values_by_placeholder[key] = actual
+                if _CREDENTIAL_FIELD.search(str(field)) and not re.search(r"pass(?:word|phrase)?", str(field), re.I):
+                    identity_values.setdefault(role, actual.strip().casefold())
+        for field, actual in body.items():
+            if _CREDENTIAL_FIELD.search(str(field)) and isinstance(actual, str):
+                if not actual.strip() or "{{" in actual:
+                    return False
+    return found and len(set(identity_values.values())) == len(identity_values)
 
 
 def _materialize_fresh_credentials(hypothesis: Hypothesis) -> list[str]:
@@ -400,8 +388,6 @@ def _materialize_fresh_credentials(hypothesis: Hypothesis) -> list[str]:
         if key not in generated:
             if kind == "email":
                 generated[key] = f"candidate-{role}-{secrets.token_hex(8)}@example.test"
-            elif kind == "message":
-                generated[key] = f"Authorized discovery test {secrets.token_hex(8)}"
             else:
                 generated[key] = secrets.token_hex(24)
             hypothesis.runtime_secrets[f"candidate_{kind}_{role}"] = generated[key]
@@ -412,7 +398,7 @@ def _materialize_fresh_credentials(hypothesis: Hypothesis) -> list[str]:
             value = _FRESH_CREDENTIAL_PLACEHOLDER.sub(
                 lambda match: value_for(match.group(1), match.group(2)), value,
             )
-            return _FRESH_MESSAGE_PLACEHOLDER.sub(lambda _: value_for("message", "review"), value)
+            return _FRESH_VALUE_PLACEHOLDER.sub(lambda match: value_for("value", match.group(1)), value)
         if isinstance(value, dict):
             return {key: replace(item) for key, item in value.items()}
         if isinstance(value, list):
@@ -433,9 +419,8 @@ def _mark_reviewed_credentials_for_redaction(hypothesis: Hypothesis) -> None:
         body = step.get("body") if isinstance(step, dict) else None
         if not isinstance(body, dict):
             continue
-        for field in ("email", "password", "repeatPassword"):
-            value = body.get(field)
-            if isinstance(value, str) and value:
+        for field, value in body.items():
+            if _CREDENTIAL_FIELD.search(str(field)) and isinstance(value, str) and value:
                 hypothesis.runtime_secrets[f"reviewed_{index}_{field}"] = value
 
 

@@ -143,15 +143,15 @@ CHAIN_DEFINITIONS = {
         "response as observed unless the authenticated effect is independently verified."
     ),
     "jwt_forgery_to_admin": (
-        "A JWT verification weakness (accepting alg=none, or a known signing "
-        "key) enables evaluating whether modified tokens with administrative "
-        "claims (admin email/role) reach admin-only functionality."
+        "A token-verification weakness accepts a modified authentication token "
+        "and grants access to a protected privileged operation. Confirmation "
+        "requires an ordinary-session control and an exact final-effect check."
     ),
     "mass_assignment_to_admin": (
         "A registration/create endpoint fails to strip a privileged property "
-        "(e.g. role, isAdmin) from the request body, so an attacker registers an admin "
-        "account via mass assignment, logs in with it, and reaches admin-only "
-        "functionality. Fully HTTP-validatable (broken access control / BOPLA)."
+        "from the request body, so the created account receives greater access "
+        "than requested by the ordinary account workflow. Confirmation checks "
+        "the created principal and a protected effect."
     ),
     "path_traversal_to_secret_leak": (
         "A path traversal / arbitrary file read vulnerability exposes server configuration "
@@ -245,6 +245,16 @@ CHAIN_DEFINITIONS = {
 }
 CHAIN_TYPES = list(CHAIN_DEFINITIONS.keys())
 
+# The unattended pipeline currently executes only workflows with a bounded,
+# profile-described protocol and a final effect check. Add families here only
+# when their complete contract is implemented and covered by positive and
+# negative fixtures. The wider catalog remains available to offline research
+# and advisory features.
+LIMITED_AUTOMATED_CHAIN_TYPES = (
+    "mass_assignment_to_admin",
+    "multi_session_idor_read",
+)
+
 # Beginner-facing explanations and the evidence each family needs are kept
 # beside the technical chain catalog.  The terminal renderer only presents
 # these values.  Chain-specific wording must not be embedded in the renderer.
@@ -265,9 +275,9 @@ CHAIN_PRESENTATION = {
         "confirmation": "The credential must produce an authenticated session and a separately checked account effect. Secret values stay redacted.",
     },
     "jwt_forgery_to_admin": {
-        "summary": "A token-checking flaw lets a changed session token claim admin access, and a protected feature accepts it.",
-        "prerequisites": "An ordinary user session, a protected route, and a bounded token-forgery strategy.",
-        "confirmation": "The ordinary session is denied on the same protected route, while the altered token reaches an explicitly checked admin-only effect.",
+        "summary": "The server accepts a changed login token that grants access the ordinary session did not have.",
+        "prerequisites": "An ordinary session, the same protected read route, and a profile-described token test.",
+        "confirmation": "The ordinary session is denied, while the modified token passes an exact response check on that protected route.",
     },
     "mass_assignment_to_admin": {
         "summary": "The sign-up request accepted a privileged role. The new account then signed in and reached a feature restricted to privileged users.",

@@ -32,6 +32,36 @@ def test_openapi_import_keeps_routes_and_parameter_names_only(tmp_path):
     assert "different.example" not in json.dumps(findings)
 
 
+def test_openapi_import_keeps_structured_operation_contract_without_values(tmp_path):
+    spec = tmp_path / "annotated-api.json"
+    spec.write_text(json.dumps({
+        "openapi": "3.0.0",
+        "paths": {"/identity/new": {"post": {
+            "x-web-chain-role": "registration",
+            "x-web-chain-field-semantics": {"permission": "privilege", "handle": "identity"},
+            "requestBody": {"content": {"application/json": {
+                "schema": {"required": ["handle", "passphrase"],
+                           "properties": {"handle": {}, "passphrase": {}, "permission": {}}},
+            }}},
+            "responses": {"201": {"content": {"application/json": {
+                "schema": {"properties": {"account": {"properties": {
+                    "principal": {}, "permission": {},
+                }}}},
+            }}}},
+        }}},
+    }))
+
+    findings, _stats = import_openapi(spec, "https://target.example")
+
+    detail = findings[0]["detail"]
+    assert detail["operation_role"] == "registration"
+    assert detail["field_semantics"] == {"handle": "identity", "permission": "privilege"}
+    assert detail["required_fields"] == ["handle", "passphrase"]
+    assert detail["response_json_paths"] == [
+        "account", "account.permission", "account.principal",
+    ]
+
+
 def test_har_import_filters_other_origins_and_discards_values(tmp_path):
     artifact = tmp_path / "traffic.har"
     artifact.write_text(json.dumps({"log": {"entries": [

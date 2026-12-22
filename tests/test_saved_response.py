@@ -25,6 +25,7 @@ def tier_a_hypothesis(scope, candidate_id="CT-saved-response-fixture"):
     }
     candidate = {
         "candidate_id": candidate_id,
+        "class": "basket_idor",
         "claim": "The fixture account status reports ready.",
         "capability_proposed": {"object_type": "account", "identity": "", "name": "ready"},
         "review_tier": "A",

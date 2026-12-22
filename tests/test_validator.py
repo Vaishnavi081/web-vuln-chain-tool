@@ -68,6 +68,15 @@ class _FakeResponse:
         return self._json
 
 
+def _unthrottled_test_scope(target="http://test"):
+    """Race-burst unit tests opt out of the live pipeline's rate cap."""
+    from config.scope import ScopeContract
+
+    scope = ScopeContract.for_target(target)
+    scope.python_requests_per_second = None
+    return scope
+
+
 def test_response_json_paths_keep_structure_without_response_values():
     response = _FakeResponse(json_data={
         "data": {"id": 4321, "email": "private@example.test"},
@@ -703,7 +712,9 @@ def test_json_array_contains_can_confirm_final_effect(monkeypatch):
         }}},
     }])
 
-    assert validate_hypothesis(hypothesis, "http://test") is True
+    assert validate_hypothesis(
+        hypothesis, "http://test", scope=_unthrottled_test_scope(),
+    ) is True
     assert hypothesis.status == "confirmed"
     assert hypothesis.evidence[-1]["confirmation_assertions"] == [{
         "name": "json_array_contains", "passed": True, "strength": "strong",
@@ -999,7 +1010,9 @@ def test_concurrent_burst_confirms_race_condition_on_multi_success(monkeypatch):
         "confirm": {"json_equals": {"redeemed": True}},
     }])
 
-    assert validate_hypothesis(hypothesis, "http://test") is True
+    assert validate_hypothesis(
+        hypothesis, "http://test", scope=_unthrottled_test_scope(),
+    ) is True
     assert hypothesis.status == "confirmed"
     entry = hypothesis.evidence[0]
     assert entry["action"] == "concurrent_burst"
@@ -1020,7 +1033,9 @@ def test_concurrent_burst_status_only_is_observation(monkeypatch):
         "concurrency": 2, "min_success": 1, "expect": {"status": 200},
     }])
 
-    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert validate_hypothesis(
+        hypothesis, "http://test", scope=_unthrottled_test_scope(),
+    ) is False
     assert hypothesis.status == "observed"
     assert hypothesis.evidence[0]["confirmation_ok"] is False
     assert "confirmation_assertions" not in hypothesis.evidence[0]
@@ -1042,7 +1057,9 @@ def test_guided_race_fallback_is_one_request_and_remains_e0(monkeypatch):
         "detail": {"method": "POST"},
     }])["race_condition_to_privilege"]
 
-    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert validate_hypothesis(
+        hypothesis, "http://test", scope=_unthrottled_test_scope(),
+    ) is False
     assessment = evidence_assessment(hypothesis.evidence, status=hypothesis.status)
     assert len(calls) == 1
     assert hypothesis.steps[0].get("action") is None
@@ -1068,7 +1085,9 @@ def test_one_confirmed_response_cannot_satisfy_burst_effect_threshold(monkeypatc
         "confirm": {"json_equals": {"redeemed": True}},
     }])
 
-    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert validate_hypothesis(
+        hypothesis, "http://test", scope=_unthrottled_test_scope(),
+    ) is False
     assert hypothesis.status == "suspected"
     entry = hypothesis.evidence[0]
     assert entry["success_count"] == 2
@@ -1150,9 +1169,13 @@ def test_burst_cannot_confirm_unrelated_chain_in_both_executors(monkeypatch):
     direct = Hypothesis("example_family", [], "", steps=steps)
     adaptive = Hypothesis("example_family", [], "", steps=steps)
 
-    assert validate_hypothesis(direct, "http://test") is False
+    assert validate_hypothesis(
+        direct, "http://test", scope=_unthrottled_test_scope(),
+    ) is False
     assert direct.status == "observed"
-    assert run_adaptive(adaptive, "http://test").success is False
+    assert run_adaptive(
+        adaptive, "http://test", scope=_unthrottled_test_scope(),
+    ).success is False
     assert adaptive.status == "observed"
 
 
@@ -1177,7 +1200,9 @@ def test_concurrent_burst_fails_when_below_min_success(monkeypatch):
         "expect": {"status": 200},
     }])
 
-    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert validate_hypothesis(
+        hypothesis, "http://test", scope=_unthrottled_test_scope(),
+    ) is False
     assert hypothesis.status == "failed"
     assert hypothesis.evidence[0]["success_count"] == 1
     assert hypothesis.evidence[0]["ok"] is False
@@ -1198,7 +1223,9 @@ def test_concurrent_burst_checks_confirm_separately_from_expect(monkeypatch):
         "confirm": {"json_equals": {"redeemed": True}},
     }])
 
-    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert validate_hypothesis(
+        hypothesis, "http://test", scope=_unthrottled_test_scope(),
+    ) is False
     assert hypothesis.status == "suspected"
     assert hypothesis.evidence[0]["ok"] is True
     assert hypothesis.evidence[0]["confirmation_ok"] is False
@@ -1224,7 +1251,9 @@ def test_burst_worker_sessions_close_after_transport_failure(monkeypatch):
         "concurrency": 3, "min_success": 2, "expect": {"status": 200},
     }])
 
-    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert validate_hypothesis(
+        hypothesis, "http://test", scope=_unthrottled_test_scope(),
+    ) is False
     assert hypothesis.status == "inconclusive"
     assert len(closed) == 4  # three workers plus the enclosing validator session
 

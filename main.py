@@ -22,10 +22,9 @@ from config.settings import (
     TARGET_URL,
     LLM_CONFIDENCE_THRESHOLD,
     CHAIN_TYPES,
+    LIMITED_AUTOMATED_CHAIN_TYPES,
     ENABLED_SCANNERS,
     AGENTIC_RAG_ENABLED,
-    POST_AUTH_CHAINS,
-    ENTRY_CHAINS,
 )
 from config.profiles import detect_profile, get_profile
 from config.scope import ScopeContract, ScopeViolation
@@ -36,20 +35,16 @@ from normalize.normalizer import normalize, deduplicate
 from normalize.imported_specs import import_har, import_openapi
 from normalize.profile_routes import declared_profile_routes
 from normalize.interpretation import annotate_findings, promote_partial_findings, hypothesis_outcome, FINDING_CLASSES
-from reasoning.agentic_loop import generate_hypotheses
+from reasoning.chain_contracts import (
+    evaluate_deterministic_contracts,
+    validation_request_reserve,
+)
 from validation.validator import validate_all
 from validation.adaptive import validate_all_adaptive
 from validation.credentials import CredentialVault
 from benchmarking.baseline import count_baseline, remove_baseline_artifact, run_baseline
 from benchmarking.metrics import compute_metrics, load_labels, print_report, validation_health
 from web_chain_cli.live_planner import build_live_planning_report
-from web_chain_cli.candidate_evidence import build_evidence_from_findings, select_candidate_findings
-from web_chain_cli.candidate_tests import generate_candidate_tests
-from web_chain_cli.candidate_execution import (
-    approve_tier_a_candidate_step,
-    candidate_to_hypothesis,
-    prepare_tier_a_auto_approval,
-)
 from web_chain_cli.live_review import (
     automated_approve_validation_step,
     automated_preflight_hypotheses,
@@ -468,6 +463,13 @@ def main(argv=None):
         profile_spec = get_profile("generic" if profile_auto else args.profile)
     except (OSError, ValueError, json.JSONDecodeError, yaml.YAMLError) as exc:
         parser.error(f"Invalid application profile: {exc}")
+    try:
+        scope.reserve_validation_requests(max(
+            scope.validation_reserve_requests,
+            validation_request_reserve(LIMITED_AUTOMATED_CHAIN_TYPES),
+        ))
+    except ValueError as exc:
+        parser.error(f"Request budget cannot reserve enough space for chain validation: {exc}")
     imported_route_hints = []
     imported_artifact_stats = []
     try:
@@ -566,11 +568,21 @@ def main(argv=None):
         missing_scanners = [name for name in SUPPORTED_SCANNERS if name not in enabled_scanners]
         if missing_scanners:
             print(f"Unavailable Scanners:     {', '.join(missing_scanners)}")
-    print(f"LLM Confidence Threshold: {confidence_thresh}")
+    print(f"Advisory Confidence Threshold: {confidence_thresh}")
     print(f"RAG Reasoning Layer:      {'ENABLED (TF-IDF)' if use_rag else 'DISABLED'}")
     print(f"Adaptive Workflow:        {'ENABLED' if use_adaptive else 'DISABLED'}")
     print(f"Reasoning Mode:           {args.reasoning_mode}")
+    print("Chain Planning:           Deterministic evidence/profile contracts")
     print("Validation Policy:        Automated, in-scope preflight")
+    scope_summary = scope.summary()
+    print(f"Run-wide request limit:   {scope_summary['total_http_request_budget']} requests at "
+          f"{scope_summary['requests_per_second']} req/sec; "
+          f"{scope_summary['validation_request_reserve']} reserved for chain validation")
+    print(f"Run bounds:               {scope_summary['max_run_seconds']}s; "
+          f"{scope_summary['max_response_bytes']} bytes/response; "
+          f"{scope_summary['max_total_response_bytes']} response bytes total")
+    print(f"Kill switch:              {scope.kill_switch_file} "
+          "(create this file to stop active work)")
     if cookie_str:
         print("Session Authentication:   Active (credentials redacted)")
     print()
@@ -596,6 +608,19 @@ def main(argv=None):
             print(f"      ✓ Katana output: {recon_paths['katana']}")
         if recon_paths.get("arjun"):
             print(f"      ✓ Arjun output:  {recon_paths['arjun']}")
+        route_queue = recon_paths.get("route_queue", [])
+        if route_queue:
+            print(f"      ✓ Route queue: {len(route_queue)} same-scope route(s) shared across scanners")
+        for name, coverage in recon_paths.get("scanner_route_coverage", {}).items():
+            if coverage.get("status") != "disabled":
+                print(f"      {name}: {len(coverage.get('targets_submitted', []))} route(s) submitted, "
+                      f"{len(coverage.get('targets_skipped_due_to_budget', []))} skipped by budget; "
+                      f"{len(coverage.get('targets_skipped_due_to_uncertainty', []))} skipped as uncertain; "
+                      f"{len(coverage.get('targets_skipped_as_spa_fallback', []))} matched the SPA shell; "
+                      f"{len(coverage.get('targets_skipped_as_static_resource', []))} static resource(s) excluded; "
+                      f"{len(coverage.get('targets_rejected_not_found', []))} not found; "
+                      f"{coverage.get('requests_recorded', 0)} request(s) recorded; "
+                      f"scanner process {coverage.get('process_status', 'unknown')}")
     except Exception as e:
         print(f"      ✗ Recon failed: {e}")
         sys.exit(1)
@@ -608,6 +633,50 @@ def main(argv=None):
         katana_path=recon_paths.get("katana"),
         arjun_path=recon_paths.get("arjun"),
     )
+    verified_spa_routes = recon_paths.get("verified_spa_routes", [])
+    spa_verification = recon_paths.get("spa_fallback_verification", [])
+
+    def spa_route_key(value):
+        if not isinstance(value, str) or not value.strip():
+            return None
+        try:
+            parsed = urllib.parse.urlsplit(urllib.parse.urljoin(target_url, value.strip()))
+            route = urllib.parse.urlunsplit((parsed.scheme.lower(), parsed.netloc,
+                                             parsed.path or "/", "", ""))
+            scope.check_url(route)
+            return route
+        except (ValueError, ScopeViolation):
+            return None
+
+    spa_status_by_route = {
+        route: str(item.get("status"))
+        for item in spa_verification if isinstance(item, dict)
+        for route in [spa_route_key(item.get("url"))] if route
+    }
+    if verified_spa_routes:
+        findings = annotate_findings(deduplicate([*findings, *verified_spa_routes]))
+    for finding in findings:
+        if not isinstance(finding, dict) or not finding.get("spa_fallback"):
+            continue
+        finding["spa_fallback_routes"] = list(dict.fromkeys(
+            route for value in finding.get("spa_fallback_routes", [])
+            for route in [spa_route_key(value)] if route
+        ))
+        detail = dict(finding.get("detail")) if isinstance(finding.get("detail"), dict) else {}
+        detail["route_verification"] = {
+            str(route): spa_status_by_route[str(route)]
+            for route in finding.get("spa_fallback_routes", [])
+            if str(route) in spa_status_by_route
+        }
+        group_routes = [route for route in finding.get("spa_fallback_routes", [])
+                        if isinstance(route, str)]
+        unresolved = (len(detail["route_verification"]) < len(group_routes)
+                      or any(status in {"pending_verification", "skipped_due_to_budget"}
+                             for status in detail["route_verification"].values()))
+        detail["verification_status"] = (
+            "pending_verification" if unresolved else "verification_complete"
+        )
+        finding["detail"] = detail
     if imported_route_hints:
         findings = annotate_findings(deduplicate([*findings, *imported_route_hints]))
         print(f"      ✓ Added {len(imported_route_hints)} passive route hint(s) from supplied artifacts")
@@ -636,12 +705,21 @@ def main(argv=None):
         print("      ✓ Added profile-declared route(s) absent from scanner output: "
               + ", ".join(str(item.get("value", "")) for item in profile_route_findings)
               + " (operator-declared; not scanner observations)")
+    verified_spa_route_urls = {
+        route for item in verified_spa_routes if isinstance(item, dict)
+        for route in [spa_route_key(item.get("value"))] if route
+    }
+    unresolved_spa_statuses = {"same_as_target_shell", "pending_verification", "skipped_due_to_budget"}
+    unresolved_spa_routes = {
+        route for route, status in spa_status_by_route.items() if status in unresolved_spa_statuses
+    }
     spa_fallback_routes = list(dict.fromkeys(
         str(route)
         for finding in findings
         if isinstance(finding, dict) and finding.get("spa_fallback")
         for route in finding.get("spa_fallback_routes", [])
-        if isinstance(route, str) and route
+        if isinstance(route, str) and route and str(route) not in verified_spa_route_urls
+        and (not spa_status_by_route or str(route) in unresolved_spa_routes)
     ))
     if spa_fallback_routes:
         print(f"      ⚠ ffuf grouped {len(spa_fallback_routes)} paths with a repeated SPA fallback signature")
@@ -669,77 +747,27 @@ def main(argv=None):
     )
 
     # ── Step 3: Reasoning (Pass 1 — entry-level chains only) ─────────
-    # Action masking: skip post-auth chains (IDOR, JWT privilege escalation)
-    # when no authenticated session exists yet.  This eliminates the most
-    # common LLM hallucination (attacking /admin without logging in first)
-    # and halves the API calls on unauthenticated scans.
     has_initial_auth = has_authentication_context(initial_cookies, initial_headers)
-    pass1_chains = CHAIN_TYPES if has_initial_auth else ENTRY_CHAINS
+    # The executable chain set is deliberately small. Its hypotheses and
+    # steps are built from deterministic contracts, never model output.
+    pass1_chains = list(LIMITED_AUTOMATED_CHAIN_TYPES)
 
     print(f"\n[3/6] Generating candidate exploit-chain hypotheses …")
     validation_events = []
-    auto_approved_hypotheses = []
-    if not has_initial_auth:
-        print(f"      ⊘ Action masking: skipping post-auth chains {POST_AUTH_CHAINS}")
-        print(f"        (no session token yet — will unlock after auth bypass)")
-    hypotheses = generate_hypotheses(
-        findings, use_rag=use_rag, threshold=confidence_thresh,
-        profile=args.profile,
-        use_llm=use_llm,
-        target_chains=pass1_chains,
+    print(f"      Deterministic contract scope: {', '.join(pass1_chains)}")
+    hypotheses, chain_contract_diagnostics = evaluate_deterministic_contracts(
+        findings, profile=args.profile, target_chains=pass1_chains,
     )
+    for diagnostic in chain_contract_diagnostics:
+        if diagnostic["state"] != "abstained":
+            continue
+        missing = "; ".join(diagnostic.get("missing", [])) or "required evidence"
+        print(f"      ⊘ {diagnostic['family']}: could not establish {missing}")
     candidate_test_document = {
         "status": "skipped", "candidate_count": 0, "candidates": [],
-        "reason": "model generation disabled" if not use_llm else None,
+        "reason": "model-generated candidate recipes are advisory only in deterministic chain mode",
     }
-    if use_llm and findings:
-        print("      Generating search candidates from recon-only evidence …")
-        selected_findings, candidate_selection = select_candidate_findings(findings)
-        candidate_evidence, candidate_findings = build_evidence_from_findings(
-            selected_findings, dataset_id=f"{run_id}-recon-candidate-evidence",
-        )
-        candidate_test_document = generate_candidate_tests(
-            candidate_findings, candidate_evidence, base_url=target_url, scope=scope,
-        )
-        candidate_test_document["input_selection"] = candidate_selection
-        for candidate in candidate_test_document.get("candidates", []):
-            if not isinstance(candidate, dict):
-                continue
-            candidate.pop("review_status", None)
-            candidate.pop("review_metadata", None)
-            candidate["validation_status"] = "not_run"
-            candidate["validation_control"] = {
-                "mode": "automated_scope_preflight", "decision": "not_run",
-            }
-        ready_candidates = [item for item in candidate_test_document.get("candidates", [])
-                            if isinstance(item.get("review_gate"), dict)
-                            and item["review_gate"].get("recipe_ready_for_validation_review") is True]
-        for candidate in ready_candidates:
-            hypothesis = candidate_to_hypothesis(candidate)
-            candidate_run = candidate_test_document.get("run")
-            policy_version = (candidate_run.get("review_tier_policy_version")
-                              if isinstance(candidate_run, dict) else None)
-            hypothesis.candidate_review_tier_policy_version = policy_version
-            if prepare_tier_a_auto_approval(
-                    candidate, hypothesis, target_url, scope, policy_version, validation_events):
-                auto_approved_hypotheses.append(hypothesis)
-            hypothesis.findings_used = [
-                item for item in findings
-                if item.get("finding_id") in set(candidate.get("supporting_evidence_ids", []))
-            ]
-            hypotheses.append(hypothesis)
-        parse_summary = candidate_test_document.get("candidate_parse_summary")
-        rejected_count = (parse_summary.get("rejected_candidate_count", 0)
-                          if isinstance(parse_summary, dict) else 0)
-        partial_count = (parse_summary.get("partial_candidate_count", 0)
-                         if isinstance(parse_summary, dict) else 0)
-        print(
-            f"      Search candidates: {candidate_test_document.get('candidate_count', 0)} accepted "
-            f"({partial_count} partial), {rejected_count} rejected, "
-            f"{len(ready_candidates)} recipe(s) ready for automated preflight"
-        )
-    elif use_llm and not findings:
-        candidate_test_document["reason"] = "no normalized findings"
+    print("      Model-generated recipes are not executable chain hypotheses.")
     proposals, proposal_status = finding_first_proposals(findings, enabled=use_llm, use_rag=use_rag,
                                                         knowledge_method=args.knowledge_retrieval)
     attach_planner_context(proposals, planner_report)
@@ -760,29 +788,17 @@ def main(argv=None):
 
     # Finding-first proposals remain advisory. They do not receive a human
     # judgment or trigger requests in the automated validation pipeline.
-    preflight_hypotheses = [
-        hypothesis for hypothesis in hypotheses
-        if id(hypothesis) not in {id(item) for item in auto_approved_hypotheses}
-    ]
-    approved_hypotheses = list(auto_approved_hypotheses)
-    approved_hypotheses.extend(automated_preflight_hypotheses(
-        preflight_hypotheses, target_url, validation_events,
-        scope=scope,
-    ))
-    if auto_approved_hypotheses:
-        print(f"      ✓ Tier A auto-approved {len(auto_approved_hypotheses)} in-scope candidate(s)")
+    preflight_hypotheses = list(hypotheses)
+    approved_hypotheses = automated_preflight_hypotheses(
+        preflight_hypotheses, target_url, validation_events, scope=scope,
+    )
     print(
         f"      ✓ Automated policy approved "
-        f"{len(approved_hypotheses) - len(auto_approved_hypotheses)}/"
+        f"{len(approved_hypotheses)}/"
         f"{len(preflight_hypotheses)} hypotheses"
     )
 
     def approve_step(hypothesis, index, step):
-        if (isinstance(hypothesis.human_review, dict)
-                and hypothesis.human_review.get("status") == "approved_tier_a_auto"):
-            return approve_tier_a_candidate_step(
-                hypothesis, index, step, target_url, validation_events, scope,
-            )
         return automated_approve_validation_step(
             hypothesis, index, step, target_url, validation_events, scope=scope,
         )
@@ -801,37 +817,12 @@ def main(argv=None):
         validation_options["lab_oracle"] = lab_oracle
     if use_adaptive:
         validation_options.update({
-            "repair_with_llm": use_llm_repair,
-            "continuation_with_llm": use_llm_continuation,
+            "repair_with_llm": False,
+            "continuation_with_llm": False,
             "profile": args.profile,
-            "continuation_policy": args.continuation_policy,
+            "continuation_policy": "deterministic",
         })
     confirmed = validate_fn(approved_hypotheses, target_url, **validation_options)
-    candidate_by_id = {
-        item.get("candidate_id"): item
-        for item in candidate_test_document.get("candidates", [])
-        if isinstance(item, dict) and isinstance(item.get("candidate_id"), str)
-    }
-    approved_ids = {id(item) for item in approved_hypotheses}
-    for hypothesis in hypotheses:
-        candidate = candidate_by_id.get(getattr(hypothesis, "candidate_id", None))
-        if candidate is None:
-            continue
-        control = hypothesis.human_review if isinstance(hypothesis.human_review, dict) else {}
-        candidate.pop("review_status", None)
-        candidate.pop("review_metadata", None)
-        candidate["validation_status"] = control.get("status", "held_automated")
-        candidate["validation_control"] = {
-            "mode": control.get("approval_mode", "automated_scope_preflight"),
-            "checked_at": control.get("reviewed_at"),
-            "decision": control.get("action"),
-            "reason_code": control.get("reason_code"),
-            "review_tier_policy_version": control.get("review_tier_policy_version"),
-        }
-        candidate["validation_outcome"] = (
-            hypothesis.status if id(hypothesis) in approved_ids
-            else control.get("status", "not_run")
-        )
     # Adaptive validation can reveal live routes, response markers, and
     # authentication hints that were not present in scanner output. Feed those
     # observations into the next reasoning pass.
@@ -900,7 +891,7 @@ def main(argv=None):
 
     if acquired_context and not has_initial_auth and "katana" in enabled_scanners:
         print(f"\n      ┌─────────────────────────────────────────────────┐")
-        print(f"      │  🔓 ONE-SHOT LOOP: Auth bypass confirmed!       │")
+        print(f"      │  🔓 ONE-SHOT LOOP: Auth context confirmed!      │")
         print(f"      │  Running authenticated crawl + Pass 2 …         │")
         print(f"      └─────────────────────────────────────────────────┘")
         print(f"      Acquired credentials from {acquired_source}: {list(acquired_context.keys())}")
@@ -944,15 +935,21 @@ def main(argv=None):
         else:
             print(f"      [loop] ℹ Authenticated Katana crawl returned no results/skipped; evaluating existing findings")
 
-        # Pass 2 reasoning: only post-auth chains
-        print(f"      [loop] Generating Pass 2 hypotheses for {POST_AUTH_CHAINS} …")
-        pass2_hypotheses = generate_hypotheses(
-            all_findings, use_rag=use_rag, threshold=confidence_thresh,
-            profile=args.profile,
-            use_llm=use_llm,
-            target_chains=POST_AUTH_CHAINS,
-            principal_context=acquired_principal_context,
+        # Re-evaluate only contracts that Pass 1 could not bind. This keeps
+        # the same chain from being proposed twice and keeps later findings
+        # useful for contracts requiring authenticated discovery.
+        existing_families = {hypothesis.chain_type for hypothesis in hypotheses}
+        pass2_families = [family for family in LIMITED_AUTOMATED_CHAIN_TYPES
+                          if family not in existing_families]
+        print(f"      [loop] Rechecking remaining deterministic contracts: {pass2_families}")
+        pass2_hypotheses, pass2_diagnostics = evaluate_deterministic_contracts(
+            all_findings, profile=args.profile, target_chains=pass2_families,
         )
+        chain_contract_diagnostics.extend(pass2_diagnostics)
+        for diagnostic in pass2_diagnostics:
+            if diagnostic["state"] == "abstained":
+                missing = "; ".join(diagnostic.get("missing", [])) or "required evidence"
+                print(f"      ⊘ {diagnostic['family']}: could not establish {missing}")
         for hypothesis in pass2_hypotheses:
             hypothesis.runtime_secrets.update(acquired_context)
         print(f"      [loop] ✓ {len(pass2_hypotheses)} Pass 2 hypotheses")
@@ -976,10 +973,10 @@ def main(argv=None):
                 pass2_options["lab_oracle"] = lab_oracle
             if use_adaptive:
                 pass2_options.update({
-                    "repair_with_llm": use_llm_repair,
-                    "continuation_with_llm": use_llm_continuation,
+                    "repair_with_llm": False,
+                    "continuation_with_llm": False,
                     "profile": args.profile,
-                    "continuation_policy": args.continuation_policy,
+                    "continuation_policy": "deterministic",
                 })
             pass2_confirmed = validate_fn(pass2_approved, target_url, **pass2_options)
             print(f"      [loop] ✓ {len(pass2_confirmed)} Pass 2 chains confirmed")
@@ -1096,6 +1093,9 @@ def main(argv=None):
     metrics["rag_enabled"] = use_rag
     metrics["llm_enabled"] = use_llm
     metrics["reasoning_mode"] = args.reasoning_mode
+    metrics["chain_hypothesis_generation"] = "deterministic_contracts"
+    metrics["automated_chain_families"] = list(LIMITED_AUTOMATED_CHAIN_TYPES)
+    metrics["chain_contract_diagnostics"] = chain_contract_diagnostics
     metrics["continuation_policy"] = (
         "batch" if not use_adaptive else
         "disabled_no_llm" if args.continuation_policy == "llm" and not use_llm_continuation else
@@ -1103,8 +1103,13 @@ def main(argv=None):
     )
     metrics["finding_first_status"] = proposal_status
     metrics["spa_fallback_route_count"] = len(spa_fallback_routes)
-    metrics["llm_controls"] = {"generation": use_llm, "repair": use_llm_repair,
-                               "continuation": use_llm_continuation}
+    metrics["llm_controls"] = {
+        "chain_hypothesis_generation": False,
+        "candidate_recipe_execution": False,
+        "finding_first_advisory": use_llm,
+        "validation_repair": False,
+        "validation_continuation": False,
+    }
     metrics["continuation_warning"] = continuation_warning
     metrics["finding_first_proposals"] = len(proposals)
     if lab_oracle is not None:
@@ -1157,9 +1162,62 @@ def main(argv=None):
             "rag_enabled": use_rag,
             "adaptive_enabled": use_adaptive,
             "reasoning_mode": args.reasoning_mode,
+            "chain_hypothesis_generation": "deterministic_contracts",
+            "automated_chain_families": list(LIMITED_AUTOMATED_CHAIN_TYPES),
             "continuation_policy": metrics["continuation_policy"],
             "finding_first_status": proposal_status,
             "spa_fallback_route_count": len(spa_fallback_routes),
+            "route_discovery": {
+                "queued_route_count": len(recon_paths.get("route_queue", [])),
+                "verified_spa_route_count": len(verified_spa_routes),
+                "unverified_spa_route_count": len(spa_fallback_routes),
+                "scanner_coverage": {
+                    name: {
+                        "status": details.get("status", "unknown"),
+                        "process_status": details.get("process_status", "unknown"),
+                        "targets_submitted_count": len(details.get("targets_submitted", [])),
+                        "routes_submitted_count": len(details.get("targets_submitted", [])),
+                        "targets_skipped_due_to_budget_count": len(
+                            details.get("targets_skipped_due_to_budget", [])),
+                        "skipped_due_to_budget_count": len(
+                            details.get("targets_skipped_due_to_budget", [])),
+                        "targets_skipped_due_to_uncertainty_count": len(
+                            details.get("targets_skipped_due_to_uncertainty", [])),
+                        "targets_skipped_as_spa_fallback_count": len(
+                            details.get("targets_skipped_as_spa_fallback", [])),
+                        "targets_rejected_not_found_count": len(
+                            details.get("targets_rejected_not_found", [])),
+                        "targets_skipped_as_static_resource_count": len(
+                            details.get("targets_skipped_as_static_resource", [])),
+                        "requests_recorded": details.get("requests_recorded", 0),
+                        "per_route_scan_confirmation_available": details.get(
+                            "per_route_scan_confirmation_available", False),
+                        **({
+                            "routes_submitted": details.get("targets_submitted", []),
+                            "skipped_due_to_budget": details.get(
+                                "targets_skipped_due_to_budget", []),
+                            "skipped_due_to_uncertainty": details.get(
+                                "targets_skipped_due_to_uncertainty", []),
+                            "targets_submitted": details.get("targets_submitted", []),
+                            "targets_skipped_due_to_budget": details.get(
+                                "targets_skipped_due_to_budget", []),
+                            "targets_skipped_due_to_uncertainty": details.get(
+                                "targets_skipped_due_to_uncertainty", []),
+                            "targets_skipped_as_spa_fallback": details.get(
+                                "targets_skipped_as_spa_fallback", []),
+                            "targets_rejected_not_found": details.get(
+                                "targets_rejected_not_found", []),
+                            "targets_skipped_as_static_resource": details.get(
+                                "targets_skipped_as_static_resource", []),
+                        } if not args.summary_only else {}),
+                    }
+                    for name, details in recon_paths.get("scanner_route_coverage", {}).items()
+                },
+                **({
+                    "route_queue": recon_paths.get("route_queue", []),
+                    "spa_fallback_verification": spa_verification,
+                } if not args.summary_only else {}),
+            },
             "validation_control": {
                 "mode": "automated_scope_preflight",
                 "events": validation_events,
@@ -1177,6 +1235,7 @@ def main(argv=None):
             },
             "findings_count": len(findings),
             "metrics": metrics,
+            "scope": scope_summary,
             "planner": (
                 planner_report if not args.summary_only else {
                     "schema_version": planner_report["schema_version"],

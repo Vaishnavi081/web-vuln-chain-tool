@@ -30,7 +30,7 @@ def test_mass_assignment_chain_confirms_on_local_positive_fixture():
         },
         {
             "type": "hidden_endpoint", "value": f"{base_url}/admin", "source": "fixture",
-            "detail": "status=401", "response_context": {"status": 401,
+            "detail": {"method": "GET"}, "response_context": {"status": 401,
                                                                 "media_type": "application/json"},
         },
     ]
@@ -50,21 +50,26 @@ def test_mass_assignment_chain_confirms_on_local_positive_fixture():
         assert hypothesis.status == "confirmed"
         assert hypothesis.evidence[-1]["confirmation_ok"] is True
 
+        adaptive_hypothesis = generate_hypotheses(
+            findings, target_chains=["mass_assignment_to_admin"],
+            profile="test-fixture", use_llm=False,
+        )[0]
         adaptive_result = run_adaptive(
-            hypothesis, base_url, profile="test-fixture",
+            adaptive_hypothesis, base_url, profile="test-fixture",
             continuation_policy="deterministic",
         )
         assert adaptive_result.success
-        assert hypothesis.status == "confirmed"
-        assert hypothesis.validation_reason == "Explicit final-effect assertions passed"
-        assert evidence_assessment(hypothesis.evidence, status=hypothesis.status)["grade"] == "E2"
+        assert adaptive_hypothesis.status == "confirmed"
+        assert adaptive_hypothesis.validation_reason == "Explicit final-effect assertions passed"
+        assert evidence_assessment(adaptive_hypothesis.evidence,
+                                   status=adaptive_hypothesis.status)["grade"] == "E2"
     finally:
         server.shutdown()
         server.server_close()
         worker.join(timeout=2)
 
 
-def test_registration_effect_is_reported_as_e1_without_claiming_a_chain():
+def test_registration_only_evidence_does_not_create_a_complete_chain_hypothesis():
     server = PositiveMassAssignmentServer(("127.0.0.1", 0))
     worker = Thread(target=server.serve_forever, daemon=True)
     worker.start()
@@ -80,12 +85,37 @@ def test_registration_effect_is_reported_as_e1_without_claiming_a_chain():
             findings, target_chains=["mass_assignment_to_admin"],
             profile="test-fixture", use_llm=False,
         )
+        assert hypotheses == []
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=2)
+
+
+def test_mass_assignment_contract_does_not_confirm_when_privilege_is_ignored():
+    server = PositiveMassAssignmentServer(
+        ("127.0.0.1", 0), allow_privilege_assignment=False,
+    )
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    findings = [
+        {"type": "endpoint", "value": f"{base_url}/register", "source": "fixture",
+         "detail": {"method": "POST", "body_fields": [
+             "email", "password", "password_confirmation", "role"]}},
+        {"type": "endpoint", "value": f"{base_url}/login", "source": "fixture",
+         "detail": {"method": "POST", "body_fields": ["email", "password"]}},
+        {"type": "endpoint", "value": f"{base_url}/admin", "source": "fixture",
+         "detail": {"method": "GET"}},
+    ]
+    try:
+        hypotheses = generate_hypotheses(
+            findings, target_chains=["mass_assignment_to_admin"],
+            profile="test-fixture", use_llm=False,
+        )
         assert len(hypotheses) == 1
-        hypothesis = hypotheses[0]
-        assert len(hypothesis.steps) == 1
-        assert not validate_hypothesis(hypothesis, base_url)
-        assert hypothesis.status == "observed"
-        assert evidence_assessment(hypothesis.evidence, status=hypothesis.status)["grade"] == "E1"
+        assert validate_hypothesis(hypotheses[0], base_url) is False
+        assert hypotheses[0].status != "confirmed"
     finally:
         server.shutdown()
         server.server_close()
@@ -144,10 +174,10 @@ def test_agentic_multi_session_idor_preserves_profile_credentials_and_confirms(m
     worker.start()
     base_url = f"http://127.0.0.1:{server.server_port}"
 
-    monkeypatch.setattr(
-        agentic_loop, "ask_llm",
-        lambda *_args, **_kwargs: '{"confidence": 0.0, "steps": []}',
-    )
+    def reject_model_call(*_args, **_kwargs):
+        raise AssertionError("limited chain generation must not call the model")
+
+    monkeypatch.setattr(agentic_loop, "ask_llm", reject_model_call)
     monkeypatch.setattr(agentic_loop, "LLM_RATE_LIMIT_DELAY", 0)
     monkeypatch.setattr(agentic_loop, "retrieve_guidance", lambda *_args, **_kwargs: [])
 
@@ -159,10 +189,10 @@ def test_agentic_multi_session_idor_preserves_profile_credentials_and_confirms(m
         assert len(hypotheses) == 1
         hypothesis = hypotheses[0]
         assert hypothesis.runtime_secrets.keys() >= {
-            "owner_email", "owner_password", "actor_email", "actor_password",
+            "owner_identity", "owner_password", "actor_identity", "actor_password",
             "owner_marker",
         }
-        assert "owner_email" not in hypothesis.to_dict()
+        assert "owner_identity" not in hypothesis.to_dict()
 
         assert validate_hypothesis(hypothesis, base_url)
         assert hypothesis.status == "confirmed"
@@ -206,7 +236,8 @@ def test_custom_profile_reuses_the_idor_workflow_on_a_second_application(tmp_pat
             "register_path": "/accounts", "login_path": "/sessions",
             "create_mode": "request",
             "create_path": "/records", "object_path": "/records/{record_id}",
-            "email_field": "email", "password_field": "password",
+            "identity_field": "email", "password_field": "password",
+            "identity_template": "portable-{run}-{principal}@example.test",
             "auth_header": "Authorization", "auth_prefix": "Bearer ",
             "token_path": "session.token",
             "registration_id_path": "account.id", "principal_id_source": "login",

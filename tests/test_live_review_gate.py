@@ -21,7 +21,7 @@ class _InteractiveInput(io.StringIO):
 
 def _hypothesis():
     return Hypothesis(
-        chain_type="credential_login",
+        chain_type="mass_assignment_to_admin",
         findings_used=[{"finding_id": "F-1", "primary_class": "authn"}],
         reasoning="A login route was observed.",
         steps=[{"method": "GET", "path": "/login", "expect": {"status": 200}}],
@@ -131,6 +131,20 @@ def test_automated_plan_preflight_approves_in_scope_plan_without_input():
     assert hypothesis.human_review["status"] == "approved_automated"
     assert events[0]["action"] == "auto_approve"
     assert events[0]["reason_code"] == "in_scope_bounded_plan"
+
+
+def test_automated_plan_preflight_holds_family_outside_limited_scope():
+    target = "https://fixture.invalid"
+    hypothesis = _hypothesis()
+    hypothesis.chain_type = "jwt_forgery_to_admin"
+    events = []
+
+    assert live_review.review_hypotheses(
+        [hypothesis], target, events, scope=ScopeContract.for_target(target), automated=True,
+    ) == []
+    assert hypothesis.human_review["status"] == "held_automated"
+    assert hypothesis.human_review["reason_code"] == "automated_preflight_failed"
+    assert "outside the unattended allowlist" in hypothesis.validation_reason
 
 
 def test_automated_plan_preflight_holds_when_kill_switch_is_active(tmp_path):

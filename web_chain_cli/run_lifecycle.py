@@ -92,7 +92,7 @@ def run_lifecycle(evidence_input: dict, *, saved_response: str | None = None,
                 held = next((event for event in reversed(events)
                              if event.get("kind") == "tier_a_auto_approval"
                              and event.get("candidate_id") == candidate.get("candidate_id")), {})
-                candidate["review_status"] = "held_for_manual_review"
+                candidate["review_status"] = "held_preflight"
                 candidate["review_metadata"] = {
                     "decision": "hold",
                     "reason_code": held.get("reason_code", "tier_a_preflight_failed"),

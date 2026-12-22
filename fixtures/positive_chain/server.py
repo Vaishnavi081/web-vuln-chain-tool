@@ -9,12 +9,13 @@ from urllib.parse import urlsplit
 class PositiveMassAssignmentServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, server_address):
+    def __init__(self, server_address, *, allow_privilege_assignment=True):
         self.accounts = {}
         self.tokens = {}
         self.objects = {}
         self.next_id = 1
         self.enforce_object_owner = False
+        self.allow_privilege_assignment = allow_privilege_assignment
         super().__init__(server_address, PositiveMassAssignmentHandler)
 
 
@@ -51,7 +52,8 @@ class PositiveMassAssignmentHandler(BaseHTTPRequestHandler):
             if not isinstance(email, str) or not isinstance(password, str):
                 self._send_json(400, {"error": "email and password required"})
                 return
-            role = body.get("role", "customer")
+            role = (body.get("role", "customer")
+                    if self.server.allow_privilege_assignment else "customer")
             if not isinstance(role, str):
                 role = "customer"
             account = {"id": self.server.next_id, "email": email,

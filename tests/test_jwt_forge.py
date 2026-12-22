@@ -121,3 +121,10 @@ def test_forge_step_missing_secret_fails_cleanly():
             "claims": {"role": "admin"}, "bind": "t"}
     assert _run_forge_step(1, step, context) is False
     assert "t" not in context
+
+
+def test_forge_step_without_source_requires_explicit_claims():
+    context = {}
+    step = {"action": "forge_jwt", "strategy": "none", "bind": "t"}
+    assert _run_forge_step(1, step, context) is False
+    assert "t" not in context

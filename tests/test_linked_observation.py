@@ -1,7 +1,9 @@
 import json
 
 from config.scope import ScopeContract
-from web_chain_cli.candidate_tests import generate_candidate_tests, parse_candidate_test_response
+from web_chain_cli.candidate_tests import (
+    CANDIDATE_PROMPT, generate_candidate_tests, parse_candidate_test_response,
+)
 from web_chain_cli.linked_observation import build_linked_chain_observation
 
 
@@ -70,18 +72,13 @@ def test_linked_projection_redacts_values_and_keeps_request_response_pairing():
         records, evidence, base_url="http://127.0.0.1:3000", llm_client=client, model="fixture",
     )
     assert generated["status"] == "generated"
-    assert generated["run"]["prompt_version"] == "candidate_test_v12"
+    assert generated["run"]["prompt_version"] == "candidate_test_v14"
     assert records[0]["record_id"] in captured[0][0]
-    assert "Response-only object ownership mismatch" in captured[0][0]
-    assert "response owner field" in captured[0][0]
-    assert "object must use an assertion name as its key" in captured[0][0]
-    assert "mappings for values returned by earlier steps" in captured[0][0]
-    assert "fresh_email:owner" in captured[0][0]
-    assert "authentication.bid" in captured[0][0]
-    assert "literal basket" in captured[0][0]
-    assert "fresh_email:other" in captured[0][0]
-    assert "fresh_message:review" in captured[0][0]
-    assert "json_array_contains" in captured[0][0]
+    assert "linked observations" in captured[0][0]
+    assert "fresh runner values" in captured[0][0]
+    assert "/api/Users" not in CANDIDATE_PROMPT
+    assert "/rest/basket" not in CANDIDATE_PROMPT
+    assert "fresh_value:<label>" in CANDIDATE_PROMPT
     assert "extract" in captured[0][1]["response_schema"]["properties"]["candidates"]["items"]["properties"]["validation_recipe"]["properties"]["steps"]["items"]["properties"]
     assert "TopSecret123" not in captured[0][0]
     assert "private@example.test" not in captured[0][0]

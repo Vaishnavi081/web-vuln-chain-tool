@@ -18,7 +18,6 @@ import yaml
 _METHODS = {"get", "head", "post", "put", "patch", "delete", "options"}
 _MAX_FILE_BYTES = 16 * 1024 * 1024
 _MAX_RECORDS = 3000
-_SENSITIVE_SEGMENT = re.compile(r"token|secret|password|credential|session|api.?key", re.I)
 
 
 def _origin(url: str) -> tuple[str, str, int | None] | None:
@@ -62,15 +61,37 @@ def _safe_path(path: str) -> str | None:
         if (decoded in {".", ".."} or "/" in decoded or "\\" in decoded
                 or any(ord(ch) < 32 for ch in decoded)):
             return None
-        if len(decoded) >= 32 or "@" in decoded or _SENSITIVE_SEGMENT.search(decoded):
+        # Preserve ordinary route names such as ``/session`` and
+        # ``/password-reset``. Redact only path components that look like
+        # embedded values, rather than guessing from vocabulary in a route.
+        if len(decoded) >= 32 or "@" in decoded:
             safe.append("[redacted]")
         else:
             safe.append(part)
     return "/".join(safe)
 
 
+def _safe_names(values):
+    return sorted({str(name)[:80] for name in (values or [])
+                   if isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", name)})[:80]
+
+
+def _safe_semantics(value):
+    if not isinstance(value, dict) or len(value) > 80:
+        return {}
+    accepted = {"identity", "credential", "privilege", "authorization_level",
+                "principal_id", "object_id", "owner_id", "auth_token", "marker"}
+    return {
+        field: meaning.casefold()
+        for field, meaning in value.items()
+        if isinstance(field, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", field)
+        and isinstance(meaning, str) and meaning.casefold() in accepted
+    }
+
+
 def _finding(path: str, method: str, source: str, *, base_origin: str, status=None,
-             input_names=None, media_type=None) -> dict | None:
+             input_names=None, media_type=None, response_fields=None,
+             required_fields=None, field_semantics=None, operation_role=None) -> dict | None:
     route = _safe_path(path)
     method = str(method or "GET").upper()
     if route is None or method.lower() not in _METHODS:
@@ -80,17 +101,55 @@ def _finding(path: str, method: str, source: str, *, base_origin: str, status=No
         context["status"] = status
     if isinstance(media_type, str) and re.fullmatch(r"[a-zA-Z0-9.+-]+/[a-zA-Z0-9.+-]+", media_type):
         context["media_type"] = media_type.lower()
-    names = sorted({str(name)[:80] for name in (input_names or [])
-                    if isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", name)})
+    names = _safe_names(input_names)
+    response_names = _safe_names(response_fields)
+    required = _safe_names(required_fields)
+    semantics = _safe_semantics(field_semantics)
+    role = (operation_role.casefold() if isinstance(operation_role, str)
+            and operation_role.casefold() in {"registration", "authentication", "object_create",
+                                               "object_read", "privileged_access"} else None)
+    detail = {"method": method, "artifact_route_hint": True, "input_names": names[:80]}
+    if required:
+        detail["required_fields"] = required
+    if response_names:
+        detail["response_json_paths"] = response_names
+    if semantics:
+        detail["field_semantics"] = semantics
+    if role:
+        detail["operation_role"] = role
+    if (isinstance(media_type, str)
+            and re.fullmatch(r"[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+", media_type)):
+        detail["content_type"] = media_type.lower()
     return {
         "type": "endpoint",
         "value": base_origin + route,
         "source": source,
         "response_context": context,
         "severity": "info",
-        "detail": {"method": method, "artifact_route_hint": True,
-                   "input_names": names[:80]},
+        "detail": detail,
     }
+
+
+def _schema_paths(schema, prefix="", *, limit=160, depth=0):
+    """Collect only structural response paths from inline JSON schemas."""
+    if not isinstance(schema, dict) or depth >= 8:
+        return []
+    result = []
+    properties = schema.get("properties")
+    if isinstance(properties, dict):
+        for name, child in sorted(properties.items()):
+            if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", name):
+                continue
+            path = f"{prefix}.{name}" if prefix else name
+            result.append(path)
+            result.extend(_schema_paths(child, path, limit=limit, depth=depth + 1))
+            if len(result) >= limit:
+                break
+    item_schema = schema.get("items")
+    if isinstance(item_schema, dict) and isinstance(item_schema.get("properties"), dict):
+        result.extend(_schema_paths(item_schema, prefix + ".*" if prefix else "*",
+                                    limit=limit, depth=depth + 1))
+    return result[:limit]
 
 
 def _read_json_or_yaml(path: str | Path):
@@ -128,6 +187,8 @@ def import_openapi(path: str | Path, target_url: str) -> tuple[list[dict], dict]
             if total > _MAX_RECORDS:
                 raise ValueError(f"OpenAPI document exceeds {_MAX_RECORDS} operations")
             names = list(shared_names)
+            required_names = []
+            media_type = None
             params = operation.get("parameters", [])
             if isinstance(params, list):
                 names.extend(item.get("name") for item in params if isinstance(item, dict))
@@ -135,13 +196,35 @@ def import_openapi(path: str | Path, target_url: str) -> tuple[list[dict], dict]
             if isinstance(request_body, dict):
                 content = request_body.get("content")
                 if isinstance(content, dict):
-                    for media in content.values():
+                    for media_name, media in sorted(content.items()):
+                        if media_type is None and isinstance(media_name, str):
+                            media_type = media_name
                         schema = media.get("schema") if isinstance(media, dict) else None
                         properties = schema.get("properties") if isinstance(schema, dict) else None
                         if isinstance(properties, dict):
                             names.extend(properties.keys())
+                            required = schema.get("required")
+                            if isinstance(required, list):
+                                required_names.extend(required)
+            response_fields = []
+            responses = operation.get("responses")
+            if isinstance(responses, dict):
+                for response in responses.values():
+                    if not isinstance(response, dict):
+                        continue
+                    content = response.get("content")
+                    if not isinstance(content, dict):
+                        continue
+                    for media in content.values():
+                        schema = media.get("schema") if isinstance(media, dict) else None
+                        response_fields.extend(_schema_paths(schema))
+            semantics = operation.get("x-web-chain-field-semantics")
             record = _finding(route, method, "openapi", base_origin=base_origin,
-                              input_names=names)
+                              input_names=names, media_type=media_type,
+                              required_fields=required_names,
+                              response_fields=response_fields,
+                              field_semantics=semantics,
+                              operation_role=operation.get("x-web-chain-role"))
             if record:
                 findings.append(record)
     return findings, {"operations_seen": total, "routes_imported": len(findings)}

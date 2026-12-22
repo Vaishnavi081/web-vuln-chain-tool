@@ -34,13 +34,14 @@ def declared_profile_routes(findings: list[dict], profile: dict, target_url: str
         "endpoint", "hidden_endpoint", "discovered_endpoint", "declared_endpoint",
     }
     existing = {
-        _route_key(item.get("value"))
+        (_route_key(item.get("value")), str((item.get("detail") or {}).get("method") or "").upper())
         for item in (findings or [])
         if isinstance(item, dict)
         and item.get("type") in endpoint_types
         and item.get("value")
+        and isinstance(item.get("detail"), dict)
     }
-    declarations: dict[str, dict] = {}
+    declarations: dict[tuple[str, str], dict] = {}
     for path_key, primary_class, method_key, content_type_key, fields_key in _ROUTE_DECLARATIONS:
         raw_path = profile.get(path_key)
         if not isinstance(raw_path, str) or not raw_path:
@@ -57,9 +58,9 @@ def declared_profile_routes(findings: list[dict], profile: dict, target_url: str
                 target.scheme.casefold(), target.netloc.casefold()):
             continue
         key = _route_key(url)
-        if not key or key in existing:
+        if not key or (key, method) in existing:
             continue
-        entry = declarations.setdefault(key, {
+        entry = declarations.setdefault((key, method), {
             "value": url,
             "primary_classes": [],
             "methods": [],
@@ -78,6 +79,38 @@ def declared_profile_routes(findings: list[dict], profile: dict, target_url: str
         content_type = profile.get(content_type_key)
         if isinstance(content_type, str) and content_type:
             entry["content_types"].append(content_type)
+
+    # Declarative two-principal workflows may name routes that are not part of
+    # the ordinary login/register/protected trio. Preserve them as operator
+    # declarations so route binding stays independent of application names.
+    workflow = profile.get("idor_workflow")
+    if isinstance(workflow, dict):
+        workflow_routes = []
+        if isinstance(workflow.get("create_path"), str):
+            workflow_routes.append((workflow["create_path"], "POST", "idor_create"))
+        if isinstance(workflow.get("object_path"), str):
+            workflow_routes.append((workflow["object_path"], "GET", "idor_object"))
+        for raw_path, method, role in workflow_routes:
+            parsed = urlsplit(raw_path)
+            if parsed.scheme or parsed.netloc or not parsed.path.startswith("/"):
+                continue
+            url = urljoin(target_url.rstrip("/") + "/", raw_path)
+            resolved = urlsplit(url)
+            if (resolved.scheme.casefold(), resolved.netloc.casefold()) != (
+                    target.scheme.casefold(), target.netloc.casefold()):
+                continue
+            key = _route_key(url)
+            if not key or (key, method) in existing:
+                continue
+            entry = declarations.setdefault((key, method), {
+                "value": url, "primary_classes": [], "methods": [],
+                "body_fields": [], "content_types": [], "declared_roles": [],
+            })
+            entry["primary_classes"].append("authz")
+            entry["methods"].append(method)
+            entry["declared_roles"].append(role)
+            if role == "idor_create" and isinstance(workflow.get("marker_field"), str):
+                entry["body_fields"].append(workflow["marker_field"])
 
     output = []
     for entry in declarations.values():

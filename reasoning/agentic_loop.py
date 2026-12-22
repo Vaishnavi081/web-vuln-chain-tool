@@ -1,5 +1,10 @@
 """Agentic / RAG reasoning layer — drop-in replacement for react_loop.generate_hypotheses.
 
+The two live automated families are routed through deterministic chain
+contracts before model generation. RAG and model-authored steps remain for
+other catalog families used through the research API, outside the live
+limited-scope pipeline.
+
 Design goals
 ------------
 1. **Real retrieval, not keyword counting.**  Uses TF-IDF (via scikit-learn, which is already
@@ -9,7 +14,7 @@ Design goals
    every finding (e.g. "endpoint", "status", "http") and promotes discriminating terms that
    actually distinguish one vulnerability class from another (e.g. "redirect", "ssrf", "jwt").
 
-2. **Fallback steps are always preserved.**  The original react_loop builds curated
+2. **Fallback steps are preserved for research families.**  The original react_loop builds curated
    _get_fallback_hypotheses() per chain type.  The previous agentic_loop discarded those,
    silently breaking the validator's primary/backup mechanism.  This version always attaches
    the curated fallback steps to every Hypothesis, exactly as react_loop does.
@@ -47,6 +52,7 @@ from typing import List
 from config.settings import (
     CHAIN_TYPES,
     CHAIN_DEFINITIONS,
+    LIMITED_AUTOMATED_CHAIN_TYPES,
     LLM_CONFIDENCE_THRESHOLD,
     LLM_RATE_LIMIT_DELAY,
     LLM_MAX_TOKENS,
@@ -84,7 +90,7 @@ def _build_tfidf_corpus(findings: List[dict]) -> List[str]:
     severity — into one string per finding so TF-IDF can weight all of them.
 
     Example output:
-        "endpoint /rest/user/login nuclei info status=200 login auth authentication"
+        "endpoint /session nuclei info status=200 login auth authentication"
     """
     docs = []
     for f in findings:
@@ -269,6 +275,21 @@ def generate_hypotheses(
     if not findings:
         return []
 
+    deterministic_chains = [chain for chain in active_chains
+                            if chain in LIMITED_AUTOMATED_CHAIN_TYPES]
+    deterministic = []
+    if deterministic_chains:
+        from reasoning.chain_contracts import generate_deterministic_hypotheses
+        deterministic = generate_deterministic_hypotheses(
+            findings, profile=profile, target_chains=deterministic_chains,
+        )
+        for hypothesis in deterministic:
+            hypothesis.principal_context = dict(known_principal)
+        active_chains = [chain for chain in active_chains
+                         if chain not in LIMITED_AUTOMATED_CHAIN_TYPES]
+    if not active_chains:
+        return deterministic
+
     # Step 1 — build the curated fallback map once (derived from discovered endpoints).
     fallback_by_type = _get_fallback_hypotheses(findings, profile=profile)
     if not use_llm:
@@ -284,7 +305,7 @@ def generate_hypotheses(
                     hypothesis.chain_type, hypothesis.fallback_steps,
                 )
                 output.append(hypothesis)
-        return output
+        return deterministic + output
     vectorizer, doc_matrix = _fit_tfidf_model(findings)
 
     hypotheses: List[Hypothesis] = []
@@ -295,10 +316,12 @@ def generate_hypotheses(
         if not _chain_is_supported(chain_type, findings, profile):
             print(f"[agentic_loop] skipping {chain_type}: no supporting recon signal")
             continue
-        if chain_type in {"nosql_injection_login", "credential_login", "python_eval_to_rce",
-                          "mass_assignment_to_admin"}:
+        if chain_type in {"nosql_injection_login", "credential_login", "python_eval_to_rce"}:
             bounded = fallback_by_type.get(chain_type)
             if bounded and _fallback_is_route_bound(bounded, findings):
+                if chain_type in {"mass_assignment_to_admin", "multi_session_idor_read"}:
+                    bounded.source = "deterministic_contract"
+                    bounded.confidence = 0.0
                 guidance = retrieve_guidance(chain_type, findings) if rag_active else []
                 bounded.rag_context = _retrieval_context(
                     chain_type, findings, findings[:25], guidance=guidance,
@@ -471,4 +494,4 @@ def generate_hypotheses(
                 )
                 hypotheses.append(hypothesis)
 
-    return hypotheses
+    return deterministic + hypotheses
