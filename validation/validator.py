@@ -29,8 +29,10 @@ Core capabilities:
 """
 
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import os
 import re
+import threading
 import urllib.parse
 from typing import Any, Callable
 from collections.abc import Mapping
@@ -746,6 +748,144 @@ def _has_confirmation_evidence(expect) -> bool:
             or expect.get("body_differs_from_unauthenticated") is True)
 
 
+def _run_concurrent_burst(step_index: int, raw_step: dict, base_url: str,
+                          session: requests.Session, timeout: int, verify_ssl: bool,
+                          evidence: list[dict], context: dict,
+                          scope: ScopeContract | None = None,
+                          spa_fallback_routes=None,
+                          redact_values: list[str] | tuple[str, ...] | None = None) -> tuple[bool, dict]:
+    """Execute a bounded burst of concurrent requests for race-condition testing."""
+    step = _substitute(raw_step, context)
+    unresolved = _unresolved_variables(step)
+    if unresolved:
+        names = ", ".join(sorted(unresolved))
+        reason = f"required variables not bound: {names}"
+        evidence.append({"ok": False, "action": "concurrent_burst", "error": "dependency", "reason": reason})
+        print(f"[validation] step {step_index} FAILED — {reason}")
+        return False, context
+
+    url = _normalize_target_url(step.get("path", "/"), base_url)
+    method = str(step.get("method", "POST")).upper()
+    if _spa_fallback_route(url, spa_fallback_routes):
+        reason = (
+            "Route matched the repeated SPA fallback response signature observed by ffuf; "
+            "no request was sent"
+        )
+        evidence.append({
+            "action": "concurrent_burst", "method": method, "url": url, "ok": False,
+            "error": "spa_fallback", "reason": reason,
+            "assertions": [{"name": "spa_fallback_route", "passed": False, "strength": "none"}],
+        })
+        return False, context
+
+    concurrency = step.get("concurrency", 5)
+    min_success = step.get("min_success", 2)
+    if (type(concurrency) is not int or not 2 <= concurrency <= 10
+            or type(min_success) is not int or not 1 <= min_success <= concurrency
+            or method not in {"POST", "PUT", "PATCH", "DELETE"}):
+        evidence.append({"action": "concurrent_burst", "ok": False,
+                         "error": "invalid_step", "reason": "Invalid burst method, concurrency, or threshold",
+                         "confirmation_ok": False})
+        return False, context
+    if scope is not None and scope.python_requests_per_second:
+        reason = "Concurrent timing cannot be evaluated under the configured Python request rate limit; no burst was sent"
+        evidence.append({"action": "concurrent_burst", "ok": False,
+                         "error": "rate_limited_burst", "reason": reason,
+                         "confirmation_ok": False})
+        return False, context
+    headers = dict(step.get("headers") or {})
+    body = step.get("body")
+    is_form = (
+        step.get("body_format") == "form"
+        or "application/x-www-form-urlencoded" in _get_header_ci(headers, "Content-Type", default="")
+    )
+    req_kwargs: dict[str, Any] = {"headers": headers, "timeout": timeout, "verify": verify_ssl}
+    if step.get("params"):
+        req_kwargs["params"] = step["params"]
+    if body is not None:
+        if is_form and isinstance(body, (Mapping, list, tuple)):
+            req_kwargs["data"] = urllib.parse.urlencode(body, doseq=True)
+        elif isinstance(body, (dict, list)) and not is_form:
+            req_kwargs["json"] = body
+        else:
+            req_kwargs["data"] = body
+
+    barrier = threading.Barrier(concurrency)
+    redaction_values = list(redact_values or ())
+
+    has_confirm = _has_confirmation_evidence(step.get("confirm"))
+    confirm_step = {**step, "expect": step["confirm"]} if has_confirm else None
+
+    def _worker(_idx: int) -> tuple[bool, bool, int | None, str | None]:
+        with (scoped_session(scope, "validator") if scope is not None else requests.Session()) as worker_session:
+            worker_session.headers.update(session.headers)
+            worker_session.cookies.update(session.cookies)
+            try:
+                barrier.wait(timeout=min(float(timeout), 5.0))
+            except threading.BrokenBarrierError:
+                return False, False, None, "barrier_timeout"
+            try:
+                resp = worker_session.request(method, url, **req_kwargs)
+            except requests.RequestException as exc:
+                return False, False, None, type(exc).__name__
+            ok, _ = _check_expect(resp, step, [])
+            confirm_ok = False
+            if has_confirm and confirm_step is not None:
+                confirm_ok, _ = _check_expect(resp, confirm_step, [])
+            return ok, confirm_ok, resp.status_code, None
+
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        results = list(pool.map(_worker, range(concurrency)))
+
+    status_codes = [status for _, _, status, _ in results if status is not None]
+    errors = [err for _, _, _, err in results if err is not None]
+    success_count = sum(1 for ok, _, _, _ in results if ok)
+    confirm_count = sum(1 for ok, c_ok, _, _ in results if ok and c_ok)
+    transport_failed = len(status_codes) == 0
+    burst_ok = success_count >= min_success
+    confirmation_ok = has_confirm and (confirm_count >= max(2, min_success)) and not transport_failed
+    reason = (
+        f"Concurrent burst ({concurrency}x): {success_count}/{concurrency} succeeded "
+        f"(threshold {min_success}); statuses={status_codes}"
+    )
+    entry: dict[str, Any] = {
+        "action": "concurrent_burst",
+        "method": method,
+        "url": url,
+        "concurrency": concurrency,
+        "min_success": min_success,
+        "success_count": success_count,
+        "confirm_count": confirm_count,
+        "status_codes": status_codes,
+        "status_code": status_codes[0] if status_codes else None,
+        "ok": burst_ok,
+        "reason": _redact_values(reason, redaction_values),
+        "assertions": [{
+            "name": "concurrent_multi_success",
+            "passed": burst_ok,
+            "strength": "weak",
+        }],
+    }
+    if errors:
+        entry["errors"] = errors
+        if transport_failed:
+            entry["error"] = "transport"
+    entry["confirmation_ok"] = confirmation_ok
+    entry["confirmation_reason"] = (
+        f"{confirm_count} responses passed the explicit final-effect check"
+        if has_confirm else "No explicit final-effect check was supplied"
+    )
+    if has_confirm:
+        entry["confirmation_assertions"] = [{
+            "name": "concurrent_effect_check",
+            "passed": confirmation_ok,
+            "strength": "strong",
+            "checks": sorted(step["confirm"]),
+        }]
+    evidence.append(entry)
+    return burst_ok, context
+
+
 def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                timeout: int = 10, verify_ssl: bool | None = None,
                evidence: list[dict] | None = None,
@@ -836,6 +976,17 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                 print(f"[validation] step {i} upload variants exhausted")
                 return False, context
             print(f"[validation] step {i} upload variant confirmed")
+            continue
+        if raw_step.get("action") == "concurrent_burst":
+            ok, context = _run_concurrent_burst(
+                i, raw_step, base_url, session, timeout, verify_ssl,
+                evidence, context, scope=scope, spa_fallback_routes=spa_fallback_routes,
+                redact_values=redaction_values,
+            )
+            if not ok:
+                print(f"[validation] step {i} concurrent burst did not reach threshold")
+                return False, context
+            print(f"[validation] step {i} concurrent burst reached the response threshold")
             continue
 
         step = _substitute(raw_step, context)
@@ -1181,13 +1332,13 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
                     "privilege escalation was not demonstrated"
                 )
                 return False
-            transient_error = any(item.get("error") in ("transport", "dependency")
+            transient_error = any(item.get("error") in ("transport", "dependency", "rate_limited_burst", "invalid_step")
                                    for item in hypothesis.evidence)
             hypothesis.status = "inconclusive" if transient_error else "failed"
             if transient_error:
                 detail = next((item.get("reason") for item in hypothesis.evidence
-                               if item.get("error") in ("transport", "dependency")), "")
-                hypothesis.validation_reason = f"Request or dependency was unavailable: {detail}"
+                               if item.get("error") in ("transport", "dependency", "rate_limited_burst", "invalid_step")), "")
+                hypothesis.validation_reason = f"Validation could not complete: {detail}"
             else:
                 hypothesis.validation_reason = "Step assertions failed"
             return False
@@ -1207,11 +1358,20 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
             "file_upload_to_rce": "Benign upload acceptance observed; server-side execution remains unverified",
         }
         confirmation = hypothesis.steps[-1].get("confirm")
-        if hypothesis.chain_type in probe_only:
+        has_concurrent_burst = any(
+            item.get("action") == "concurrent_burst" for item in hypothesis.evidence
+        )
+        if hypothesis.chain_type in probe_only and not (
+            hypothesis.chain_type == "race_condition_to_privilege" and has_concurrent_burst
+        ):
             hypothesis.status = "observed"
             hypothesis.validation_reason = probe_only[hypothesis.chain_type]
             return False
-        if hypothesis.steps[-1].get("action") or not _has_confirmation_evidence(confirmation):
+        final_action = hypothesis.steps[-1].get("action")
+        burst_final = final_action == "concurrent_burst"
+        if (final_action not in (None, "concurrent_burst")
+                or not _has_confirmation_evidence(confirmation)
+                or (burst_final and hypothesis.chain_type != "race_condition_to_privilege")):
             hypothesis.status = "observed"
             hypothesis.validation_reason = "Steps completed without an explicit final-effect confirmation assertion"
             return False

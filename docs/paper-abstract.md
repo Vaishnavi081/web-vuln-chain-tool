@@ -20,8 +20,9 @@ duplicate-edge corrections were required and caught by audit. The integration
 loop was demonstrated end-to-end on a synthetic fixture, with execution
 disabled. All current sources were discussed during development, so no held-out
 web-application source exists in this round and held-out metrics are not
-computable. The system performed no active exploitation, target probing, or
-exploit-payload generation. A known-ground-truth chain demonstration remains
-future work because the required fixture is unavailable; its annotation plan
-is documented. The contribution is the auditable protocol and the failure modes
-it makes visible, not a claim of discovered exploit chains.
+computable. The paper's evaluation performed no active exploitation, target
+probing, or exploit-payload generation. A later local Basket IDOR E1
+positive-control replay exercises capability search on one known path. Its
+annotations were written after the outcome was known and do not add a held-out
+result to this paper. The contribution is the auditable protocol and the
+failure modes it makes visible, not a claim of broad chain discovery.

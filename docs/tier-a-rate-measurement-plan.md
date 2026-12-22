@@ -9,7 +9,7 @@ Measure candidate-generation performance on evidence inputs that were not used t
 - Candidate prompt: `candidate_test_v12`
 - Tier policy and structural audit: `review_tier_v6`
 - Target: local OWASP Juice Shop at `http://127.0.0.1:3000`
-- One provider generation attempt per evidence input; no prompt, audit, or parser changes during the batch
+- One primary provider generation attempt per evidence input; diagnostic retries are recorded separately and do not add evidence inputs
 - No candidate validation requests during this measurement. Classify generated recipes offline.
 
 ## Held-out inputs
@@ -43,6 +43,12 @@ Report each input's candidate count, tier, recipe readiness, audit reasons, and 
 
 The saved prompt-v4 Forged Review recipe re-audits as Tier B under the current audit. It has an unbound `{{token}}` and no extracted `{{other_identity}}`; it is not Tier A evidence. A separate saved v11 development response contains the full actor login, other-account registration/extraction, review write, and unique collection confirmation. Re-parsing that same response under v6 yields Tier A after removing its contradictory reviewer-input note. This remains a development re-audit of the same evidence, not a v12 generation or held-out result. The v12 write-path prompt now requires actor-token extraction and a registered, separately extracted `other_identity`. Freeze v12/v6 before capturing F1; use F1 to test transfer on new evidence without modifying the versions during the batch.
 
+## F1 result
+
+F1 was captured on 2026-12-22 against the local Juice Shop target after v12/v6 were frozen. The redacted evidence records actor registration and login, registration of a separate account, a review write, and a readback confirming the unique review marker under the other account's author identity. See [`data/tier_a_measurement/f1/evidence-input.json`](../data/tier_a_measurement/f1/evidence-input.json) and its compact [capture summary](../data/tier_a_measurement/f1/capture-summary.json).
+
+F1 is blocked at generation, before any candidate could be classified or validated. Two providers were used across three recorded attempts: the first Gemini response failed recipe-schema parsing, a Gemini diagnostic retry failed DNS resolution, and one explicitly approved Groq request returned HTTP 400. The first response body and the Groq error body were not retained, so their exact failure details are unknown. The two later attempts are recorded in [`candidate-generation-retry.json`](../data/tier_a_measurement/f1/candidate-generation-retry.json) and [`candidate-generation-groq-once.json`](../data/tier_a_measurement/f1/candidate-generation-groq-once.json). They use the same evidence input and do not add independent cases. The pre-registered input-yield measure counts F1 as zero generated Tier A candidates; candidate share is undefined with zero parsed candidates. No candidate validation requests were made. This is a generation-path result, not a verdict on the Forged Review recipe or its effect.
+
 ## Current claim boundary
 
-One model-authored, unedited Basket IDOR recipe reached Tier A and E1 on one evidence input. The four-input measurement will describe this small held-out cohort; it will not establish broad class coverage or a production rate.
+One model-authored, unedited Basket IDOR recipe reached Tier A and E1 on one evidence input. F1 reproduced the Forged Review effect in captured traffic, but its Gemini and Groq generation attempts produced no normalized candidate. F1 has not established a model-authored Tier A recipe or candidate-validation result. The separate Forged Review [positive-control replay](../research/chain-recovery/forged-review-measurement.json) uses later F1 linked evidence and post-hoc annotations; the earlier E1 validation it cites was reviewer-edited. Neither result adds a model-authored class. The four-input measurement will describe this small held-out cohort; it will not establish broad class coverage or a production rate.

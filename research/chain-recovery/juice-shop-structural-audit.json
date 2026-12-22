@@ -1,0 +1,19 @@
+{
+  "capability_transfer_edge_count": 0,
+  "interpretation": "The 2,844 paths are emitted from graph edges that already satisfy the current structural rules. No structurally invalid path is available within this candidate set to calibrate ranking. The zero top-100 count measures graph exclusion, not score discrimination. There are no reviewed capability transfers or explicit false-positive markers in this report.",
+  "invalid_generated_path_counts": {},
+  "invalid_graph_edge_counts": {},
+  "reconstructed_edge_count": 537,
+  "reconstructed_finding_count": 290,
+  "reconstructed_path_count": 2844,
+  "saved_ranking": "reports/evaluation/juice-shop-ranked-chain-candidates.json",
+  "saved_ranking_sha256": "42fc73af9384f7791413abe66ffd1543330d6908f8dfe8b4abbb052c2ad17b75",
+  "saved_top_100_path_and_score_match": true,
+  "saved_unpruned_path_count": 2844,
+  "scanner_false_positive_marker_field_count": 0,
+  "schema_version": 1,
+  "source_report": "reports/juice-shop-live.json",
+  "source_report_sha256": "a3d4f50ac12b29c0b494bfd4bf8e7db95f10cd952c877cc57a30d879c75172bc",
+  "structural_negatives_among_generated_paths": 0,
+  "structural_negatives_in_top_100": 0
+}

@@ -316,6 +316,60 @@ def _json(raw):
         raise ValueError("candidate response is not valid JSON") from exc
 
 
+def _response_shape_diagnostic(raw):
+    """Record response structure for parse failures without storing response text."""
+    if not isinstance(raw, str):
+        return {"format": "non_text", "python_type": type(raw).__name__}
+    raw_bytes = raw.encode("utf-8", errors="replace")
+    diagnostic = {
+        "format": "text",
+        "response_sha256": sha256(raw_bytes).hexdigest(),
+        "character_count": len(raw),
+        "valid_json": False,
+    }
+    try:
+        data = _json(raw)
+    except ValueError:
+        diagnostic["shape"] = "invalid_json"
+        return diagnostic
+    diagnostic["valid_json"] = True
+    if isinstance(data, dict):
+        diagnostic["top_level_type"] = "object"
+        diagnostic["top_level_fields"] = sorted(
+            key for key in data if isinstance(key, str) and len(key) <= 64
+        )[:32]
+        candidates = data.get("candidates")
+        if isinstance(candidates, list):
+            diagnostic["candidate_count"] = len(candidates)
+            shapes = []
+            for candidate in candidates[:10]:
+                if not isinstance(candidate, dict):
+                    shapes.append({"candidate_type": type(candidate).__name__})
+                    continue
+                item_shape = {"candidate_fields": sorted(
+                    key for key in candidate if isinstance(key, str) and len(key) <= 64
+                )[:32]}
+                recipe = candidate.get("validation_recipe")
+                if isinstance(recipe, dict):
+                    recipe_keys = set(recipe)
+                    required = {"steps", "confirm_if", "refute_if"}
+                    item_shape["recipe_fields"] = sorted(
+                        key for key in recipe_keys if isinstance(key, str) and len(key) <= 64
+                    )[:32]
+                    item_shape["recipe_missing_fields"] = sorted(required - recipe_keys)
+                    item_shape["recipe_unexpected_fields"] = sorted(
+                        key for key in recipe_keys - required
+                        if isinstance(key, str) and len(key) <= 64
+                    )[:32]
+                shapes.append(item_shape)
+            diagnostic["candidate_shapes"] = shapes
+        else:
+            diagnostic["shape"] = "object_without_candidates_list"
+    else:
+        diagnostic["top_level_type"] = type(data).__name__
+    return diagnostic
+
+
 def _safe_finding_input(findings, evidence):
     if not isinstance(findings, list):
         raise ValueError("findings must be a list")
@@ -347,6 +401,7 @@ def _safe_finding_input(findings, evidence):
 def _route(value):
     if not isinstance(value, str):
         return value
+    response_diagnostic = None
     try:
         parsed = urlsplit(value)
         return parsed.path or "/" if parsed.scheme or parsed.netloc else value.split("?", 1)[0].split("#", 1)[0]
@@ -999,6 +1054,7 @@ def generate_candidate_tests(findings, evidence, *, base_url: str,
     prompt = CANDIDATE_PROMPT.format(
         findings_json=json.dumps(safe_findings, ensure_ascii=True, sort_keys=True, allow_nan=False)
     )
+    response_diagnostic = None
     try:
         if provider:
             with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
@@ -1007,6 +1063,7 @@ def generate_candidate_tests(findings, evidence, *, base_url: str,
         else:
             raw = llm_client(prompt, max_tokens=5000, system=CANDIDATE_SYSTEM_PROMPT,
                              retries=0, response_schema=CANDIDATE_RESPONSE_SCHEMA)
+        response_diagnostic = _response_shape_diagnostic(raw)
         candidates = parse_candidate_test_response(raw, findings, evidence, scope, base_url)
         errors = []
         error_details = []
@@ -1035,6 +1092,7 @@ def generate_candidate_tests(findings, evidence, *, base_url: str,
         "status": "generated" if not errors else "failed",
         "generation_errors": errors,
         "generation_error_details": error_details,
+        "response_diagnostic": response_diagnostic,
         "candidate_count": len(candidates),
         "review_tier_counts": tier_counts,
         "tier_a_rate": tier_counts["A"] / len(candidates) if candidates else None,

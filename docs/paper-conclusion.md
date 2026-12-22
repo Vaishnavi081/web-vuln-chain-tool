@@ -10,7 +10,9 @@ can fail even when a relationship label looks plausible, corpus construction
 can make specificity metrics undefined, and classifier or graph bugs can
 produce attractive but unsupported paths. These are diagnostic findings, not
 population estimates. No held-out web-application source survived development
-exposure in this round, and no known-ground-truth chain fixture is available.
-Future work therefore requires a fresh source cohort and the documented
-annotation procedure for a labelled chain fixture. Until then, the protocol,
-its correction history, and its explicit limitations are the result.
+exposure in this round. A later local Basket IDOR E1 positive-control replay
+recovers one known path, but its case-specific annotations were authored after
+the outcome was known and provide no negative controls. Future work therefore
+requires a fresh source cohort and the documented annotation procedure for an
+independently labelled chain fixture. The protocol, its correction history,
+and its explicit limitations remain the paper's result.

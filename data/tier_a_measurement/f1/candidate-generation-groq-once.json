@@ -1,0 +1,44 @@
+{
+  "candidate_count": 0,
+  "candidates": [],
+  "dataset_id": "heldout-forged-review-F1",
+  "evidence_sha256": "6e21abfd693a2d832a8ebde79a70ec6a2142e8e27d0ffa350c83ec4b8d319099",
+  "generation_error_details": [
+    {
+      "category": "provider_or_generation_error",
+      "http_status": 400,
+      "message": "Groq HTTP status 400",
+      "type": "RuntimeError"
+    }
+  ],
+  "generation_errors": [
+    "RuntimeError"
+  ],
+  "provider_attempt": {
+    "attempts": 1,
+    "http_status": 400,
+    "model": "openai/gpt-oss-20b",
+    "provider": "groq",
+    "response_received": true
+  },
+  "recipe_ready_for_validation_review_count": 0,
+  "recipe_ready_for_validation_review_rate": null,
+  "response_diagnostic": null,
+  "review_tier_counts": {
+    "A": 0,
+    "B": 0,
+    "C": 0
+  },
+  "run": {
+    "attempts": 1,
+    "kind": "model",
+    "model": "openai/gpt-oss-20b",
+    "model_provenance": "Groq direct request; exactly one attempt; no retry or fallback",
+    "prompt_sha256": "13325c01ebb045497f6fda66e171ee76216292d178329ede90e8ebd05745efa3",
+    "prompt_version": "candidate_test_v12",
+    "review_tier_policy_version": "review_tier_v6"
+  },
+  "schema_version": 2,
+  "status": "failed",
+  "tier_a_rate": null
+}

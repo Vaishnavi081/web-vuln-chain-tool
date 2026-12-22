@@ -1,12 +1,8 @@
-"""JWT forging helper for Chain 2 (`jwt_forgery_to_admin`) against the LOCAL,
-authorized OWASP Juice Shop research target.
+"""JWT forging helper for `jwt_forgery_to_admin` against an authorized target.
 
-Juice Shop issues RS256-signed JWTs. Its documented token-forgery challenges
-rely on verification weaknesses. This module produces *candidate* forged tokens
-for each documented strategy; it does NOT assume any particular one is accepted.
-WHICH strategy a given Juice Shop build actually accepts — and the exact claim
-shape and admin endpoint — must be confirmed empirically against the running
-instance (see data/seeded_targets/README.md, Chain 2, all tagged [VERIFY]).
+Produces *candidate* forged tokens for common JWT verification weaknesses; it
+does NOT assume any particular one is accepted. Strategy and claim shape must be
+confirmed empirically against the authorized target instance.
 
 Strategies:
   - "none"         : header alg=none, empty signature. Needs no key.

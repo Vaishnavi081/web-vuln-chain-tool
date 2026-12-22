@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "dataset_id": "forged-review-f1-observed-positive-control",
+  "source_capture_sha256": "c9964552509e56b512eb63cce7dfcae744973b6f05b68fe94d796b66c7ad3192",
+  "candidate_count": 1,
+  "expected_components": [
+    "F-001",
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005"
+  ],
+  "recovered_ranks": [
+    1
+  ],
+  "recovery_at_1": true,
+  "precision_at_1": {
+    "value": 1.0,
+    "returned_k": 1
+  },
+  "recovered_candidate": {
+    "host": "127.0.0.1:3000",
+    "path": [
+      "F-001",
+      "F-002",
+      "F-003",
+      "F-004",
+      "F-005"
+    ],
+    "goal": [
+      "review",
+      "target",
+      "other_author_confirmed"
+    ],
+    "transfers": [
+      {
+        "from": "F-001",
+        "to": "F-002",
+        "predicate": [
+          "account",
+          "actor",
+          "registered"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "status": "observed"
+      },
+      {
+        "from": "F-003",
+        "to": "F-004",
+        "predicate": [
+          "identity",
+          "other",
+          "available"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "status": "observed"
+      },
+      {
+        "from": "F-002",
+        "to": "F-004",
+        "predicate": [
+          "session",
+          "actor",
+          "authenticated"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "status": "observed"
+      },
+      {
+        "from": "F-004",
+        "to": "F-005",
+        "predicate": [
+          "review",
+          "target",
+          "marker_submitted"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "status": "observed"
+      }
+    ],
+    "evidence_refs": [
+      "E01_linked_request_principal_response",
+      "E02_linked_request_principal_response",
+      "E03_linked_request_principal_response",
+      "E04_linked_request_principal_response",
+      "E05_linked_request_principal_response"
+    ],
+    "status": "candidate",
+    "actionable": false,
+    "block_reason": "validation_recipe_unavailable",
+    "http_steps": [],
+    "node_kinds": {
+      "F-001": "vulnerability",
+      "F-002": "vulnerability",
+      "F-003": "vulnerability",
+      "F-004": "vulnerability",
+      "F-005": "vulnerability"
+    },
+    "uses_functional_gadget": false,
+    "entry_assumptions": [],
+    "ranking_score": 1.0,
+    "mean_transfer_strength": 1.0,
+    "ranking_method": "weakest_evidence_transfer",
+    "ranking_rationale": [
+      {
+        "from": "F-001",
+        "to": "F-002",
+        "predicate": [
+          "account",
+          "actor",
+          "registered"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "ranking_strength": 1.0,
+        "reason": "exact reviewed capability/precondition tuple with linked evidence references"
+      },
+      {
+        "from": "F-003",
+        "to": "F-004",
+        "predicate": [
+          "identity",
+          "other",
+          "available"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "ranking_strength": 1.0,
+        "reason": "exact reviewed capability/precondition tuple with linked evidence references"
+      },
+      {
+        "from": "F-002",
+        "to": "F-004",
+        "predicate": [
+          "session",
+          "actor",
+          "authenticated"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "ranking_strength": 1.0,
+        "reason": "exact reviewed capability/precondition tuple with linked evidence references"
+      },
+      {
+        "from": "F-004",
+        "to": "F-005",
+        "predicate": [
+          "review",
+          "target",
+          "marker_submitted"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "ranking_strength": 1.0,
+        "reason": "exact reviewed capability/precondition tuple with linked evidence references"
+      }
+    ],
+    "rank": 1
+  },
+  "diagnostics": {
+    "eligible_findings": 5,
+    "skipped": {},
+    "states_explored": 8,
+    "truncated": false,
+    "blocked_from_live_validation": 1,
+    "dominated_alternatives_pruned": 0,
+    "functional_gadgets_eligible": 0,
+    "choke_points": [
+      {
+        "finding_id": "F-001",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      },
+      {
+        "finding_id": "F-002",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      },
+      {
+        "finding_id": "F-003",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      },
+      {
+        "finding_id": "F-004",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      },
+      {
+        "finding_id": "F-005",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      }
+    ]
+  },
+  "interpretation": "A post-hoc annotated, known Forged Review effect was replayed. The prior E1 validation was reviewer-edited and is a separate run. This result does not measure model-authored candidate quality or semantic ranking precision."
+}

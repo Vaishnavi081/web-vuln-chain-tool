@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "dataset_id": "basket-idor-model-authored-e1-known-chain",
+  "source_report": "reports/evaluation/basket-idor-candidate-validation-model-authored-CT-c0b962606331-run.json",
+  "source_report_sha256": "075fe72b97adc6ed3cdb29a26f9a28729eeb5d3eb365a6b3d3b156cefd892bf7",
+  "source_candidate_id": "CT-c0b962606331",
+  "source_evidence_grade": "E1",
+  "source_chain_outcome": "confirmed",
+  "annotation_note": "Case-specific annotations were authored after the saved E1 result was known. This is a positive-control replay, not a blind discovery or independent annotation study.",
+  "goal": {
+    "object_type": "data",
+    "identity": "owner_basket",
+    "name": "readable_by_actor"
+  },
+  "expected_path": [
+    "F-001",
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005"
+  ],
+  "findings": [
+    {
+      "finding_id": "F-001",
+      "value": "http://127.0.0.1:3000/api/Users",
+      "evidence_spans": {
+        "E01_linked_request_principal_response": "{\"assertions\": [{\"name\": \"status_in\", \"passed\": true, \"strength\": \"weak\"}], \"method\": \"POST\", \"path\": \"/api/Users\", \"request_completed\": true, \"response_json_paths\": [\"data\", \"data.createdAt\", \"data.deletedAt\", \"data.deluxeToken\", \"data.email\", \"data.id\", \"data.isActive\", \"data.lastLoginIp\", \"data.profileImage\", \"data.role\", \"data.updatedAt\", \"data.username\", \"status\"], \"status\": 201}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E01_linked_request_principal_response"
+        ],
+        "preconditions": [],
+        "capabilities": [
+          {
+            "object_type": "account",
+            "identity": "owner",
+            "name": "registered",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-b3e5f368e291",
+      "fixture_role": "owner_registration"
+    },
+    {
+      "finding_id": "F-002",
+      "value": "http://127.0.0.1:3000/rest/user/login",
+      "evidence_spans": {
+        "E02_linked_request_principal_response": "{\"assertions\": [{\"name\": \"status_in\", \"passed\": true, \"strength\": \"weak\"}], \"method\": \"POST\", \"path\": \"/rest/user/login\", \"request_completed\": true, \"response_json_paths\": [\"authentication\", \"authentication.bid\", \"authentication.token\", \"authentication.umail\"], \"status\": 200}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E02_linked_request_principal_response"
+        ],
+        "preconditions": [
+          {
+            "object_type": "account",
+            "identity": "owner",
+            "name": "registered",
+            "status": "observed"
+          }
+        ],
+        "capabilities": [
+          {
+            "object_type": "basket_id",
+            "identity": "owner",
+            "name": "available",
+            "status": "observed"
+          },
+          {
+            "object_type": "session",
+            "identity": "owner",
+            "name": "authenticated",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-48864d2c8089",
+      "fixture_role": "owner_login"
+    },
+    {
+      "finding_id": "F-003",
+      "value": "http://127.0.0.1:3000/api/Users",
+      "evidence_spans": {
+        "E03_linked_request_principal_response": "{\"assertions\": [{\"name\": \"status_in\", \"passed\": true, \"strength\": \"weak\"}], \"method\": \"POST\", \"path\": \"/api/Users\", \"request_completed\": true, \"response_json_paths\": [\"data\", \"data.createdAt\", \"data.deletedAt\", \"data.deluxeToken\", \"data.email\", \"data.id\", \"data.isActive\", \"data.lastLoginIp\", \"data.profileImage\", \"data.role\", \"data.updatedAt\", \"data.username\", \"status\"], \"status\": 201}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E03_linked_request_principal_response"
+        ],
+        "preconditions": [],
+        "capabilities": [
+          {
+            "object_type": "account",
+            "identity": "actor",
+            "name": "registered",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-77fbdadcaaeb",
+      "fixture_role": "actor_registration"
+    },
+    {
+      "finding_id": "F-004",
+      "value": "http://127.0.0.1:3000/rest/user/login",
+      "evidence_spans": {
+        "E04_linked_request_principal_response": "{\"assertions\": [{\"name\": \"status_in\", \"passed\": true, \"strength\": \"weak\"}], \"method\": \"POST\", \"path\": \"/rest/user/login\", \"request_completed\": true, \"response_json_paths\": [\"authentication\", \"authentication.bid\", \"authentication.token\", \"authentication.umail\"], \"status\": 200}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E04_linked_request_principal_response"
+        ],
+        "preconditions": [
+          {
+            "object_type": "account",
+            "identity": "actor",
+            "name": "registered",
+            "status": "observed"
+          }
+        ],
+        "capabilities": [
+          {
+            "object_type": "session",
+            "identity": "actor",
+            "name": "authenticated",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-f89c2950487f",
+      "fixture_role": "actor_login"
+    },
+    {
+      "finding_id": "F-005",
+      "value": "http://127.0.0.1:3000/rest/basket/{owner_basket_id}",
+      "evidence_spans": {
+        "E05_linked_request_principal_response": "{\"assertions\": [{\"name\": \"json_equals\", \"passed\": true, \"strength\": \"strong\"}, {\"name\": \"json_not_equals\", \"passed\": true, \"strength\": \"strong\"}], \"method\": \"GET\", \"path\": \"/rest/basket/{owner_basket_id}\", \"request_completed\": true, \"response_json_paths\": [\"data\", \"data.Products\", \"data.UserId\", \"data.coupon\", \"data.createdAt\", \"data.id\", \"data.updatedAt\", \"status\"], \"status\": 200}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E05_linked_request_principal_response"
+        ],
+        "preconditions": [
+          {
+            "object_type": "basket_id",
+            "identity": "owner",
+            "name": "available",
+            "status": "observed"
+          },
+          {
+            "object_type": "session",
+            "identity": "actor",
+            "name": "authenticated",
+            "status": "observed"
+          }
+        ],
+        "capabilities": [
+          {
+            "object_type": "data",
+            "identity": "owner_basket",
+            "name": "readable_by_actor",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-a2c6856ba6df",
+      "fixture_role": "foreign_basket_read"
+    }
+  ]
+}

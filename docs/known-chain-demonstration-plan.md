@@ -2,11 +2,21 @@
 
 ## Status
 
-This is a plan, not a completed experiment. No TarantuBench lab has been
-downloaded or run in this repository, and no candidate path is claimed from an
-external benchmark. The public benchmark documentation confirms the dataset
-schema and chain families, but this workspace currently has no local dataset
-row or `server_code` source to annotate. No annotation has been fabricated.
+A Basket IDOR E1 positive-control replay is recorded in
+`research/chain-recovery/basket-idor-e1-fixture.json`. The saved model-authored
+validation run provides five linked request observations and strong
+final-effect assertions. Five case-specific component annotations recover the
+owner setup, actor setup, and foreign-basket read at rank 1. These annotations
+were written after the E1 result was known. This is not blind discovery or an
+independent annotation study.
+
+No TarantuBench lab has been downloaded or run in this repository, and no
+candidate path is claimed from an external benchmark. The public benchmark
+documentation confirms the dataset schema and chain families, but this
+workspace currently has no local dataset row or `server_code` source to
+annotate.
+
+## Planned external benchmark case
 
 ## Target fixture
 
@@ -39,9 +49,7 @@ capability/precondition edge is eligible only when a producer capability and
 consumer precondition match on the exact object type, identity and name.
 Same-host or same-class overlap remains a `co_occurs` or `hypothesis` edge and
 cannot substitute for a value-transfer match. Define the terminal goal
-capability before annotating; the current traversal still filters terminal goals
-by finding class, so a future capability-based goal check is needed for a strict
-end-to-end result.
+capability before annotating and pass it to `chain propose --goal-capability`.
 
 ## Run and comparison
 
@@ -64,11 +72,7 @@ ground-truth chain, the candidate path, whether the direction matched, and why
 each edge remains unverified. No success claim will be made until those fields
 and the static input hashes are saved.
 
-## Current blocker
+## Remaining evaluation gap
 
-The next concrete input is a locally saved, versioned TarantuBench row (or
-another documented chain fixture) containing the ground-truth chain and source
-material. Until that input is supplied or intentionally acquired, the existing
-fixtures are exhausted: the corrected local fixture and corrected real scan are
-negative controls, and the capability layer has no reviewed annotations to
-traverse.
+A separate fixture with blind annotations, negative examples, and decoy paths
+is still needed for a useful estimate of candidate precision.

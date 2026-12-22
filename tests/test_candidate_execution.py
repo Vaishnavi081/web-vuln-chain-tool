@@ -4,8 +4,11 @@ import json
 from web_chain_cli.candidate_execution import execute_reviewed_candidate
 from web_chain_cli.candidate_execution import (
     _materialize_fresh_credentials, _reviewed_credentials_are_fresh,
-    _safe_run_record, candidate_to_hypothesis,
+    _safe_run_record, approve_tier_a_candidate_step, candidate_to_hypothesis,
+    prepare_tier_a_auto_approval,
 )
+from config.scope import ScopeContract
+from web_chain_cli.candidate_tests import REVIEW_TIER_POLICY_VERSION
 
 
 def test_candidate_adapter_preserves_login_token_extraction():
@@ -26,6 +29,137 @@ def test_candidate_adapter_preserves_login_token_extraction():
     hypothesis = candidate_to_hypothesis(candidate)
 
     assert hypothesis.steps[0]["extract"] == {"token": "authentication.token"}
+
+
+def _tier_a_candidate(steps):
+    return {
+        "candidate_id": "CT-tier-a-fixture",
+        "claim": "A bounded identity-boundary verification recipe.",
+        "capability_proposed": {"object_type": "identity_boundary", "identity": "", "name": "verified"},
+        "missing_evidence": [], "review_tier": "A",
+        "review_tier_reasons": ["strong_in_scope_recipe_with_bound_variables_and_no_declared_gaps"],
+        "recipe_complete": True, "recipe_scoped": True, "recipe_strength": "strong",
+        "recipe_issues": [], "evidence_issues": [],
+        "review_gate": {"recipe_ready_for_validation_review": True},
+        "validation_recipe": {"steps": steps},
+    }
+
+
+def test_tier_a_auto_approval_records_decision_and_rechecks_each_step_scope():
+    candidate = _tier_a_candidate([{
+        "step_id": "S1", "method": "GET", "path": "/account",
+        "headers": {}, "params": None, "body": None,
+        "expect": {"status": 200},
+        "confirm": {"json_equals": {"data.id": "fixture-owner"}},
+    }])
+    hypothesis = candidate_to_hypothesis(candidate)
+    hypothesis.candidate_review_tier_policy_version = REVIEW_TIER_POLICY_VERSION
+    events = []
+    scope = ScopeContract.for_target("https://fixture.invalid")
+
+    assert prepare_tier_a_auto_approval(
+        candidate, hypothesis, "https://fixture.invalid", scope,
+        REVIEW_TIER_POLICY_VERSION, events,
+    ) is True
+    assert hypothesis.human_review["status"] == "approved_tier_a_auto"
+    assert events[0]["action"] == "auto_approve"
+    assert events[0]["review_tier_policy_version"] == REVIEW_TIER_POLICY_VERSION
+
+    step = hypothesis.steps[0]
+    assert approve_tier_a_candidate_step(hypothesis, 0, step,
+                                         "https://fixture.invalid", events, scope) is True
+    assert events[-1]["reason_code"] == "tier_a_in_scope_step"
+    step["path"] = "https://outside.invalid/account"
+    assert approve_tier_a_candidate_step(hypothesis, 1, step,
+                                         "https://fixture.invalid", events, scope) is False
+    assert events[-1]["action"] == "blocked_scope"
+
+
+def test_tier_a_auto_approval_holds_stale_policy_for_manual_review():
+    candidate = _tier_a_candidate([{
+        "step_id": "S1", "method": "GET", "path": "/account",
+        "expect": {"status": 200},
+        "confirm": {"json_equals": {"data.id": "{{actor_id}}"}},
+        "extract": {"actor_id": "data.id"},
+    }])
+    hypothesis = candidate_to_hypothesis(candidate)
+    events = []
+
+    assert prepare_tier_a_auto_approval(
+        candidate, hypothesis, "https://fixture.invalid",
+        ScopeContract.for_target("https://fixture.invalid"), "stale-policy", events,
+    ) is False
+    assert hypothesis.human_review == {}
+    assert events[0]["action"] == "held_for_manual_review"
+    assert events[0]["reason_code"] == "tier_policy_version_mismatch"
+
+
+def test_tier_a_auto_approval_holds_when_scope_kill_switch_is_active(tmp_path):
+    candidate = _tier_a_candidate([{
+        "step_id": "S1", "method": "GET", "path": "/account",
+        "expect": {"status": 200},
+        "confirm": {"json_equals": {"data.id": "fixture-owner"}},
+    }])
+    hypothesis = candidate_to_hypothesis(candidate)
+    kill_file = tmp_path / "STOP_SCAN"
+    kill_file.write_text("stop", encoding="utf-8")
+    scope = ScopeContract.for_target("https://fixture.invalid")
+    scope.kill_switch_file = kill_file
+    events = []
+
+    assert prepare_tier_a_auto_approval(
+        candidate, hypothesis, "https://fixture.invalid", scope,
+        REVIEW_TIER_POLICY_VERSION, events,
+    ) is False
+    assert events[0]["reason_code"] == "scope_or_step_preflight_failed"
+    assert hypothesis.human_review == {}
+
+
+def test_tier_a_auto_approval_materializes_and_redacts_forged_review_values():
+    steps = [
+        {"step_id": "S1", "method": "POST", "path": "/api/Users",
+         "headers": {"Content-Type": "application/json"},
+         "body": {"email": "{{fresh_email:actor}}", "password": "{{fresh_password:actor}}",
+                  "repeatPassword": "{{fresh_password:actor}}"},
+         "expect": {"status_in": [200, 201]}, "confirm": None},
+        {"step_id": "S2", "method": "POST", "path": "/rest/user/login",
+         "headers": {"Content-Type": "application/json"},
+         "body": {"email": "{{fresh_email:actor}}", "password": "{{fresh_password:actor}}"},
+         "expect": {"status": 200}, "extract": {"actor_token": "authentication.token"}},
+        {"step_id": "S3", "method": "POST", "path": "/api/Users",
+         "headers": {"Content-Type": "application/json"},
+         "body": {"email": "{{fresh_email:other}}", "password": "{{fresh_password:other}}",
+                  "repeatPassword": "{{fresh_password:other}}"},
+         "expect": {"status_in": [200, 201]}, "extract": {"other_identity": "data.email"}},
+        {"step_id": "S4", "method": "PUT", "path": "/rest/products/1/reviews",
+         "headers": {"Authorization": "Bearer {{actor_token}}",
+                     "Content-Type": "application/json"},
+         "body": {"author": "{{other_identity}}", "message": "{{fresh_message:review}}"},
+         "expect": {"status_in": [200, 201]}, "confirm": None},
+        {"step_id": "S5", "method": "GET", "path": "/rest/products/1/reviews",
+         "headers": {}, "body": None, "expect": {"status": 200},
+         "confirm": {"json_array_contains": {"path": "data", "match": {
+             "author": "{{other_identity}}", "message": "{{fresh_message:review}}",
+         }}},
+         "extract": {}},
+    ]
+    candidate = _tier_a_candidate(steps)
+    hypothesis = candidate_to_hypothesis(candidate)
+    events = []
+
+    assert prepare_tier_a_auto_approval(
+        candidate, hypothesis, "http://127.0.0.1:3000",
+        ScopeContract.for_target("http://127.0.0.1:3000"),
+        REVIEW_TIER_POLICY_VERSION, events,
+    ) is True
+    assert hypothesis.candidate_credentials_generated is True
+    assert hypothesis.runtime_secrets
+    assert "{{fresh_email:" not in json.dumps(hypothesis.steps)
+    assert "{{fresh_password:" not in json.dumps(hypothesis.steps)
+    assert "{{fresh_message:" not in json.dumps(hypothesis.steps)
+    assert "{{actor_token}}" in json.dumps(hypothesis.steps)
+    assert "{{other_identity}}" in json.dumps(hypothesis.steps)
+    assert _reviewed_credentials_are_fresh(candidate, hypothesis) is True
 
 
 def test_candidate_execution_rejects_unreviewed_hypothesis_before_requests():

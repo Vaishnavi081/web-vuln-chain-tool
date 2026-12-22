@@ -78,6 +78,7 @@ class ScopeContract:
     audit_log_file: Path | None = None
     _request_count: int = 0
     _next_request_at: float = 0.0
+    _scanner_runs: list[dict] = field(default_factory=list, repr=False)
     _previous_hash: str = "0" * 64
     _audit_salt: bytes = field(default_factory=secrets.token_bytes, repr=False)
     _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
@@ -312,7 +313,19 @@ class ScopeContract:
                             timeout: float | None, check: bool = True):
         """Run a child scanner while polling the kill switch and wall timeout."""
         self.scanner_event("scanner_process_started", scanner, target)
-        process = subprocess.Popen(command, start_new_session=(os.name == "posix"))
+        started = time.monotonic()
+        try:
+            process = subprocess.Popen(command, start_new_session=(os.name == "posix"))
+        except OSError as exc:
+            elapsed = round(time.monotonic() - started, 3)
+            with self._lock:
+                self._scanner_runs.append({
+                    "scanner": scanner, "outcome": type(exc).__name__,
+                    "elapsed_seconds": elapsed,
+                })
+            self._audit("scanner_process_finished", scanner=scanner,
+                        outcome=type(exc).__name__)
+            raise
 
         def stop_process():
             try:
@@ -330,7 +343,6 @@ class ScopeContract:
             except ProcessLookupError:
                 pass
 
-        started = time.monotonic()
         try:
             while process.poll() is None:
                 if self.kill_switch_active:
@@ -342,6 +354,13 @@ class ScopeContract:
                     raise subprocess.TimeoutExpired(command, timeout)
                 time.sleep(0.2)
         except Exception as exc:
+            elapsed = round(time.monotonic() - started, 3)
+            with self._lock:
+                self._scanner_runs.append({
+                    "scanner": scanner,
+                    "outcome": type(exc).__name__,
+                    "elapsed_seconds": elapsed,
+                })
             self._audit("scanner_process_finished", scanner=scanner,
                         outcome=type(exc).__name__)
             raise
@@ -350,13 +369,33 @@ class ScopeContract:
             if return_code is None:
                 stop_process()
 
+        elapsed = round(time.monotonic() - started, 3)
         result = subprocess.CompletedProcess(command, process.returncode)
+        outcome = "completed" if not result.returncode else "exit_nonzero"
+        with self._lock:
+            self._scanner_runs.append({
+                "scanner": scanner,
+                "outcome": outcome,
+                "return_code": result.returncode,
+                "elapsed_seconds": elapsed,
+            })
         self._audit("scanner_process_finished", scanner=scanner,
-                    outcome="completed" if not result.returncode else "exit_nonzero",
+                    outcome=outcome,
                     return_code=result.returncode)
         if check and result.returncode:
             raise subprocess.CalledProcessError(result.returncode, command)
         return result
+
+    def _sleep_interruptible(self, delay: float, component: str) -> None:
+        deadline = time.monotonic() + delay
+        while True:
+            if self.kill_switch_active:
+                self._audit("kill_switch", component=component)
+                raise ScopeViolation("Scope kill switch is active")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return
+            time.sleep(min(0.2, remaining))
 
     def _before_request(self, method: str, url: str, component: str):
         self.check_url(url)
@@ -373,15 +412,22 @@ class ScopeContract:
                         if self.python_requests_per_second else 0.0)
             delay = max(0.0, self._next_request_at - now)
             self._next_request_at = max(now, self._next_request_at) + interval
-            self._request_count += 1
         if delay:
-            time.sleep(delay)
-        if self.kill_switch_active:
-            raise ScopeViolation("Scope kill switch is active")
+            self._sleep_interruptible(delay, component)
+        with self._lock:
+            if self.kill_switch_active:
+                self._audit("kill_switch", component=component)
+                raise ScopeViolation("Scope kill switch is active")
+            if (self.max_python_http_requests is not None
+                    and self._request_count >= self.max_python_http_requests):
+                self._audit("budget_exhausted", component=component)
+                raise ScopeViolation("Configured Python HTTP request budget is exhausted")
+            self._request_count += 1
+            request_number = self._request_count
         origin = _origin(url)
         self._audit("request_started", component=component, method=method.upper(),
                     origin=origin, path_id=self._path_id(url, self._audit_salt),
-                    request_number=self._request_count)
+                    request_number=request_number)
 
     def _after_request(self, component: str, url: str, status_code: int | None = None,
                        error: str | None = None):
@@ -415,6 +461,7 @@ class ScopeContract:
             "audit_log_enabled": self.audit_log_file is not None,
             "kill_switch_enabled": self.kill_switch_file is not None,
             "kill_switch_active": self.kill_switch_active,
+            "scanner_runs": list(self._scanner_runs),
             "scanner_request_counts": "not instrumented by child scanner tools",
         }
 
@@ -432,6 +479,13 @@ class _ScopedAdapter(HTTPAdapter):
         except RequestException as exc:
             self.policy._after_request(self.component, request.url, error=type(exc).__name__)
             raise
+        if self.policy.kill_switch_active:
+            response.close()
+            self.policy._audit("kill_switch", component=self.component)
+            self.policy._after_request(self.component, request.url,
+                                       status_code=response.status_code,
+                                       error="in_flight_kill_switch")
+            raise ScopeViolation("Scope kill switch activated during in-flight request")
         self.policy._after_request(self.component, request.url, status_code=response.status_code)
         return response
 

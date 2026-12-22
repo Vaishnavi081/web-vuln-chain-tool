@@ -1,0 +1,8 @@
+{
+  "capability_transfer": 0.95,
+  "shares_parameter": 0.75,
+  "shares_asset": 0.6,
+  "candidate_credential_handoff": 0.45,
+  "candidate_precondition": 0.35,
+  "default": 0.2
+}

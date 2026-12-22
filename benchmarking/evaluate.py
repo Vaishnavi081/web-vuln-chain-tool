@@ -11,6 +11,42 @@ from config.settings import CHAIN_TYPES
 from reasoning.hypothesis import Hypothesis
 
 
+def compute_conditional_edge_metrics(ground_truth_nodes, ground_truth_edges,
+                                     discovered_nodes, predicted_edges) -> dict:
+    """Measure edge-reasoning quality separately from node discovery recall.
+
+    Given goal-reaching ground-truth nodes ``V_g`` and edges ``E_g``, restrict
+    eligible edges to ``E_cond = {(u, v) in E_g | u in V_TP and v in V_TP}``
+    where ``V_TP = V_g & discovered_nodes``. Precision is evaluated over
+    predicted edges whose endpoints are both in ``V_g`` (matching the node-
+    isolated evaluation methodology).
+    """
+    v_g = {str(n) for n in (ground_truth_nodes or ()) if n}
+    v_tp = v_g & {str(n) for n in (discovered_nodes or ()) if n}
+    e_g = {(str(u), str(v)) for u, v in (ground_truth_edges or ()) if u and v}
+    e_pred = {(str(u), str(v)) for u, v in (predicted_edges or ()) if u and v}
+    e_cond = {(u, v) for u, v in e_g if u in v_tp and v in v_tp}
+    tp_edges = e_pred & e_cond
+    eligible_pred = {(u, v) for u, v in e_pred if u in v_g and v in v_g}
+    fp_edges = eligible_pred - e_g
+    node_recall = round(len(v_tp) / len(v_g), 4) if v_g else None
+    cond_recall = round(len(tp_edges) / len(e_cond), 4) if e_cond else None
+    edge_precision = (
+        round(len(tp_edges) / (len(tp_edges) + len(fp_edges)), 4)
+        if (tp_edges or fp_edges) else None
+    )
+    return {
+        "goal_nodes_total": len(v_g),
+        "goal_nodes_discovered": len(v_tp),
+        "goal_node_recall": node_recall,
+        "conditional_edges_eligible": len(e_cond),
+        "conditional_edges_recovered": len(tp_edges),
+        "conditional_edge_recall": cond_recall,
+        "edge_false_positives": len(fp_edges),
+        "edge_precision": edge_precision,
+    }
+
+
 def evaluate(report_path: Path, labels_path: str, review_path: Path | None = None) -> dict:
     raw = report_path.read_bytes()
     report = json.loads(raw.decode("utf-8-sig"))

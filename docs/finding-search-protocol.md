@@ -20,7 +20,27 @@ The first synthetic positive fixture has three annotated components that jointly
 
 These designer-authored fixtures are **engineering checks only**. Their `reviewed` markers are synthetic inputs. They establish neither independent annotation quality nor target discovery. The gate passes when search returns the positive path, rejects the negative, and stays within configured bounds. The pairwise baseline must return the same three-component path on both fixtures. The family proposer is not invoked: these fixtures lack the normalized finding and route metadata it requires, and its executable hypotheses are not directly comparable with abstract search paths. A meaningful family comparison needs one target fixture with valid inputs for both proposers, a common goal and scoring rule, and a known chain outside `CHAIN_TYPES`.
 
-The version 1 schema supports multiple positive preconditions and multiple produced capabilities, each bound to its own `(object_type, identity, name)` tuple. A component can therefore mention several separately labelled objects. Search only adds capabilities to state; it cannot represent consumption (such as a one-use fact being spent) or negative preconditions (such as a blocking condition that must be absent). It also lacks a per-predicate observed/inferred status. Those limits are part of this first search contract. A labelled case that depends on any of those semantics requires a schema extension before evaluation, followed by re-evaluation of existing annotations under the new version.
+The saved Basket IDOR E1 validation is now a separate positive-control replay.
+Its five component annotations are based on the observed owner registration,
+owner login, actor registration, actor login, and foreign-basket read. Search
+recovered the exact five-component path at rank 1 with one candidate
+(`P@1 = 1/1`). The annotations were authored after the outcome was known and
+there are no negative labels. The result checks evidence composition and
+provenance handling on one known chain. It does not estimate discovery
+precision.
+
+The version 1 schema supports multiple positive preconditions and multiple produced capabilities, each bound to its own `(object_type, identity, name)` tuple. A component can therefore mention several separately labelled objects. Pure v1 inputs retain `schema_version: 1` output unchanged.
+
+Optional **version 2** extensions (activating `schema_version: 2` when used) add:
+
+- `node_kind`: `"vulnerability"` (default) or `"functional_gadget"` (intended HTTP-visible features repurposed to consume or amplify state).
+- Optional per-predicate `domain` (`credential`, `session`, `object_record`, `config`, `file_resource`, `browser_state`, `network_target`, `runtime_component`) and `status` (`observed`, `inferred`, `assumed`) metadata preserved on candidate transfers without altering exact tuple matching.
+- Optional `negative_preconditions` (predicates that must be absent in state, recorded as explicit entry assumptions) and `consumes` (one-shot predicates removed from state after firing).
+- Post-search helpers: `reduce_dominated_candidates()` (prunes dominated paths sharing the same host/goal with stronger entry assumptions or longer paths), `score_choke_points()` (ranks bridge nodes shared across candidate paths), and `suggest_followup_recon()` (reports unmet preconditions within each host). Multi-host reports show passive evidence gaps without scanner directions.
+
+These extensions are exercised on synthetic fixtures and the separate Basket
+IDOR positive-control replay. They do not establish live target discovery
+accuracy.
 
 ## Later evaluation protocol
 

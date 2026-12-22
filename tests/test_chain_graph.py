@@ -1,6 +1,10 @@
 import json
+import pytest
 
-from web_chain_cli.chain_graph import build_graph, normalize_exports, propose_chains
+from web_chain_cli.chain_graph import (
+    build_graph, normalize_exports, propose_chains, rank_candidate_chains,
+)
+from web_chain_cli.chain_cli import main as chain_cli_main
 
 
 def test_build_graph_preserves_observed_findings_and_marks_links_as_candidates():
@@ -29,6 +33,7 @@ def test_candidate_chain_is_explicitly_unverified():
         {"from":"F-002","to":"F-003","type":"candidate_precondition","relationship":"hypothesis","evidence_class":"hypothesis","verification_required":True},
     ]}
     result = propose_chains(graph)
+    assert result["schema_version"] == 1
     assert result["chains"][0]["status"] == "candidate"
     assert len(result["chains"][0]["verification_required"]) == 2
 
@@ -67,6 +72,124 @@ def test_shared_host_only_pair_has_no_capability_transfer():
     ]
     graph = build_graph(findings)
     assert not any(edge["type"] == "capability_transfer" for edge in graph["edges"])
+
+
+def test_capability_transfer_does_not_cross_hosts():
+    producer = {
+        "finding_id": "F-001", "primary_class": "configuration",
+        "asset": {"url": "https://a.test/config", "host": "a.test", "path": "/config"},
+        "parameters": [],
+        "capabilities": [{"object_type": "session", "identity": "user", "name": "token"}],
+    }
+    consumer = {
+        "finding_id": "F-002", "primary_class": "authz",
+        "asset": {"url": "https://b.test/admin", "host": "b.test", "path": "/admin"},
+        "parameters": [],
+        "preconditions": [{"object_type": "session", "identity": "user", "name": "token"}],
+    }
+    graph = build_graph([producer, consumer])
+    assert graph["edges"] == []
+    assert propose_chains(graph)["chains"] == []
+
+
+@pytest.mark.parametrize("rule", [
+    ("configuration", "authz", "enables", None, False),
+    ("unknown", "authz", "candidate_precondition", None, False),
+    ("configuration", "authz", "candidate_precondition", "bad label", False),
+    ("configuration", "authz", "candidate_precondition", None, "no"),
+])
+def test_progression_rules_reject_non_candidate_or_malformed_edges(rule):
+    with pytest.raises(ValueError, match="progression"):
+        build_graph([], progression_rules=[rule])
+
+
+def test_custom_library_rule_stays_a_candidate_relationship():
+    findings = [
+        {"finding_id": "F-001", "primary_class": "configuration",
+         "asset": {"url": "https://a.test/config", "host": "a.test", "path": "/config"},
+         "parameters": []},
+        {"finding_id": "F-002", "primary_class": "authz",
+         "asset": {"url": "https://a.test/admin", "host": "a.test", "path": "/admin"},
+         "parameters": []},
+    ]
+    graph = build_graph(findings, progression_rules=[
+        ("configuration", "authz", "candidate_review_link", "config_to_authz", False),
+    ])
+    assert len(graph["edges"]) == 1
+    assert graph["edges"][0]["type"] == "candidate_review_link"
+    assert graph["edges"][0]["relationship"] == "hypothesis"
+    assert graph["edges"][0]["verification_required"] is True
+
+
+def test_offline_cli_uses_supplied_rules_and_capability_goal(tmp_path):
+    scanner = tmp_path / "scanner.jsonl"
+    scanner.write_text("\n".join([
+        json.dumps({"template-id": "configuration", "matched-at": "https://a.test/config",
+                    "info": {"name": "Configuration", "tags": ["configuration"]}}),
+        json.dumps({"template-id": "authorization", "matched-at": "https://a.test/admin",
+                    "info": {"name": "Authorization", "tags": ["authz"]}}),
+    ]) + "\n")
+    rules = tmp_path / "rules.json"
+    rules.write_text(json.dumps([
+        ["configuration", "authz", "candidate_review_link", "config_to_authz", False],
+    ]))
+    graph_path = tmp_path / "graph.json"
+    assert chain_cli_main(["build", "--nuclei-report", str(scanner),
+                           "--progression-rules", str(rules), "-o", str(graph_path)]) == 0
+    graph = json.loads(graph_path.read_text())
+    assert [(edge["type"], edge["relationship"]) for edge in graph["edges"]] == [
+        ("candidate_review_link", "hypothesis")
+    ]
+    graph["nodes"][1]["capabilities"] = [
+        {"object_type": "admin_access", "identity": "actor", "name": "approved"}
+    ]
+    graph_path.write_text(json.dumps(graph))
+    goal_path = tmp_path / "goal.json"
+    goal_path.write_text(json.dumps(graph["nodes"][1]["capabilities"][0]))
+    weights_path = tmp_path / "weights.json"
+    weights_path.write_text(json.dumps({"candidate_review_link": 0.42}))
+    result_path = tmp_path / "chains.json"
+    assert chain_cli_main(["propose", "--graph", str(graph_path),
+                           "--goal-capability", str(goal_path),
+                           "--edge-weights", str(weights_path), "--limit", "1",
+                           "-o", str(result_path)]) == 0
+    result = json.loads(result_path.read_text())
+    assert result["goal_mode"] == "capability"
+    assert result["chains"][0]["path"] == ["F-001", "F-002"]
+    assert result["chains"][0]["status"] == "candidate"
+    assert result["chains"][0]["ranking_score"] == 0.42
+    assert result["ranking"]["pruned_by_limit"] == 0
+
+
+def test_path_ranking_prefers_stronger_generic_evidence_and_limits_output():
+    candidates = [
+        {"path": ["weak-a", "weak-b"], "edges": [
+            {"from": "weak-a", "to": "weak-b", "type": "candidate_precondition",
+             "relationship": "hypothesis", "verification_required": True},
+        ]},
+        {"path": ["strong-a", "strong-b"], "edges": [
+            {"from": "strong-a", "to": "strong-b", "type": "capability_transfer",
+             "relationship": "hypothesis",
+             "basis": {"matches": [["session", "actor", "token"]]},
+             "verification_required": True},
+        ]},
+        {"path": ["middle-a", "middle-b"], "edges": [
+            {"from": "middle-a", "to": "middle-b", "type": "shares_parameter",
+             "relationship": "co_occurs", "verification_required": False},
+        ]},
+    ]
+    ranked, diagnostics = rank_candidate_chains(candidates, limit=2)
+    assert [item["path"] for item in ranked] == [
+        ["strong-a", "strong-b"], ["middle-a", "middle-b"],
+    ]
+    assert ranked[0]["ranking_score"] > ranked[1]["ranking_score"]
+    assert "exact annotated capability tuple match" in ranked[0]["ranking_rationale"][0]["reason"]
+    assert ranked[0]["ranking_rationale"][0]["verification_required"] is True
+    assert diagnostics["pruned_by_limit"] == 1
+    custom, _ = rank_candidate_chains(
+        candidates, edge_weights={"candidate_precondition": 1.0}, limit=1,
+    )
+    assert custom[0]["path"] == ["weak-a", "weak-b"]
 
 
 def test_three_step_capability_path_keeps_hypothesis_edges():
@@ -191,3 +314,43 @@ def test_candidate_path_stops_at_first_impact_goal():
     result = propose_chains(build_graph(findings))
     assert result["chains"]
     assert all(chain["path"] == ["F-001", "F-002"] for chain in result["chains"])
+
+
+def test_client_policy_links_to_session_without_linking_generic_configuration():
+    findings = [
+        {"finding_id": "F-001", "primary_class": "client_policy", "asset": {"url": "https://a/api", "host": "a", "path": "/api"}, "parameters": []},
+        {"finding_id": "F-002", "primary_class": "session", "asset": {"url": "https://a/session", "host": "a", "path": "/session"}, "parameters": []},
+        {"finding_id": "F-003", "primary_class": "configuration", "asset": {"url": "https://a/headers", "host": "a", "path": "/headers"}, "parameters": []},
+    ]
+    graph = build_graph(findings)
+    assert [(e["from"], e["to"], e["type"]) for e in graph["edges"]] == [
+        ("F-001", "F-002", "candidate_precondition")
+    ]
+    assert graph["edges"][0]["basis"]["progression"] == "client_policy_to_session"
+    result = propose_chains(graph)
+    assert len(result["chains"]) == 1
+    assert result["chains"][0]["path"] == ["F-001", "F-002"]
+
+
+def test_capability_transfer_generalizes_start_classes_beyond_defaults():
+    findings = [
+        {
+            "finding_id": "F-001",
+            "primary_class": "configuration",
+            "asset": {"url": "https://a/cfg", "host": "a", "path": "/cfg"},
+            "parameters": [],
+            "capabilities": [{"object_type": "token", "identity": "user", "name": "api"}],
+        },
+        {
+            "finding_id": "F-002",
+            "primary_class": "authz",
+            "asset": {"url": "https://a/admin", "host": "a", "path": "/admin"},
+            "parameters": [],
+            "preconditions": [{"object_type": "token", "identity": "user", "name": "api"}],
+        },
+    ]
+    graph = build_graph(findings)
+    result = propose_chains(graph)
+    assert len(result["chains"]) == 1
+    assert result["chains"][0]["path"] == ["F-001", "F-002"]
+    assert result["chains"][0]["edges"][0]["type"] == "capability_transfer"

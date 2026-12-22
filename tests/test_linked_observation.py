@@ -70,7 +70,7 @@ def test_linked_projection_redacts_values_and_keeps_request_response_pairing():
         records, evidence, base_url="http://127.0.0.1:3000", llm_client=client, model="fixture",
     )
     assert generated["status"] == "generated"
-    assert generated["run"]["prompt_version"] == "candidate_test_v11"
+    assert generated["run"]["prompt_version"] == "candidate_test_v12"
     assert records[0]["record_id"] in captured[0][0]
     assert "Response-only object ownership mismatch" in captured[0][0]
     assert "response owner field" in captured[0][0]

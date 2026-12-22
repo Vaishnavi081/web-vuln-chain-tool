@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "dataset_id": "basket-idor-model-authored-e1-known-chain",
+  "source_report_sha256": "075fe72b97adc6ed3cdb29a26f9a28729eeb5d3eb365a6b3d3b156cefd892bf7",
+  "candidate_count": 1,
+  "expected_path": [
+    "F-001",
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005"
+  ],
+  "recovered_ranks": [
+    1
+  ],
+  "recovery_at_1": true,
+  "precision_at_1": {
+    "value": 1.0,
+    "returned_k": 1
+  },
+  "precision_at_5": {
+    "value": 1.0,
+    "returned_k": 1
+  },
+  "recovered_candidate": {
+    "host": "127.0.0.1:3000",
+    "path": [
+      "F-001",
+      "F-002",
+      "F-003",
+      "F-004",
+      "F-005"
+    ],
+    "goal": [
+      "data",
+      "owner_basket",
+      "readable_by_actor"
+    ],
+    "transfers": [
+      {
+        "from": "F-001",
+        "to": "F-002",
+        "predicate": [
+          "account",
+          "owner",
+          "registered"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "status": "observed"
+      },
+      {
+        "from": "F-003",
+        "to": "F-004",
+        "predicate": [
+          "account",
+          "actor",
+          "registered"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "status": "observed"
+      },
+      {
+        "from": "F-002",
+        "to": "F-005",
+        "predicate": [
+          "basket_id",
+          "owner",
+          "available"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "status": "observed"
+      },
+      {
+        "from": "F-004",
+        "to": "F-005",
+        "predicate": [
+          "session",
+          "actor",
+          "authenticated"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "status": "observed"
+      }
+    ],
+    "evidence_refs": [
+      "E01_linked_request_principal_response",
+      "E02_linked_request_principal_response",
+      "E03_linked_request_principal_response",
+      "E04_linked_request_principal_response",
+      "E05_linked_request_principal_response"
+    ],
+    "status": "candidate",
+    "actionable": false,
+    "block_reason": "validation_recipe_unavailable",
+    "http_steps": [],
+    "node_kinds": {
+      "F-001": "vulnerability",
+      "F-002": "vulnerability",
+      "F-003": "vulnerability",
+      "F-004": "vulnerability",
+      "F-005": "vulnerability"
+    },
+    "uses_functional_gadget": false,
+    "entry_assumptions": [],
+    "ranking_score": 1.0,
+    "mean_transfer_strength": 1.0,
+    "ranking_method": "weakest_evidence_transfer",
+    "ranking_rationale": [
+      {
+        "from": "F-001",
+        "to": "F-002",
+        "predicate": [
+          "account",
+          "owner",
+          "registered"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "ranking_strength": 1.0,
+        "reason": "exact reviewed capability/precondition tuple with linked evidence references"
+      },
+      {
+        "from": "F-003",
+        "to": "F-004",
+        "predicate": [
+          "account",
+          "actor",
+          "registered"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "ranking_strength": 1.0,
+        "reason": "exact reviewed capability/precondition tuple with linked evidence references"
+      },
+      {
+        "from": "F-002",
+        "to": "F-005",
+        "predicate": [
+          "basket_id",
+          "owner",
+          "available"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "ranking_strength": 1.0,
+        "reason": "exact reviewed capability/precondition tuple with linked evidence references"
+      },
+      {
+        "from": "F-004",
+        "to": "F-005",
+        "predicate": [
+          "session",
+          "actor",
+          "authenticated"
+        ],
+        "source_status": "observed",
+        "target_status": "observed",
+        "ranking_strength": 1.0,
+        "reason": "exact reviewed capability/precondition tuple with linked evidence references"
+      }
+    ],
+    "rank": 1
+  },
+  "diagnostics": {
+    "eligible_findings": 5,
+    "skipped": {},
+    "states_explored": 10,
+    "truncated": false,
+    "blocked_from_live_validation": 1,
+    "dominated_alternatives_pruned": 0,
+    "functional_gadgets_eligible": 0,
+    "choke_points": [
+      {
+        "finding_id": "F-001",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      },
+      {
+        "finding_id": "F-002",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      },
+      {
+        "finding_id": "F-003",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      },
+      {
+        "finding_id": "F-004",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      },
+      {
+        "finding_id": "F-005",
+        "path_count": 1,
+        "total_paths": 1,
+        "coverage": 1.0,
+        "is_universal_choke_point": true
+      }
+    ]
+  },
+  "interpretation": "One known positive path was recovered. Only one candidate was generated and the fixture has no negative labels, so precision values describe this positive-control replay only."
+}

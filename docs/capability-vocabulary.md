@@ -37,17 +37,23 @@ the exact tuple and remain marked `human_review_required` until reviewed.
 
 ## Goal limitation
 
-`propose_chains` currently filters goals by finding class (`authz`, `session`,
-or `data_flow` for the selected objective). It does not require a terminal
-`produces` capability such as `admin_access`. Therefore a capability path that
-reaches an `authz` finding can be emitted as a candidate even when the finding's
-impact capability is not annotated. Capability-based goal definitions are a
-future extension and are required before an end-to-end capability chain can be
-treated as a goal-reaching result.
+`propose_chains` defaults to filtering goals by finding class (`authz`, `session`,
+or `data_flow` for the selected objective). It now also accepts an optional
+`goal_capability` predicate (`goal_mode: "capability"`) to require an explicit
+terminal `capabilities` tuple, and reports `choke_points` across candidate paths.
+Capability-goal results use `schema_version: 2`; class-goal results use version 1.
+Custom `progression_rules` are accepted by the Python `build_graph` API and
+the offline `chain build --progression-rules` CLI option. The offline
+`chain propose --goal-capability` option selects an explicit terminal
+capability. These inputs remain candidate-only and require reviewed source
+annotations to support a meaningful capability path.
+Without reviewed capability annotations on saved scanner findings, class-based
+mode remains the fallback and `capability_transfer` edges remain zero.
 
 ## Current saved-data coverage
 
 The corrected saved scan has 120 `configuration` findings and no reviewed
 capability or precondition annotations. Its graph therefore has zero
-`capability_transfer` edges. This is a documented coverage boundary, not
-evidence that the matcher is inactive.
+`capability_transfer` edges. The Basket IDOR positive-control fixture has
+case-specific annotations and is stored separately. This saved-scan boundary
+does not show that the matcher is inactive.

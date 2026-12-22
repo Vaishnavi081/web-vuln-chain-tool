@@ -1,5 +1,18 @@
 from reasoning.hypothesis import Hypothesis
 from web_chain_cli.terminal_summary import render_summary
+from web_chain_cli.terminal_summary import _curl_command
+
+
+def test_form_replay_uses_form_encoding_and_redacts_secret():
+    command = _curl_command({
+        "method": "POST", "path": "/register",
+        "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+        "body": {"email": "person@example.test", "password": "captured-secret"},
+    }, "https://example.test")
+    assert "application/x-www-form-urlencoded" in command
+    assert "email=person%40example.test" in command
+    assert "captured-secret" not in command
+    assert "{" not in command
 
 
 def test_summary_accepts_derived_outcome_values():
@@ -55,3 +68,47 @@ def test_summary_prints_chain_playbook_and_rag_provenance():
     assert "Reproducible chain validation" in output
     assert "curl -sS -i -X GET" in output
     assert "no chain reached pipeline status confirmed" in output
+
+
+def test_individual_findings_fallback_prioritizes_bugs_and_explains_no_chain():
+    findings = [
+        {
+            "finding_id": "F-001", "type": "hidden_endpoint",
+            "value": "http://example.test/static", "source": "ffuf",
+            "primary_class": "configuration", "evidence_grade": "NA",
+            "what_this_establishes": "Route reachable.",
+            "what_this_does_not_establish": "No bug proven.",
+        },
+        {
+            "finding_id": "F-002", "type": "ssrf", "severity": "high",
+            "value": "http://example.test/api/fetch?url=secret", "source": "nuclei",
+            "primary_class": "data_flow", "evidence_grade": "E1",
+            "what_this_establishes": "Template matched server-side fetch behavior.",
+            "what_this_does_not_establish": "Internal access is not corroborated.",
+            "validation_steps": [{
+                "title": "Re-verify SSRF rule", "method": "POST",
+                "path": "/api/fetch?id=<OWNER_TEST_ID>",
+                "headers": {"Content-Type": "application/json"},
+                "body": {"url": "<TEST_URL>"},
+                "expected": "Confirm defect beyond HTTP 200.",
+            }],
+        },
+    ]
+    hypothesis = Hypothesis(
+        "ssrf_to_internal_metadata", [], "",
+        status="failed", evidence=[{"status_code": 403, "ok": False}],
+    )
+    output = render_summary(
+        2, {}, {"finding_class_counts": {"configuration": 1, "data_flow": 1}},
+        ["failed"], findings=findings, hypotheses=[hypothesis],
+        target="http://example.test",
+    )
+    assert "INDIVIDUAL FINDINGS (chaining not confirmed)" in output
+    assert "Why chaining was not confirmed:" in output
+    assert "validation step assertion failed" in output
+    assert "HTTP 403×1" in output
+    assert "1. [F-002] Data flow / redirect / fetch surface" in output
+    assert "curl -sS -i -X POST" in output
+    assert "<OWNER_TEST_ID>" in output
+    assert "secret" not in output
+    assert "1 discovery-only endpoint(s) / SPA fallback(s) omitted" in output

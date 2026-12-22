@@ -983,6 +983,252 @@ def test_jwt_chain_stops_when_ordinary_token_already_has_protected_access(monkey
     ]
 
 
+def test_concurrent_burst_confirms_race_condition_on_multi_success(monkeypatch):
+    def fake_request(_self, _method, _url, **_kwargs):
+        return _FakeResponse(200, json_data={"redeemed": True})
+
+    monkeypatch.setattr(requests.Session, "request", fake_request)
+    hypothesis = Hypothesis("race_condition_to_privilege", [], "", steps=[{
+        "action": "concurrent_burst",
+        "method": "POST",
+        "path": "/redeem",
+        "concurrency": 4,
+        "min_success": 2,
+        "body": {"code": "TESTRACE"},
+        "expect": {"status_in": [200, 201]},
+        "confirm": {"json_equals": {"redeemed": True}},
+    }])
+
+    assert validate_hypothesis(hypothesis, "http://test") is True
+    assert hypothesis.status == "confirmed"
+    entry = hypothesis.evidence[0]
+    assert entry["action"] == "concurrent_burst"
+    assert entry["concurrency"] == 4
+    assert entry["success_count"] == 4
+    assert entry["confirmation_ok"] is True
+    assert entry["confirmation_assertions"][0]["passed"] is True
+    assert entry["confirmation_assertions"][0]["name"] == "concurrent_effect_check"
+
+
+def test_concurrent_burst_status_only_is_observation(monkeypatch):
+    def fake_request(_self, _method, _url, **_kwargs):
+        return _FakeResponse(200, json_data={"redeemed": True})
+
+    monkeypatch.setattr(requests.Session, "request", fake_request)
+    hypothesis = Hypothesis("race_condition_to_privilege", [], "", steps=[{
+        "action": "concurrent_burst", "method": "POST", "path": "/redeem",
+        "concurrency": 2, "min_success": 1, "expect": {"status": 200},
+    }])
+
+    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert hypothesis.status == "observed"
+    assert hypothesis.evidence[0]["confirmation_ok"] is False
+    assert "confirmation_assertions" not in hypothesis.evidence[0]
+
+
+def test_guided_race_fallback_is_one_request_and_remains_e0(monkeypatch):
+    from reasoning.react_loop import _get_fallback_hypotheses
+    from validation.evidence import evidence_assessment
+
+    calls = []
+
+    def fake_request(_self, method, url, **_kwargs):
+        calls.append((method, url))
+        return _FakeResponse(201, json_data={"accepted": True})
+
+    monkeypatch.setattr(requests.Session, "request", fake_request)
+    hypothesis = _get_fallback_hypotheses([{
+        "type": "endpoint", "value": "http://test/api/redeem",
+        "detail": {"method": "POST"},
+    }])["race_condition_to_privilege"]
+
+    assert validate_hypothesis(hypothesis, "http://test") is False
+    assessment = evidence_assessment(hypothesis.evidence, status=hypothesis.status)
+    assert len(calls) == 1
+    assert hypothesis.steps[0].get("action") is None
+    assert hypothesis.status == "observed"
+    assert assessment["grade"] == "E0"
+
+
+def test_one_confirmed_response_cannot_satisfy_burst_effect_threshold(monkeypatch):
+    import threading
+    lock = threading.Lock()
+    calls = {"count": 0}
+
+    def fake_request(_self, _method, _url, **_kwargs):
+        with lock:
+            calls["count"] += 1
+            confirmed = calls["count"] == 1
+        return _FakeResponse(200, json_data={"redeemed": confirmed})
+
+    monkeypatch.setattr(requests.Session, "request", fake_request)
+    hypothesis = Hypothesis("race_condition_to_privilege", [], "", steps=[{
+        "action": "concurrent_burst", "method": "POST", "path": "/redeem",
+        "concurrency": 2, "min_success": 1, "expect": {"status": 200},
+        "confirm": {"json_equals": {"redeemed": True}},
+    }])
+
+    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert hypothesis.status == "suspected"
+    entry = hypothesis.evidence[0]
+    assert entry["success_count"] == 2
+    assert entry["confirm_count"] == 1
+    assert entry["confirmation_ok"] is False
+    assert entry["confirmation_assertions"][0]["passed"] is False
+
+
+def test_concurrent_burst_rate_limit_is_inconclusive_without_requests(monkeypatch):
+    from config.scope import ScopeContract
+
+    def unexpected_request(*_args, **_kwargs):
+        raise AssertionError("rate-limited burst must not send requests")
+
+    monkeypatch.setattr(requests.Session, "request", unexpected_request)
+    hypothesis = Hypothesis("race_condition_to_privilege", [], "", steps=[{
+        "action": "concurrent_burst", "method": "POST", "path": "/redeem",
+        "concurrency": 2, "min_success": 2, "expect": {"status": 200},
+        "confirm": {"json_equals": {"redeemed": True}},
+    }])
+    scope = ScopeContract.for_target("http://test")
+    scope.python_requests_per_second = 2.0
+
+    assert validate_hypothesis(hypothesis, "http://test", scope=scope) is False
+    assert hypothesis.status == "inconclusive"
+    assert hypothesis.evidence[0]["error"] == "rate_limited_burst"
+    assert scope.summary()["python_http_requests"] == 0
+
+
+def test_adaptive_burst_inherits_scope_rate_limit(monkeypatch):
+    from config.scope import ScopeContract
+    from validation.adaptive import run_adaptive
+
+    def unexpected_request(*_args, **_kwargs):
+        raise AssertionError("rate-limited burst must not send requests")
+
+    monkeypatch.setattr(requests.Session, "request", unexpected_request)
+    hypothesis = Hypothesis("race_condition_to_privilege", [], "", steps=[{
+        "action": "concurrent_burst", "method": "POST", "path": "/redeem",
+        "concurrency": 2, "min_success": 2, "expect": {"status": 200},
+        "confirm": {"json_equals": {"redeemed": True}},
+    }])
+    scope = ScopeContract.for_target("http://test")
+    scope.python_requests_per_second = 2.0
+
+    assert run_adaptive(hypothesis, "http://test", scope=scope).success is False
+    assert hypothesis.status == "inconclusive"
+    assert hypothesis.evidence[0]["error"] == "rate_limited_burst"
+    assert scope.summary()["python_http_requests"] == 0
+
+
+def test_invalid_burst_bounds_fail_closed_without_requests(monkeypatch):
+    def unexpected_request(*_args, **_kwargs):
+        raise AssertionError("invalid burst must not send requests")
+
+    monkeypatch.setattr(requests.Session, "request", unexpected_request)
+    hypothesis = Hypothesis("race_condition_to_privilege", [], "", steps=[{
+        "action": "concurrent_burst", "method": "POST", "path": "/redeem",
+        "concurrency": 100, "min_success": 2, "expect": {"status": 200},
+    }])
+
+    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert hypothesis.status == "inconclusive"
+    assert hypothesis.evidence[0]["error"] == "invalid_step"
+
+
+def test_burst_cannot_confirm_unrelated_chain_in_both_executors(monkeypatch):
+    from validation.adaptive import run_adaptive
+
+    monkeypatch.setattr(
+        requests.Session, "request",
+        lambda *_args, **_kwargs: _FakeResponse(200, json_data={"redeemed": True}),
+    )
+    steps = [{
+        "action": "concurrent_burst", "method": "POST", "path": "/redeem",
+        "concurrency": 2, "min_success": 2, "expect": {"status": 200},
+        "confirm": {"json_equals": {"redeemed": True}},
+    }]
+    direct = Hypothesis("example_family", [], "", steps=steps)
+    adaptive = Hypothesis("example_family", [], "", steps=steps)
+
+    assert validate_hypothesis(direct, "http://test") is False
+    assert direct.status == "observed"
+    assert run_adaptive(adaptive, "http://test").success is False
+    assert adaptive.status == "observed"
+
+
+def test_concurrent_burst_fails_when_below_min_success(monkeypatch):
+    import threading
+    lock = threading.Lock()
+    counter = {"n": 0}
+
+    def fake_request(_self, _method, _url, **_kwargs):
+        with lock:
+            counter["n"] += 1
+            idx = counter["n"]
+        return _FakeResponse(200 if idx == 1 else 409, json_data={"ok": idx == 1})
+
+    monkeypatch.setattr(requests.Session, "request", fake_request)
+    hypothesis = Hypothesis("race_condition_to_privilege", [], "", steps=[{
+        "action": "concurrent_burst",
+        "method": "POST",
+        "path": "/redeem",
+        "concurrency": 4,
+        "min_success": 2,
+        "expect": {"status": 200},
+    }])
+
+    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert hypothesis.status == "failed"
+    assert hypothesis.evidence[0]["success_count"] == 1
+    assert hypothesis.evidence[0]["ok"] is False
+
+
+def test_concurrent_burst_checks_confirm_separately_from_expect(monkeypatch):
+    def fake_request(_self, _method, _url, **_kwargs):
+        return _FakeResponse(200, json_data={"redeemed": False})
+
+    monkeypatch.setattr(requests.Session, "request", fake_request)
+    hypothesis = Hypothesis("race_condition_to_privilege", [], "", steps=[{
+        "action": "concurrent_burst",
+        "method": "POST",
+        "path": "/redeem",
+        "concurrency": 3,
+        "min_success": 2,
+        "expect": {"status": 200},
+        "confirm": {"json_equals": {"redeemed": True}},
+    }])
+
+    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert hypothesis.status == "suspected"
+    assert hypothesis.evidence[0]["ok"] is True
+    assert hypothesis.evidence[0]["confirmation_ok"] is False
+    assert hypothesis.evidence[0]["confirmation_assertions"][0]["passed"] is False
+    assert hypothesis.evidence[0]["confirmation_assertions"][0]["name"] == "concurrent_effect_check"
+
+
+def test_burst_worker_sessions_close_after_transport_failure(monkeypatch):
+    closed = []
+    real_close = requests.Session.close
+
+    def track_close(session):
+        closed.append(session)
+        real_close(session)
+
+    def fail_request(_self, _method, _url, **_kwargs):
+        raise requests.ConnectionError("fixture unavailable")
+
+    monkeypatch.setattr(requests.Session, "close", track_close)
+    monkeypatch.setattr(requests.Session, "request", fail_request)
+    hypothesis = Hypothesis("race_condition_to_privilege", [], "", steps=[{
+        "action": "concurrent_burst", "method": "POST", "path": "/redeem",
+        "concurrency": 3, "min_success": 2, "expect": {"status": 200},
+    }])
+
+    assert validate_hypothesis(hypothesis, "http://test") is False
+    assert hypothesis.status == "inconclusive"
+    assert len(closed) == 4  # three workers plus the enclosing validator session
+
+
 def test_jwt_chain_confirms_from_a_regular_session_baseline(monkeypatch):
     from validation.principal_controls import ensure_chain_controls
     from validation.jwt_forge import forge_none

@@ -247,6 +247,7 @@ The current version can:
 - extract same-origin form actions, links, scripts, and stylesheets from successful HTML responses as reviewable endpoint findings (without submitting or crawling them automatically)
 - recognize flag-shaped values such as `picoCTF{...}` as a marker while ignoring ordinary prose that merely says "flag"
 - use deterministic fallback workflows without an LLM when requested
+- automatically approve eligible, structurally complete Tier A search candidates under the current policy and active target scope, with a scope check before each request
 - request one bounded model-generated repair after local repair fails
 - recognize multipart upload forms and run a benign canary upload validation; upload acceptance is reported as observed evidence, not proof of server-side execution
 - promote verified intermediate effects from an otherwise incomplete workflow to `partial_finding` records instead of hiding them under a failed chain
@@ -369,13 +370,15 @@ The validator performs the requests in order. It does not assume that the chain 
         ↓
     Chain selection
         ↓
-    LLM reasoning and fallback planning
+    LLM reasoning, fallback planning, and search-candidate generation
         ↓
-    Human review of each candidate
+    Review and execution gate
+      ├─ ordinary family hypotheses → human review
+      ├─ eligible Tier A search candidates → current-policy and active-scope preflight
+      │                                    → automatic approval with per-step checks
+      └─ other search candidates → human review
         ↓
-    Human-approved, stepwise validation
-        ↓
-    Evidence and outcome classification
+    Stepwise HTTP validation and evidence classification
         ↓
     Metrics and report export
 
@@ -922,7 +925,7 @@ The tool is a working workflow prototype, but several areas need further work fo
 - fallback workflows cover common patterns and cannot understand every custom request schema; unbound fallback routes are deliberately skipped rather than guessed
 - generic mode cannot always infer JSON, form, multipart, or field-name conventions
 - some chains currently produce probes rather than complete exploitation checks
-- race-condition support currently records a sequential baseline
+- the guided race fallback sends one sequential POST and checks an accepted status only; it records no state readback and cannot reach E1. A separate concurrent-burst executor requires an explicit final-effect assertion and is not wired into that guided fallback
 - SSTI arithmetic evaluation is supported, while engine-specific command verification is not complete
 - deserialization parser responses do not prove code execution
 - scanner files, including the second crawl, use a directory per run. Detailed reports include its path. Summary reports omit it.
@@ -947,7 +950,7 @@ The current layer mapping and claim boundaries are documented in
 ### Stronger chain execution
 
 - add conditional workflow branches
-- add concurrent execution for race-condition testing
+- connect the concurrent-burst executor to a guided race workflow with a safe, explicit final-effect check
 - add multipart file-upload support
 - support CSRF token refresh and session renewal
 - support multiple named user sessions for IDOR comparisons
@@ -1133,14 +1136,28 @@ exploit-chain chain build \
   --katana-report report/katana.jsonl \
   --ffuf-report report/ffuf.json \
   --arjun-report report/arjun.json \
+  --progression-rules config/graph-rules.json \
   -o reports/findings-graph.json
 
 exploit-chain chain propose \
   --graph reports/findings-graph.json \
   --objective security-impact \
+  --goal-capability config/goal-capability.json \
+  --edge-weights config/graph-ranking.json \
   --max-depth 3 \
+  --limit 100 \
   -o reports/candidate-chains.json
 ```
+
+The optional progression rules file is a JSON list of five-field rules such as
+`[["configuration", "authz", "candidate_review_link", "config_to_authz", false]]`.
+The optional goal file is a capability object such as
+`{"object_type": "admin_access", "identity": "actor", "name": "approved"}`.
+The optional edge-weights file maps relationship types to relative strengths
+from zero to one. The proposer ranks by the weakest supported hop and saves up
+to the requested limit. Scores are ranking priors, not probabilities.
+Both controls change offline candidate construction only. The built-in rules
+and class goal apply when the files are omitted.
 
 The graph contains normalized finding nodes and deterministic edges. Shared
 assets and parameters are labelled `co_occurs`. Credential-handoff and
@@ -1149,6 +1166,21 @@ precondition edges are labelled `hypothesis`. A proposed path is always marked
 never labels a scanner relationship `enables`, runs a probe, or performs active
 validation. Use the existing packet assessment and human-review workflow only
 after a real evidence span has been collected for a particular edge.
+
+Candidate paths include a relative ranking score and a per-hop explanation.
+The default weights favor exact annotated capability matches, then shared
+parameters, shared assets, and class progressions. These are configurable
+ranking priors and are not calibrated probabilities. The saved 290-finding
+Juice Shop report produced 2,844 paths, of which the command saved 100. All
+100 scored 0.35 because the report has no reviewed capability annotations and
+the returned paths include class-progression edges. See the
+[ranking measurement](/Users/vaishnavikomanduri/Desktop/web-chain-tool/docs/graph-build-measurement.md)
+for the limits of this result.
+
+The separate [Basket IDOR positive-control fixture](/Users/vaishnavikomanduri/Desktop/web-chain-tool/research/chain-recovery/basket-idor-e1-fixture.json)
+replays the saved E1 validation evidence through reviewed finding annotations.
+It recovered one five-component path at rank 1. The annotations were authored
+after the E1 outcome was known, and the fixture has no negative examples.
 
 The adapters accept the existing JSONL/JSON formats used by the repository and
 preserve the scanner, rule, matcher, severity, asset and bounded response

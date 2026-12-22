@@ -43,7 +43,11 @@ from benchmarking.metrics import compute_metrics, load_labels, print_report, val
 from web_chain_cli.live_planner import build_live_planning_report
 from web_chain_cli.candidate_evidence import build_evidence_from_findings, select_candidate_findings
 from web_chain_cli.candidate_tests import generate_candidate_tests
-from web_chain_cli.candidate_execution import candidate_to_hypothesis
+from web_chain_cli.candidate_execution import (
+    approve_tier_a_candidate_step,
+    candidate_to_hypothesis,
+    prepare_tier_a_auto_approval,
+)
 from web_chain_cli.live_review import (
     approve_validation_step,
     append_review_ledger,
@@ -80,8 +84,16 @@ SUPPORTED_SCANNERS = ("katana", "ffuf", "nuclei", "arjun")
 
 
 def available_scanners() -> list[str]:
-    """Return supported scanner binaries available in the current PATH."""
-    return [name for name in SUPPORTED_SCANNERS if shutil.which(name)]
+    """Return supported scanner binaries available in PATH or the active virtualenv."""
+    found = []
+    for name in SUPPORTED_SCANNERS:
+        if shutil.which(name):
+            found.append(name)
+        elif name == "arjun":
+            from recon.arjun_runner import _find_arjun_binary
+            if _find_arjun_binary():
+                found.append(name)
+    return found
 
 
 def is_bare_url_run(argv: list[str], args) -> bool:
@@ -300,6 +312,10 @@ Examples:
     parser.add_argument(
         "--audience", choices=("guided", "professional"), default="guided",
         help="Review presentation for learners or professional assessors (default: guided).",
+    )
+    parser.add_argument(
+        "--reviewer", metavar="ID", default=None,
+        help="Optional reviewer identifier recorded in the local review ledger for multi-rater analysis.",
     )
     scanner_group = parser.add_mutually_exclusive_group()
     scanner_group.add_argument(
@@ -620,6 +636,8 @@ def main(argv=None):
     pass1_chains = CHAIN_TYPES if has_initial_auth else ENTRY_CHAINS
 
     print(f"\n[3/6] Generating candidate exploit-chain hypotheses …")
+    review_events = []
+    auto_approved_hypotheses = []
     if not has_initial_auth:
         print(f"      ⊘ Action masking: skipping post-auth chains {POST_AUTH_CHAINS}")
         print(f"        (no session token yet — will unlock after auth bypass)")
@@ -648,6 +666,13 @@ def main(argv=None):
                             and item["review_gate"].get("recipe_ready_for_validation_review") is True]
         for candidate in ready_candidates:
             hypothesis = candidate_to_hypothesis(candidate)
+            candidate_run = candidate_test_document.get("run")
+            policy_version = (candidate_run.get("review_tier_policy_version")
+                              if isinstance(candidate_run, dict) else None)
+            hypothesis.candidate_review_tier_policy_version = policy_version
+            if prepare_tier_a_auto_approval(
+                    candidate, hypothesis, target_url, scope, policy_version, review_events):
+                auto_approved_hypotheses.append(hypothesis)
             hypothesis.findings_used = [
                 item for item in findings
                 if item.get("finding_id") in set(candidate.get("supporting_evidence_ids", []))
@@ -675,19 +700,35 @@ def main(argv=None):
             source_tag = f"[{h.source}|{h.confidence:.2f}]"
             print(f"        • [{h.chain_type}] {source_tag} {h.reasoning[:70]}…")
 
-    review_events = []
     for proposal in proposals:
         review_events.append({"kind": "finding_first_proposal", "hypothesis_id": proposal["proposal_id"],
                               "proposal_id": proposal["proposal_id"], "action": "advisory_only",
                               "reason_code": "no_automated_validation",
                               "timestamp": datetime.now(timezone.utc).isoformat()})
     review_ledger_path = None
-    approved_hypotheses = review_hypotheses(
-        hypotheses, target_url, review_events, scope=scope, audience=args.audience,
+    manually_reviewed_hypotheses = [
+        hypothesis for hypothesis in hypotheses
+        if id(hypothesis) not in {id(item) for item in auto_approved_hypotheses}
+    ]
+    approved_hypotheses = list(auto_approved_hypotheses)
+    approved_hypotheses.extend(review_hypotheses(
+        manually_reviewed_hypotheses, target_url, review_events,
+        scope=scope, audience=args.audience,
+    ))
+    if auto_approved_hypotheses:
+        print(f"      ✓ Tier A auto-approved {len(auto_approved_hypotheses)} in-scope candidate(s)")
+    print(
+        f"      ✓ Human review approved "
+        f"{len(approved_hypotheses) - len(auto_approved_hypotheses)}/"
+        f"{len(manually_reviewed_hypotheses)} hypotheses"
     )
-    print(f"      ✓ Human review approved {len(approved_hypotheses)}/{len(hypotheses)} hypotheses")
 
     def approve_step(hypothesis, index, step):
+        if (isinstance(hypothesis.human_review, dict)
+                and hypothesis.human_review.get("status") == "approved_tier_a_auto"):
+            return approve_tier_a_candidate_step(
+                hypothesis, index, step, target_url, review_events, scope,
+            )
         return approve_validation_step(
             hypothesis, index, step, target_url, review_events, scope=scope,
             audience=args.audience,
@@ -713,6 +754,29 @@ def main(argv=None):
             "continuation_policy": args.continuation_policy,
         })
     confirmed = validate_fn(approved_hypotheses, target_url, **validation_options)
+    candidate_by_id = {
+        item.get("candidate_id"): item
+        for item in candidate_test_document.get("candidates", [])
+        if isinstance(item, dict) and isinstance(item.get("candidate_id"), str)
+    }
+    approved_ids = {id(item) for item in approved_hypotheses}
+    for hypothesis in hypotheses:
+        candidate = candidate_by_id.get(getattr(hypothesis, "candidate_id", None))
+        if candidate is None:
+            continue
+        review = hypothesis.human_review if isinstance(hypothesis.human_review, dict) else {}
+        candidate["review_status"] = review.get("status", "unreviewed")
+        candidate["review_metadata"] = {
+            "reviewer": ("tier_a_auto_policy"
+                         if review.get("approval_mode") == "automatic_structural_tier" else None),
+            "reviewed_at": review.get("reviewed_at"),
+            "decision": review.get("action"),
+            "reason_code": review.get("reason_code"),
+            "review_tier_policy_version": review.get("review_tier_policy_version"),
+        }
+        candidate["validation_outcome"] = (
+            hypothesis.status if id(hypothesis) in approved_ids else "not_validated"
+        )
     # Adaptive validation can reveal live routes, response markers, and
     # authentication hints that were not present in scanner output. Feed those
     # observations into the next reasoning pass.
@@ -905,8 +969,10 @@ def main(argv=None):
         event.setdefault("prompt_version", review_prompt_version)
         event.setdefault("review_prompt_version", review_prompt_version)
     try:
+        ledger_kwargs = {"reviewer": args.reviewer} if args.reviewer else {}
         review_ledger_path = append_review_ledger(
             review_events, recon_paths.get("run_id", run_id), target_url,
+            **ledger_kwargs,
         )
         if review_ledger_path:
             print(f"      ✓ Human review decisions saved to {review_ledger_path}")

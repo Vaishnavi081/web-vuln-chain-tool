@@ -1433,9 +1433,9 @@ def _get_fallback_hypotheses(findings: list[dict], profile: str = "generic") -> 
             chain_type="race_condition_to_privilege",
             findings_used=findings,
             reasoning=(
-                f"Fallback: identify the state-mutation endpoint {state_path} and confirm "
-                f"it performs a stateful operation susceptible to concurrent duplicate requests "
-                f"(TOCTOU). Single-request probe determines baseline behavior."
+                f"Fallback: collect a sequential response from the candidate state-mutation "
+                f"endpoint {state_path}. This does not test concurrent behavior or establish "
+                f"a race condition."
             ),
             confidence=0.4,
             source="fallback",
@@ -1447,8 +1447,8 @@ def _get_fallback_hypotheses(findings: list[dict], profile: str = "generic") -> 
                     "body": {"code": "TESTRACE", "amount": 1},
                     "expect": {"status_in": [200, 201, 204, 400]},
                     "note": (
-                        "Baseline probe of stateful endpoint — a 200/204 confirms the action is "
-                        "accepted. Race condition requires concurrent requests (tool flag: --race)."
+                        "Sequential response observation only; status codes do not establish "
+                        "state change or a race condition."
                     ),
                 },
             ],

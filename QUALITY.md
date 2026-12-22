@@ -13,13 +13,14 @@ The second command counts run folders by directory modification time. It skips l
 
 | Grade | Meaning |
 | --- | --- |
-| E0 | No HTTP response with a valid status was recorded. |
-| E1 | A response was recorded but the final event lacks a qualifying check. |
-| E2 | The final event records a passed check with a valid response below 500, excluding 429 and events with errors. Even an error page can match an overly broad check. |
-| E3 | A reviewer reports independent reproduction in a controlled setting. |
-| E4 | A reviewer reports independent verification of the claimed outcome using separate evidence. |
+| NA | Transport-only inconclusive run: no HTTP response with a valid status (100–599) was recorded, so the hypothesis was not assessable. |
+| E0 | No strong, specific passing assertion was recorded (`unsubstantiated`). |
+| E1 | At least one strong, specific passing assertion was recorded, without a distinct corroborating observation (`observed`). |
+| E2 | A strong final-effect confirmation assertion passed on a valid response (status below 500, excluding 429 and events with errors) **plus** a distinct successful independent/corroborating observation (`verified`). Even an error page can match an overly broad check. |
+| E3 | A reviewer reports independent reproduction in a controlled setting (manual attestation layered on confirmed E2 rows). |
+| E4 | A reviewer reports independent verification of the claimed outcome using separate evidence (manual attestation layered on confirmed E2 rows). |
 
-E2 alone cannot prove impact. An earlier pass followed by a transport error needs review. A recorded confirmation below E2 stays visible in the original counts. The separate `evidence_filtered_benchmark` counts only confirmed E2 families as positive. Compare both against independent labels.
+Automated grading (`validation/evidence.py`) assigns `NA` and `E0`–`E2`; `E3` and `E4` come only from separate manual review files. E2 alone cannot prove impact. An earlier pass followed by a transport error needs review (marked `inconclusive_network` when partial responses exist). A recorded confirmation below E2 stays visible in the original counts. The separate `evidence_filtered_benchmark` counts only confirmed E2 families as positive. Compare both against independent labels.
 
 For manual review, use the one-based row numbers shown by offline review. Obtain the exact report digest with `shasum -a 256 report.json`. Save a separate review.json like this, replacing the placeholder with the digest.
 

@@ -161,76 +161,152 @@ def _safe_route_template(value: object) -> str:
 def _validation_steps(item: dict, primary_class: str) -> list[dict]:
     """Build a bounded, reproducible human validation recipe for a finding.
 
-    These are read-only replay/comparison instructions.  They do not assert
-    that a finding is exploitable and they never include discovered values.
-    The terminal renderer turns each route into a copy/paste curl command.
+    These are manual replay/comparison instructions preserving the observed HTTP
+    method, parameter names, and body field shape without leaking captured
+    values. They never assert that a finding is exploitable.
     """
     route = _safe_route_template(item.get("value"))
     detail = item.get("detail") if isinstance(item.get("detail"), dict) else {}
+    raw_detail = str(item.get("detail") or "")
     observed_method = str(detail.get("method", "GET")).upper()
-    method = observed_method if observed_method in {"GET", "HEAD"} else "GET"
+    allowed_methods = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
+    method = observed_method if observed_method in allowed_methods else "GET"
+    raw_body_fields = detail.get("body_fields") or detail.get("input_names") or []
+    if not isinstance(raw_body_fields, (list, tuple)):
+        raw_body_fields = []
+    body_fields = [
+        str(name).strip() for name in raw_body_fields
+        if str(name).strip()
+    ]
+    body_template = None
+    body_headers = {}
+    if method in {"POST", "PUT", "PATCH"} and body_fields:
+        body_template = {
+            name: ("<AUTHORIZED_TEST_VALUE>" if any(k in name.casefold() for k in ("pass", "token", "secret", "key", "auth"))
+                   else f"<TEST_{name.upper()[:24]}>")
+            for name in body_fields[:12]
+        }
+        content_type = str(detail.get("content_type") or "").strip()
+        if "form" in content_type.casefold() or str(detail.get("body_shape") or "").casefold() == "form":
+            body_headers["Content-Type"] = "application/x-www-form-urlencoded"
+        else:
+            body_headers["Content-Type"] = "application/json"
+
+    param_name = ""
+    if raw_detail.startswith("param="):
+        param_name = raw_detail.split("=", 1)[1].split()[0].strip()
+    if param_name and "?" not in route:
+        route = f"{route}?{param_name}=BENIGN_CANARY"
+
     replay = {
-        "title": "Replay the recorded observation",
+        "title": ("Manual state-changing replay with authorized test data"
+                  if method in {"POST", "PUT", "PATCH", "DELETE"}
+                  else "Replay the recorded observation"),
         "method": method,
         "path": route,
-        "headers": {},
-        "expected": "The same route and response shape should be observable; this confirms reachability only.",
+        "headers": dict(body_headers),
+        **({"body": body_template} if body_template is not None else {}),
+        "expected": (
+            f"The same {method} route and response shape should be observable; this confirms reachability only."
+        ),
     }
+
+    rule_id = str(item.get("rule") or item.get("source_rule") or "").strip()
+    cwe_ids = [str(c).strip() for c in (item.get("cwe_ids") or []) if str(c).strip()]
+    severity = str(item.get("severity") or "").strip().lower()
+    if str(item.get("source") or item.get("source_tool") or "").lower() == "nuclei" and rule_id:
+        cwe_note = f" ({', '.join(cwe_ids[:3])})" if cwe_ids else ""
+        sev_note = f" [{severity}]" if severity and severity != "info" else ""
+        return [
+            {
+                **replay,
+                "title": f"Re-verify scanner rule {rule_id}{sev_note}{cwe_note}",
+                "expected": (
+                    f"Confirm whether the condition reported by rule {rule_id} still reproduces on a fresh response. "
+                    "A single template match is E1 (observed); independent corroboration is needed for E2."
+                ),
+            },
+            {
+                "title": "Confirm impact with a controlled benign check",
+                "method": method,
+                "path": route,
+                "headers": dict(body_headers),
+                **({"body": body_template} if body_template is not None else {}),
+                "expected": "Record status code, relevant headers, and non-sensitive response structure showing the defect (not just HTTP 200).",
+            },
+        ]
+
+    if "BENIGN_CANARY" in route:
+        owner_route = route.replace("BENIGN_CANARY", "<OWNER_TEST_ID>")
+        other_route = route.replace("BENIGN_CANARY", "<OTHER_TEST_ID>")
+    else:
+        sep = "&" if "?" in route else "?"
+        owner_route = f"{route}{sep}id=<OWNER_TEST_ID>"
+        other_route = f"{route}{sep}id=<OTHER_TEST_ID>"
+
     recipes = {
         "exposure": [
             replay,
-            {"title": "Compare access with a known test session",
+            {"title": "Compare access with and without an authorized test session",
              "method": "GET", "path": route,
              "headers": {"Cookie": "<AUTHORIZED_TEST_COOKIE>"},
-             "expected": "Record whether the resource differs between unauthenticated and authorized test sessions; do not copy secret values."},
+             "expected": "Record whether the resource differs between unauthenticated and authorized test sessions; redact any sensitive values."},
         ],
         "authn": [
             replay,
-            {"title": "Compare the login boundary with a controlled invalid account",
-             "method": "GET", "path": route, "headers": {},
-             "expected": "A login form or rejection remains an authentication surface; a new session/token is required before calling a bypass."},
+            {"title": "Test the authentication boundary with a controlled invalid credential",
+             "method": method, "path": route,
+             "headers": dict(body_headers),
+             **({"body": body_template} if body_template is not None else {}),
+             "expected": "Verify rejection behavior (status/error shape) and rate limiting; a new session/token is required to claim an auth bypass."},
         ],
         "authz": [
             replay,
-            {"title": "Compare two authorized test objects",
-             "method": "GET", "path": route.replace("BENIGN_CANARY", "OWNER_TEST_ID"), "headers": {},
-             "expected": "The owner object may be readable; a different test account/object must be denied or filtered."},
-            {"title": "Repeat with the second test object",
-             "method": "GET", "path": route.replace("BENIGN_CANARY", "OTHER_TEST_ID"), "headers": {},
-             "expected": "Different-user data access is evidence only when the response contains the other test object's data."},
+            {"title": "Request an object owned by test account A (owner)",
+             "method": method, "path": owner_route,
+             "headers": {"Authorization": "Bearer <TEST_ACCOUNT_A_TOKEN>", **body_headers},
+             **({"body": body_template} if body_template is not None else {}),
+             "expected": "The owner account should be able to access its own test object."},
+            {"title": "Request test account B's object using account A's session",
+             "method": method, "path": other_route,
+             "headers": {"Authorization": "Bearer <TEST_ACCOUNT_A_TOKEN>", **body_headers},
+             **({"body": body_template} if body_template is not None else {}),
+             "expected": "Broken object-level authorization is supported only if account A receives account B's data (not 401/403/404 or identical public data)."},
         ],
         "session": [
             replay,
             {"title": "Repeat with a controlled Origin header",
-             "method": "GET", "path": route,
-             "headers": {"Origin": "https://authorized-test-origin.invalid"},
-             "expected": "Record cookie/token and cross-origin response headers; a policy header alone does not prove data theft."},
+             "method": method, "path": route,
+             "headers": {"Origin": "https://authorized-test-origin.invalid", **body_headers},
+             "expected": "Record cookie attributes, token scope/expiry, and CORS/redirect headers; a single header alone does not prove theft."},
         ],
         "client_policy": [
             replay,
             {"title": "Compare a controlled Origin response",
-             "method": "GET", "path": route,
-             "headers": {"Origin": "https://authorized-test-origin.invalid"},
-             "expected": "Check whether the origin is reflected and whether credentials are allowed together; both are needed for a stronger claim."},
+             "method": method, "path": route,
+             "headers": {"Origin": "https://authorized-test-origin.invalid", **body_headers},
+             "expected": "Check whether the Origin is reflected alongside Access-Control-Allow-Credentials: true; both are needed for a cross-origin read claim."},
         ],
         "injection": [
             replay,
-            {"title": "Change one input to a benign canary",
-             "method": "GET", "path": route,
-             "headers": {},
-             "expected": "Compare status, response shape, and error handling against the replay; a difference alone does not prove code execution or data access."},
+            {"title": f"Mutate {param_name or 'one input field'} with a harmless canary",
+             "method": method, "path": route,
+             "headers": dict(body_headers),
+             **({"body": body_template} if body_template is not None else {}),
+             "expected": "Compare status, response shape, and error messages against the baseline replay; a difference alone does not prove code execution or data access."},
         ],
         "data_flow": [
             replay,
             {"title": "Trace a benign marker through the response",
-             "method": "GET", "path": route,
-             "headers": {},
+             "method": method, "path": route,
+             "headers": dict(body_headers),
+             **({"body": body_template} if body_template is not None else {}),
              "expected": "Confirm the marker reaches only the intended same-origin component; do not request internal or unrelated resources."},
         ],
         "availability": [
             replay,
             {"title": "Repeat one request after the baseline",
-             "method": "GET", "path": route, "headers": {},
+             "method": method, "path": route, "headers": dict(body_headers),
              "expected": "Compare latency and status for a single request; no concurrency or load test is part of this recipe."},
         ],
         "configuration": [

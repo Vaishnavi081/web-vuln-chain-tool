@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "dataset_id": "forged-review-f1-observed-positive-control",
+  "source_capture": "data/tier_a_measurement/f1/evidence-input.json",
+  "source_capture_sha256": "c9964552509e56b512eb63cce7dfcae744973b6f05b68fe94d796b66c7ad3192",
+  "prior_e1_validation": "reports/evaluation/forged-review-candidate-validation-array-match-e1dcb7728882.json",
+  "prior_e1_sha256": "489a2a01bce93fb7426742e17c0b129b234d6dd2025f60ea62493df7d5e47d90",
+  "prior_e1_grade": "E1",
+  "prior_e1_review_decision": "approved_edited",
+  "annotation_note": "The five linked steps come from the later F1 effect capture; the prior reviewer-edited E1 validation is a separate run. Case-specific predicates were authored after observing the effect. This is positive-control replay, not held-out model generation or blind ranking.",
+  "goal": {
+    "object_type": "review",
+    "identity": "target",
+    "name": "other_author_confirmed"
+  },
+  "expected_components": [
+    "F-001",
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005"
+  ],
+  "observed_order": [
+    "F-001",
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005"
+  ],
+  "findings": [
+    {
+      "finding_id": "F-001",
+      "value": "http://127.0.0.1:3000/api/Users",
+      "evidence_spans": {
+        "E01_linked_request_principal_response": "{\"actor_output_mismatch\": false, \"assertions\": [{\"name\": \"status\", \"passed\": true, \"strength\": \"weak\"}], \"method\": \"POST\", \"path\": \"/api/Users\", \"request_completed\": true, \"response_json_paths\": [\"data\", \"data.createdAt\", \"data.deletedAt\", \"data.deluxeToken\", \"data.email\", \"data.id\", \"data.isActive\", \"data.lastLoginIp\", \"data.profileImage\", \"data.role\", \"data.updatedAt\", \"data.username\", \"status\"], \"status\": 201}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E01_linked_request_principal_response"
+        ],
+        "preconditions": [],
+        "capabilities": [
+          {
+            "object_type": "account",
+            "identity": "actor",
+            "name": "registered",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-aa73a2057686",
+      "fixture_role": "actor_registration"
+    },
+    {
+      "finding_id": "F-002",
+      "value": "http://127.0.0.1:3000/rest/user/login",
+      "evidence_spans": {
+        "E02_linked_request_principal_response": "{\"actor_output_mismatch\": false, \"assertions\": [{\"name\": \"status\", \"passed\": true, \"strength\": \"weak\"}], \"method\": \"POST\", \"path\": \"/rest/user/login\", \"request_completed\": true, \"response_json_paths\": [\"authentication\", \"authentication.bid\", \"authentication.token\", \"authentication.umail\"], \"status\": 200}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E02_linked_request_principal_response"
+        ],
+        "preconditions": [
+          {
+            "object_type": "account",
+            "identity": "actor",
+            "name": "registered",
+            "status": "observed"
+          }
+        ],
+        "capabilities": [
+          {
+            "object_type": "session",
+            "identity": "actor",
+            "name": "authenticated",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-26cd0c954d3a",
+      "fixture_role": "actor_login"
+    },
+    {
+      "finding_id": "F-003",
+      "value": "http://127.0.0.1:3000/api/Users",
+      "evidence_spans": {
+        "E03_linked_request_principal_response": "{\"actor_output_mismatch\": false, \"assertions\": [{\"name\": \"status\", \"passed\": true, \"strength\": \"weak\"}], \"method\": \"POST\", \"path\": \"/api/Users\", \"request_completed\": true, \"response_json_paths\": [\"data\", \"data.createdAt\", \"data.deletedAt\", \"data.deluxeToken\", \"data.email\", \"data.id\", \"data.isActive\", \"data.lastLoginIp\", \"data.profileImage\", \"data.role\", \"data.updatedAt\", \"data.username\", \"status\"], \"status\": 201}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E03_linked_request_principal_response"
+        ],
+        "preconditions": [],
+        "capabilities": [
+          {
+            "object_type": "identity",
+            "identity": "other",
+            "name": "available",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-0f9c8fbb3370",
+      "fixture_role": "other_registration"
+    },
+    {
+      "finding_id": "F-004",
+      "value": "http://127.0.0.1:3000/rest/products/1/reviews",
+      "evidence_spans": {
+        "E04_linked_request_principal_response": "{\"actor_output_mismatch\": false, \"assertions\": [{\"name\": \"status\", \"passed\": true, \"strength\": \"weak\"}], \"method\": \"PUT\", \"path\": \"/rest/products/1/reviews\", \"request_completed\": true, \"response_json_paths\": [\"status\"], \"status\": 201}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E04_linked_request_principal_response"
+        ],
+        "preconditions": [
+          {
+            "object_type": "session",
+            "identity": "actor",
+            "name": "authenticated",
+            "status": "observed"
+          },
+          {
+            "object_type": "identity",
+            "identity": "other",
+            "name": "available",
+            "status": "observed"
+          }
+        ],
+        "capabilities": [
+          {
+            "object_type": "review",
+            "identity": "target",
+            "name": "marker_submitted",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-f716d5b0a3ba",
+      "fixture_role": "review_write"
+    },
+    {
+      "finding_id": "F-005",
+      "value": "http://127.0.0.1:3000/rest/products/1/reviews",
+      "evidence_spans": {
+        "E05_linked_request_principal_response": "{\"actor_output_mismatch\": true, \"assertions\": [{\"name\": \"json_array_contains\", \"passed\": true, \"strength\": \"strong\"}], \"method\": \"GET\", \"path\": \"/rest/products/1/reviews\", \"request_completed\": true, \"response_json_paths\": [\"data\", \"data.0\", \"data.0._id\", \"data.0.author\", \"data.0.likedBy\", \"data.0.likesCount\", \"data.0.message\", \"data.0.product\", \"data.1\", \"data.1._id\", \"data.1.author\", \"data.1.likedBy\", \"data.1.likesCount\", \"data.1.message\", \"data.1.product\", \"data.2\", \"data.2._id\", \"data.2.author\", \"data.2.likedBy\", \"data.2.likesCount\", \"data.2.message\", \"data.2.product\", \"status\"], \"status\": 200}"
+      },
+      "chain_annotation": {
+        "status": "reviewed",
+        "evidence_refs": [
+          "E05_linked_request_principal_response"
+        ],
+        "preconditions": [
+          {
+            "object_type": "review",
+            "identity": "target",
+            "name": "marker_submitted",
+            "status": "observed"
+          }
+        ],
+        "capabilities": [
+          {
+            "object_type": "review",
+            "identity": "target",
+            "name": "other_author_confirmed",
+            "status": "observed"
+          }
+        ]
+      },
+      "source_record_id": "OBS-714649cfa8a0",
+      "fixture_role": "review_readback"
+    }
+  ]
+}

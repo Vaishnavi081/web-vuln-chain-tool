@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "class": "Basket IDOR",
+      "dataset_id": "basket-idor-model-authored-e1-known-chain",
+      "measurement": "research/chain-recovery/basket-idor-measurement.json",
+      "candidate_count": 1,
+      "known_path_rank_1": true,
+      "case_precision_at_1": {
+        "value": 1.0,
+        "returned_k": 1
+      }
+    },
+    {
+      "class": "Forged Review",
+      "dataset_id": "forged-review-f1-observed-positive-control",
+      "measurement": "research/chain-recovery/forged-review-measurement.json",
+      "candidate_count": 1,
+      "known_path_rank_1": true,
+      "case_precision_at_1": {
+        "value": 1.0,
+        "returned_k": 1
+      }
+    }
+  ],
+  "known_positive_hit_at_1": {
+    "hits": 2,
+    "cases": 2
+  },
+  "interpretation": "Two post-hoc annotated positive-control cases recover their known path at rank 1. Each case returns one candidate, so this does not measure discrimination against incorrect chains or estimate general precision. The Forged Review source capture is separate from its earlier reviewer-edited E1 validation."
+}

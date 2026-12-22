@@ -487,6 +487,26 @@ def test_candidate_provider_error_is_diagnosable_without_exposing_keys():
     assert "<url>" in detail["message"]
 
 
+def test_candidate_recipe_parse_failure_saves_shape_only_diagnostic():
+    evidence, findings = bundle()
+    raw = json.dumps({
+        "candidates": [{
+            "validation_recipe": {"steps": [], "confirm_if": "effect", "extra": "discard"},
+        }],
+    })
+    result = generate_candidate_tests(
+        findings, evidence, base_url="http://127.0.0.1:3000",
+        llm_client=lambda prompt, **kwargs: raw,
+    )
+    diagnostic = result["response_diagnostic"]
+    assert result["status"] == "failed"
+    assert diagnostic["valid_json"] is True
+    assert diagnostic["candidate_count"] == 1
+    assert diagnostic["candidate_shapes"][0]["recipe_missing_fields"] == ["refute_if"]
+    assert diagnostic["candidate_shapes"][0]["recipe_unexpected_fields"] == ["extra"]
+    assert raw not in json.dumps(diagnostic)
+
+
 def test_candidate_structural_evaluator_does_not_claim_correctness():
     evidence, findings = bundle()
     proposals = parse_candidate_test_response(

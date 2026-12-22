@@ -10,14 +10,15 @@ from pathlib import Path
 import re
 import secrets
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from reasoning.hypothesis import Hypothesis
-from config.scope import ScopeContract
+from config.scope import ScopeContract, ScopeViolation
 from validation.evidence import evidence_assessment
 from validation.validator import validate_hypothesis
 from web_chain_cli.linked_observation import build_linked_chain_observation, response_json_paths
-from web_chain_cli.live_review import approve_validation_step, review_hypotheses
+from web_chain_cli.live_review import _safe_step, approve_validation_step, review_hypotheses
+from web_chain_cli.candidate_tests import REVIEW_TIER_POLICY_VERSION
 
 
 _FRESH_CREDENTIAL_PLACEHOLDER = re.compile(
@@ -29,8 +30,8 @@ _FRESH_MESSAGE_PLACEHOLDER = re.compile(r"\{\{fresh_message:review\}\}")
 def candidate_to_hypothesis(candidate: dict) -> Hypothesis:
     """Translate one candidate recipe to the validator's Hypothesis shape.
 
-    Credential values are deliberately not generated here. A reviewer must
-    edit the recipe to provide fresh test credentials before approving it.
+    Credential placeholders stay symbolic until the runner prepares an
+    eligible Tier A recipe or a reviewer handles the candidate manually.
     """
     if not isinstance(candidate, dict):
         raise ValueError("candidate must be an object")
@@ -73,8 +74,153 @@ def candidate_to_hypothesis(candidate: dict) -> Hypothesis:
     )
     hypothesis.candidate_missing_evidence = deepcopy(candidate.get("missing_evidence", []))
     hypothesis.candidate_id = candidate_id
+    hypothesis.candidate_review_tier = candidate.get("review_tier")
+    hypothesis.candidate_review_tier_reasons = deepcopy(candidate.get("review_tier_reasons", []))
     hypothesis.react_trace.append({"event": "candidate_link", "candidate_id": candidate_id})
     return hypothesis
+
+
+def prepare_tier_a_auto_approval(candidate: dict, hypothesis: Hypothesis, target: str,
+                                 scope, policy_version: str, events: list[dict]) -> bool:
+    """Record automatic approval only for a current, ready, in-scope Tier A recipe.
+
+    The candidate still passes the per-step approval callback at execution time,
+    where the active scope is checked again immediately before every request.
+    """
+    if not isinstance(candidate, dict) or candidate.get("review_tier") != "A":
+        return False
+
+    reason = None
+    gate = candidate.get("review_gate")
+    if policy_version != REVIEW_TIER_POLICY_VERSION:
+        reason = "tier_policy_version_mismatch"
+    elif not isinstance(gate, dict) or gate.get("recipe_ready_for_validation_review") is not True:
+        reason = "recipe_not_ready"
+    elif (candidate.get("recipe_complete") is not True
+          or candidate.get("recipe_scoped") is not True
+          or candidate.get("recipe_strength") != "strong"
+          or candidate.get("review_tier_reasons") != [
+              "strong_in_scope_recipe_with_bound_variables_and_no_declared_gaps"
+          ]
+          or candidate.get("missing_evidence")
+          or candidate.get("recipe_issues")
+          or candidate.get("evidence_issues")):
+        reason = "recipe_preflight_failed"
+    elif not isinstance(scope, ScopeContract):
+        reason = "active_scope_unavailable"
+
+    if reason is None:
+        try:
+            scope.check_active()
+            scope.check_url(target)
+            recipe = candidate.get("validation_recipe")
+            recipe_steps = recipe.get("steps") if isinstance(recipe, dict) else None
+            if (not isinstance(recipe_steps, list) or not recipe_steps
+                    or len(recipe_steps) != len(hypothesis.steps)):
+                raise ValueError("empty recipe")
+            for index, step in enumerate(hypothesis.steps):
+                source_step = recipe_steps[index]
+                if not isinstance(source_step, dict):
+                    raise ValueError("malformed source recipe step")
+                if any(source_step.get(field) != step.get(field) for field in (
+                        "step_id", "method", "path", "headers", "params", "body",
+                        "body_format", "expect", "confirm", "extract")):
+                    raise ValueError("translated recipe differs from its source")
+                checked = _safe_step(step, target, scope)
+                scope.check_url(urljoin(target, checked["path"]))
+                hypothesis.steps[index] = checked
+        except (ValueError, TypeError, ScopeViolation):
+            reason = "scope_or_step_preflight_failed"
+
+    if reason is None:
+        generated = _materialize_fresh_credentials(hypothesis)
+        if generated:
+            hypothesis.candidate_credentials_generated = True
+            _mark_reviewed_credentials_for_redaction(hypothesis)
+        recipe = candidate.get("validation_recipe")
+        original_steps = recipe.get("steps") if isinstance(recipe, dict) else []
+        has_account_setup = any(
+            isinstance(step, dict)
+            and str(step.get("method", "")).upper() == "POST"
+            and str(step.get("path", "")).split("?", 1)[0].rstrip("/").casefold()
+                in {"/api/users", "/rest/user/login"}
+            for step in original_steps if isinstance(original_steps, list)
+        )
+        if has_account_setup and not _reviewed_credentials_are_fresh(candidate, hypothesis):
+            reason = "fresh_credentials_incomplete"
+        elif re.search(r"\{\{fresh_(?:email|password|message):", json.dumps(hypothesis.steps)):
+            reason = "runner_value_materialization_failed"
+
+    timestamp = datetime.now(timezone.utc).isoformat()
+    hypothesis_id = f"H-{sum(item.get('kind') == 'hypothesis' for item in events if isinstance(item, dict)) + 1:03d}"
+    candidate_id = str(candidate.get("candidate_id") or "")
+    if reason is not None:
+        events.append({
+            "kind": "tier_a_auto_approval", "candidate_id": candidate_id,
+            "action": "held_for_manual_review", "reason_code": reason,
+            "review_tier": "A", "review_tier_policy_version": policy_version,
+            "timestamp": timestamp,
+        })
+        return False
+
+    review = {
+        "status": "approved_tier_a_auto", "action": "auto_approve",
+        "reason_code": "tier_a_current_policy_and_in_scope",
+        "reviewed_at": timestamp, "steps": [], "hypothesis_id": hypothesis_id,
+        "candidate_id": candidate_id, "review_tier": "A",
+        "review_tier_policy_version": policy_version,
+        "approval_mode": "automatic_structural_tier",
+    }
+    hypothesis.human_review = review
+    events.append({
+        "kind": "hypothesis", "hypothesis_id": hypothesis_id,
+        "hypothesis_index": None, "candidate_id": candidate_id,
+        "chain_type": hypothesis.chain_type, "action": "auto_approve",
+        "reason_code": review["reason_code"], "review_tier": "A",
+        "review_tier_policy_version": policy_version,
+        "approval_mode": review["approval_mode"], "timestamp": timestamp,
+    })
+    return True
+
+
+def approve_tier_a_candidate_step(hypothesis: Hypothesis, step_index: int, step: dict,
+                                  target: str, events: list[dict], scope) -> bool:
+    """Recheck a Tier A request and record its automatic step decision."""
+    review = hypothesis.human_review if isinstance(hypothesis.human_review, dict) else {}
+    timestamp = datetime.now(timezone.utc).isoformat()
+    try:
+        scope.check_active()
+        checked = _safe_step(step, target, scope)
+        scope.check_url(urljoin(target, checked["path"]))
+    except (ValueError, TypeError, AttributeError, ScopeViolation):
+        action = "blocked_scope"
+        reason_code = "tier_a_step_preflight_failed"
+        review.setdefault("steps", []).append({
+            "hypothesis_id": review.get("hypothesis_id"),
+            "step_index": step_index + 1, "action": action,
+            "reason_code": reason_code, "reviewed_at": timestamp,
+        })
+        hypothesis.human_review = review
+        events.append({"kind": "validation_step", "hypothesis_id": review.get("hypothesis_id"),
+                       "candidate_id": getattr(hypothesis, "candidate_id", None),
+                       "chain_type": hypothesis.chain_type, "step_index": step_index + 1,
+                       "action": action, "reason_code": reason_code, "timestamp": timestamp})
+        return False
+    step.clear()
+    step.update(checked)
+    reason_code = "tier_a_in_scope_step"
+    review.setdefault("steps", []).append({
+        "hypothesis_id": review.get("hypothesis_id"),
+        "step_index": step_index + 1, "action": "auto_approve",
+        "reason_code": reason_code, "reviewed_at": timestamp,
+    })
+    hypothesis.human_review = review
+    events.append({"kind": "validation_step", "hypothesis_id": review.get("hypothesis_id"),
+                   "candidate_id": getattr(hypothesis, "candidate_id", None),
+                   "chain_type": hypothesis.chain_type, "step_index": step_index + 1,
+                   "action": "auto_approve", "reason_code": reason_code,
+                   "review_tier": "A", "timestamp": timestamp})
+    return True
 
 
 def execute_reviewed_candidate(candidate: dict, base_url: str, *,
@@ -253,7 +399,7 @@ def _materialize_fresh_credentials(hypothesis: Hypothesis) -> list[str]:
         key = f"{kind}:{role}"
         if key not in generated:
             if kind == "email":
-                generated[key] = f"codex-{role}-{secrets.token_hex(8)}@juice-sh.op"
+                generated[key] = f"candidate-{role}-{secrets.token_hex(8)}@example.test"
             elif kind == "message":
                 generated[key] = f"Authorized discovery test {secrets.token_hex(8)}"
             else:

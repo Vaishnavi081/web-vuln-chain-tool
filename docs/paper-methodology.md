@@ -107,6 +107,8 @@ calls an LLM.
 
 Capability annotations compare the exact `(object_type, identity, name)` tuple
 of a produced capability with a consumer precondition. Shared host, URL, class,
-or path is not a capability match. The current terminal goal filter is still
-finding-class based, so a strict capability-goal evaluation remains future work
-pending a known-chain fixture.
+or path is not a capability match. The offline graph accepts an explicit
+capability terminal goal. The later Basket IDOR positive-control replay uses
+exact capability composition through `search_finding_chains`, with
+case-specific annotations authored after the E1 result was known. This is
+separate from the paper's relationship-assessment metrics.

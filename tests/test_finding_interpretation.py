@@ -121,6 +121,43 @@ def test_finding_grades_do_not_promote_status_codes_and_keep_nuclei_match_at_e1(
     assert findings[2]["verification_state"] == "not_applicable_discovery"
 
 
+def test_validation_steps_preserve_post_method_and_body_fields_without_leaking_values():
+    finding = annotate_findings([{
+        "type": "endpoint",
+        "value": "https://app.test/api/users/register",
+        "source": "katana",
+        "detail": {
+            "method": "POST",
+            "content_type": "application/json",
+            "body_fields": ["email", "password", "role"],
+        },
+    }])[0]
+    step = finding["validation_steps"][0]
+    assert step["method"] == "POST"
+    assert step["headers"]["Content-Type"] == "application/json"
+    assert set(step["body"]) == {"email", "password", "role"}
+    assert step["body"]["password"] == "<AUTHORIZED_TEST_VALUE>"
+    assert "state-changing" in step["title"]
+
+
+def test_validation_steps_include_nuclei_rule_and_avoid_noop_authz_placeholders():
+    findings = annotate_findings([
+        {
+            "type": "ssrf", "value": "https://app.test/fetch", "source": "nuclei",
+            "rule": "generic-ssrf-check", "severity": "high", "cwe_ids": ["CWE-918"],
+            "response_context": {"matcher_status": True, "status": 200},
+        },
+        {
+            "type": "hidden_endpoint", "value": "https://app.test/api/orders",
+            "source": "ffuf", "primary_class": "authz",
+        },
+    ])
+    assert "generic-ssrf-check" in findings[0]["validation_steps"][0]["title"]
+    assert "CWE-918" in findings[0]["validation_steps"][0]["title"]
+    assert "<OWNER_TEST_ID>" in findings[1]["validation_steps"][1]["path"]
+    assert "<OTHER_TEST_ID>" in findings[1]["validation_steps"][2]["path"]
+
+
 def test_individual_finding_can_reach_e2_only_from_its_own_correlated_events():
     finding = annotate_findings([{
         "type": "ssrf", "value": "https://app.test/fetch", "source": "validator",

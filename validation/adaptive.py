@@ -412,6 +412,7 @@ def run_adaptive(hypothesis: Hypothesis, base_url: str, *,
                 verify_ssl=verify_ssl, evidence=hypothesis.evidence,
                 initial_context=context,
                 redact_values=list(runtime_secrets.values()),
+                scope=scope,
                 spa_fallback_routes=spa_fallback_routes,
                 before_step=(
                     (lambda step_number, alternative: approve_step(
@@ -461,7 +462,7 @@ def run_adaptive(hypothesis: Hypothesis, base_url: str, *,
 
             repairs = 0
             while not ok and repairs < max_repairs and observations:
-                if step.get("action") == "upload_variants":
+                if step.get("action") in ("upload_variants", "concurrent_burst"):
                     break
                 candidate_steps = _discovered_retry_candidates(
                     step, observations[-1], discovered, attempted_urls,
@@ -490,6 +491,7 @@ def run_adaptive(hypothesis: Hypothesis, base_url: str, *,
                     verify_ssl=verify_ssl, evidence=hypothesis.evidence,
                     initial_context=context,
                     redact_values=list(runtime_secrets.values()),
+                    scope=scope,
                     spa_fallback_routes=spa_fallback_routes,
                 )
                 observations = hypothesis.evidence[repair_before:]
@@ -553,7 +555,7 @@ def run_adaptive(hypothesis: Hypothesis, base_url: str, *,
                     # to invent a replacement payload.
                     index += 1
                     continue
-                transient = any(item.get("error") in ("transport", "dependency", "scope")
+                transient = any(item.get("error") in ("transport", "dependency", "scope", "rate_limited_burst", "invalid_step")
                                 for item in observations)
                 hypothesis.status = "inconclusive" if transient else "failed"
                 step_reason = observations[-1].get("reason", "Step failed") if observations else "Step failed"
@@ -613,7 +615,19 @@ def run_adaptive(hypothesis: Hypothesis, base_url: str, *,
         (item for item in reversed(hypothesis.evidence) if "confirmation_ok" in item),
         None,
     )
-    if final_evidence and final_evidence.get("confirmation_ok"):
+    final_step = hypothesis.steps[-1]
+    final_action = final_step.get("action")
+    allowed_final = (
+        final_action is None
+        or (final_action == "concurrent_burst"
+            and hypothesis.chain_type == "race_condition_to_privilege")
+        or final_action == "upload_variants"
+    )
+    has_final_check = (
+        final_action == "upload_variants"
+        or _has_confirmation_evidence(final_step.get("confirm"))
+    )
+    if final_evidence and final_evidence.get("confirmation_ok") and allowed_final and has_final_check:
         hypothesis.validated = True
         hypothesis.status = "confirmed"
         hypothesis.validation_reason = (
@@ -631,8 +645,7 @@ def run_adaptive(hypothesis: Hypothesis, base_url: str, *,
         hypothesis.validation_reason = PROBE_ONLY[hypothesis.chain_type]
         return AdaptiveResult(False, safe_context(context), hypothesis.evidence, live_findings)
 
-    final_step = hypothesis.steps[-1]
-    if final_step.get("action") or not _has_confirmation_evidence(final_step.get("confirm")):
+    if not allowed_final or not has_final_check:
         hypothesis.status = "observed"
         hypothesis.validation_reason = "Steps completed without explicit final-effect confirmation"
         return AdaptiveResult(False, context, hypothesis.evidence, live_findings)

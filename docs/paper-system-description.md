@@ -41,5 +41,8 @@ The local synthetic fixture's earlier two paths were audited as unsupported
 labels and corrected to zero paths. These results demonstrate the audit
 boundary and graph behavior; they are not chain-discovery success rates.
 
-Terminal goals are currently filtered by finding class. Capability-based goal
-checking is a future extension requiring a known-ground-truth chain fixture.
+Terminal goals default to finding-class filtering. The offline proposer also
+accepts an explicit capability goal through its Python API and CLI. A saved
+Basket IDOR E1 run now supplies one positive-control replay through reviewed
+capability annotations. Those case-specific annotations were authored after
+the result was known, so independent chain-recovery accuracy remains unmeasured.

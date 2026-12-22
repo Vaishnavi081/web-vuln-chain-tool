@@ -1,0 +1,17 @@
+{
+  "dataset_id": "heldout-forged-review-F1",
+  "captured_at": "2026-12-22T04:21:25.922033+00:00",
+  "target": "http://127.0.0.1:3000",
+  "status": "captured",
+  "statuses": {
+    "actor_registration": 201,
+    "actor_login": 200,
+    "other_registration": 201,
+    "review_write": 201,
+    "review_readback": 200
+  },
+  "effect_observed": true,
+  "actor_output_mismatch": true,
+  "evidence_sha256": "6e21abfd693a2d832a8ebde79a70ec6a2142e8e27d0ffa350c83ec4b8d319099",
+  "finding_count": 5
+}

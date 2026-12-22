@@ -7,7 +7,7 @@ from collections import Counter
 import json
 import re
 import shlex
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 
 
 STATUSES = {"confirmed", "observed", "suspected", "inconclusive", "failed", "pending"}
@@ -106,13 +106,20 @@ def _safe_request_path(value):
         path = "/" + path
     if parsed.query:
         try:
-            names = [name for name, _ in parse_qsl(parsed.query, keep_blank_values=True)]
+            raw_pairs = parse_qsl(parsed.query, keep_blank_values=True)
         except ValueError:
-            names = []
-        if not names:
-            names = [part.split("=", 1)[0] for part in parsed.query.split("&") if part]
-        if names:
-            path += "?" + "&".join(f"{name}=BENIGN_CANARY" for name in names if name)
+            raw_pairs = []
+        if not raw_pairs:
+            raw_pairs = [
+                (part.split("=", 1)[0], part.split("=", 1)[1] if "=" in part else "")
+                for part in parsed.query.split("&") if part
+            ]
+        safe_pairs = [
+            f"{name}={raw_val}" if re.fullmatch(r"<[A-Z0-9_]+>", raw_val) else f"{name}=BENIGN_CANARY"
+            for name, raw_val in raw_pairs if name
+        ]
+        if safe_pairs:
+            path += "?" + "&".join(safe_pairs)
     return path
 
 
@@ -149,13 +156,162 @@ def _curl_command(step, target, *, safe=True):
         parts.extend(["-H", shlex.quote(f"{key}: {rendered}")])
     body = _redact_payload(step.get("body")) if safe else step.get("body")
     if body is not None:
-        if isinstance(body, (dict, list)):
+        content_type = next((str(value).casefold() for key, value in headers.items()
+                             if str(key).casefold() == "content-type"), "")
+        if isinstance(body, dict) and "application/x-www-form-urlencoded" in content_type:
+            parts.extend(["--data", shlex.quote(urlencode(body, doseq=True))])
+        elif isinstance(body, (dict, list)):
             if not any(str(key).casefold() == "content-type" for key in headers):
                 parts.extend(["-H", shlex.quote("Content-Type: application/json")])
             parts.extend(["--data", shlex.quote(json.dumps(body, sort_keys=True))])
         else:
             parts.extend(["--data", shlex.quote(str(body))])
     return " ".join(parts)
+
+
+_PLAIN_CLASS_NAMES = {
+    "exposure": "Potential sensitive data exposure",
+    "authn": "Authentication boundary observation",
+    "authz": "Access control / authorization surface",
+    "session": "Session / token handling observation",
+    "injection": "Potential injection surface",
+    "data_flow": "Data flow / redirect / fetch surface",
+    "client_policy": "Browser security policy / CORS observation",
+    "availability": "State / availability observation",
+    "configuration": "Configuration / surface observation",
+}
+
+_GRADE_RANK = {"E2": 0, "E1": 1, "E0": 2, "NA": 3}
+_SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4, "": 5}
+_CLASS_RANK = {
+    "exposure": 0, "authz": 1, "injection": 2, "authn": 3,
+    "session": 4, "data_flow": 5, "client_policy": 6, "availability": 7, "configuration": 8,
+}
+
+
+def _why_no_chain_confirmed(hypotheses, assessments):
+    """Return plain-language reasons why no exploit chain was confirmed."""
+    if not hypotheses:
+        return ["No multi-step chain hypotheses were proposed from the observed surface."]
+    reasons = Counter()
+    failed_statuses = []
+    for hypothesis, assessment in zip(hypotheses, assessments):
+        status = str(_field(hypothesis, "status", "unknown")).lower()
+        review = _field(hypothesis, "human_review", {}) or {}
+        review_status = str(review.get("status") or "").lower() if isinstance(review, dict) else ""
+        evidence = _field(hypothesis, "evidence", []) or []
+        if review_status in {"deferred", "rejected", "stopped"}:
+            reasons[f"{review_status} during human review"] += 1
+        elif assessment.get("grade") == "NA":
+            reasons["not assessable due to network/transport errors (NA)"] += 1
+        elif status == "confirmed" and assessment.get("grade") != "E2":
+            reasons["single passing check without independent corroboration (below E2)"] += 1
+        elif status == "observed":
+            reasons["intermediate effect observed (E1), but final-effect check did not confirm a full chain"] += 1
+        elif status == "failed":
+            last_code = next(
+                (event.get("status_code") for event in reversed(evidence)
+                 if isinstance(event, dict) and type(event.get("status_code")) is int),
+                None,
+            )
+            if last_code is not None:
+                failed_statuses.append(f"HTTP {last_code}")
+            reasons["validation step assertion failed"] += 1
+        elif status == "inconclusive":
+            reasons["validation was inconclusive (incomplete evidence or interrupted run)"] += 1
+        else:
+            reasons[f"remained {status}"] += 1
+    lines = [f"{count} hypothesis(es): {text}" for text, count in reasons.most_common()]
+    if failed_statuses:
+        status_counts = Counter(failed_statuses)
+        summary = ", ".join(f"{code}×{count}" for code, count in status_counts.most_common(4))
+        lines.append(f"Last observed failure responses: {summary}")
+    return lines
+
+
+def _is_actionable_finding(finding):
+    if not isinstance(finding, dict):
+        return False
+    if finding.get("spa_fallback") or finding.get("type") == "spa_fallback_group":
+        return False
+    grade = str(finding.get("evidence_grade") or "E0")
+    severity = str(finding.get("severity") or "").lower()
+    primary = str(finding.get("primary_class") or "").lower()
+    kind = str(finding.get("type") or "").lower()
+    if grade in {"E2", "E1"}:
+        return True
+    if severity in {"critical", "high", "medium", "low"}:
+        return True
+    if kind in {"credential_exposure", "token_leak", "partial_finding"}:
+        return True
+    if grade == "NA":
+        return False
+    return primary in IMPORTANT_CLASSES or primary in {"session", "data_flow", "client_policy"}
+
+
+def _finding_priority(finding):
+    grade = str(finding.get("evidence_grade") or "E0")
+    severity = str(finding.get("severity") or "").lower()
+    primary = str(finding.get("primary_class") or "").lower()
+    return (_GRADE_RANK.get(grade, 4), _SEVERITY_RANK.get(severity, 5),
+            _CLASS_RANK.get(primary, 9), str(finding.get("finding_id") or ""))
+
+
+def _render_individual_findings_fallback(findings, hypotheses, assessments, target, color):
+    """Render a clear, prioritized single-bug section when chaining is not confirmed."""
+    lines = ["", _bold("INDIVIDUAL FINDINGS (chaining not confirmed)", color)]
+    lines.append("  Why chaining was not confirmed:")
+    for reason in _why_no_chain_confirmed(hypotheses, assessments):
+        lines.append(f"    - {reason}")
+
+    actionable = sorted(
+        (item for item in findings if _is_actionable_finding(item)),
+        key=_finding_priority,
+    )
+    omitted_count = sum(isinstance(item, dict) for item in findings) - len(actionable)
+    if not actionable:
+        lines.append("  No actionable standalone bugs or strong signals were recorded.")
+        if omitted_count:
+            lines.append(f"  ({omitted_count} discovery-only endpoint(s) / SPA fallback(s) listed in FINDINGS below.)")
+        return lines
+
+    lines.append(
+        f"  Showing {min(len(actionable), 15)} of {len(actionable)} prioritized standalone finding(s) "
+        "in plain language with steps to reproduce:"
+    )
+    for index, finding in enumerate(actionable[:15], 1):
+        fid = _clean(finding.get("finding_id") or finding.get("id") or f"F-{index:03d}", 32)
+        primary = str(finding.get("primary_class") or "configuration").lower()
+        friendly = _PLAIN_CLASS_NAMES.get(primary, primary.replace("_", " "))
+        grade = _clean(finding.get("evidence_grade") or "E0", 8)
+        severity = _clean(finding.get("severity") or "unrated", 16)
+        route = _route(finding.get("value"))
+        lines.append("  " + _bold(
+            f"{index}. [{fid}] {friendly} at {route} (grade={grade}, severity={severity})",
+            color,
+        ))
+        establishes = finding.get("what_this_establishes")
+        unvalidated = finding.get("what_this_does_not_establish")
+        if establishes:
+            lines.append("     What was found: " + _clean(establishes, 260))
+        if unvalidated:
+            lines.append("     Not yet proven: " + _clean(unvalidated, 260))
+        steps = finding.get("validation_steps") or []
+        if steps:
+            lines.append("     Steps to reproduce:")
+            for s_idx, step in enumerate(steps, 1):
+                if not isinstance(step, dict):
+                    continue
+                lines.append(f"       {s_idx}) {_clean(step.get('title', 'Check'), 120)}")
+                lines.append(f"          {_curl_command(step, target)}")
+                lines.append(f"          Expected: {_clean(step.get('expected', 'Compare the response.'), 240)}")
+        else:
+            lines.append("     Steps to reproduce: No automated replay template available for this observation.")
+    if len(actionable) > 15:
+        lines.append(f"  ... plus {len(actionable) - 15} more actionable finding(s) in FINDINGS below.")
+    if omitted_count > 0:
+        lines.append(f"  ({omitted_count} discovery-only endpoint(s) / SPA fallback(s) omitted from this bug list; see FINDINGS below.)")
+    return lines
 
 
 def _event_label(event, index):
@@ -365,6 +521,12 @@ def render_summary(finding_count, scanner_status, metrics, statuses, findings=No
                      + f"{oracle_counts.get('unknown', 0)}")
 
     if not summary_only:
+        chain_confirmed = any(_field(item, "status", "") == "confirmed" for item in hypotheses)
+        if not chain_confirmed:
+            lines.extend(_render_individual_findings_fallback(
+                findings, hypotheses, assessments, target, color,
+            ))
+
         lines.extend(["", f"FINDINGS ({len(findings)})"])
         if findings:
             for index, finding in enumerate(findings, 1):

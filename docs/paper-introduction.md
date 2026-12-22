@@ -37,8 +37,8 @@ introduced and then removed. These are bounded observations, not population
 rates.
 
 The paper describes the system and protocol, reports the saved pilot findings,
-and states the limitations of the current evidence. A known-ground-truth chain
-demonstration remains pending because this workspace contains no versioned
-benchmark row or equivalent documented chain fixture. The documented
-annotation plan defines how that case study will be compared when such a
-fixture is available.
+and states the limitations of the current evidence. A later local Basket IDOR
+E1 positive-control replay exercises exact capability composition on one
+known path. Its annotations were authored after the outcome was known, so it
+does not provide independent discovery evidence. An external benchmark case
+with blind annotations and negative examples remains pending.

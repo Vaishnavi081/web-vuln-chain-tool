@@ -50,6 +50,25 @@ def _safe_step(step: object, target: str, scope=None) -> dict:
         if not isinstance(variants, list) or not variants or len(variants) > 8:
             raise ValueError("upload_variants needs between 1 and 8 bounded variants")
         return result
+    if action == "concurrent_burst":
+        count = result.get("concurrency", 5)
+        threshold = result.get("min_success", 2)
+        if type(count) is not int or not 2 <= count <= 10:
+            raise ValueError("concurrent_burst concurrency must be an integer from 2 to 10")
+        if type(threshold) is not int or not 1 <= threshold <= count:
+            raise ValueError("concurrent_burst min_success must be an integer from 1 to concurrency")
+        plain_step = {key: value for key, value in result.items() if key != "action"}
+        plain_step.setdefault("method", "POST")
+        checked = _safe_step(plain_step, target, scope)
+        if checked["method"] not in {"POST", "PUT", "PATCH", "DELETE"}:
+            raise ValueError("concurrent_burst needs a state-changing HTTP method")
+        checked["action"] = action
+        for field in ("concurrency", "min_success"):
+            if field in result:
+                checked[field] = result[field]
+        if "confirm" in result and not isinstance(result["confirm"], dict):
+            raise ValueError("confirm must be a JSON object")
+        return checked
     if action is not None:
         raise ValueError(f"unsupported local action: {action}")
 
@@ -113,6 +132,17 @@ def _step_description(step: dict, index: int) -> str:
                  if isinstance(item, dict)]
         return (f"{index}. bounded upload check: POST {path} ({len(variants)} canary variants: "
                 f"{', '.join(names[:8])})")
+    if action == "concurrent_burst":
+        path = str(step.get("path", "[path unavailable]"))
+        parsed = urlsplit(path)
+        if parsed.query:
+            path = (parsed.path or "/") + "?[query values redacted]"
+        threshold = step.get("min_success", 2)
+        effect_threshold = max(2, threshold) if type(threshold) is int else "[invalid]"
+        return (f"{index}. concurrent burst: {step.get('concurrency', 5)} "
+                f"{str(step.get('method', 'POST')).upper()} requests to {path}; "
+                f"response threshold {threshold}, "
+                f"final-effect threshold {effect_threshold}")
     method = str(step.get("method", "GET")).upper()
     path = str(step.get("path", "[path unavailable]"))
     # Do not display query values copied from scanner output.
@@ -364,6 +394,15 @@ def review_hypotheses(hypotheses: list, target: str, events: list[dict], *,
         hypothesis_id = f"H-{hypothesis_number:03d}"
         review = {"status": "deferred", "action": "defer", "reason_code": "review_requires_terminal",
                   "reviewed_at": _now(), "steps": [], "hypothesis_id": hypothesis_id}
+        candidate_id = getattr(hypothesis, "candidate_id", None)
+        if candidate_id:
+            review.update({
+                "candidate_id": candidate_id,
+                "review_tier": getattr(hypothesis, "candidate_review_tier", None),
+                "review_tier_policy_version": getattr(
+                    hypothesis, "candidate_review_tier_policy_version", None,
+                ),
+            })
         if not interactive:
             hypothesis.human_review = review
             print(f"[human review] {hypothesis.chain_type}: deferred because no interactive terminal is available")
@@ -512,7 +551,11 @@ def review_hypotheses(hypotheses: list, target: str, events: list[dict], *,
         events.append({"kind": "hypothesis", "hypothesis_id": hypothesis_id,
                        "hypothesis_index": index,
                        "chain_type": hypothesis.chain_type, "action": review["action"],
-                       "reason_code": review["reason_code"], "timestamp": review["reviewed_at"]})
+                       "reason_code": review["reason_code"], "timestamp": review["reviewed_at"],
+                       **({"candidate_id": candidate_id,
+                          "review_tier": review.get("review_tier"),
+                          "review_tier_policy_version": review.get("review_tier_policy_version")}
+                          if candidate_id else {})})
         if review["status"].startswith("approved"):
             approved.append(hypothesis)
     return approved
@@ -527,9 +570,7 @@ def approve_validation_step(hypothesis, step_index: int, step: dict, target: str
     review = getattr(hypothesis, "human_review", None) or {}
     hypothesis_id = review.get("hypothesis_id")
     path = step.get("path") if isinstance(step, dict) else None
-    checked_path = (step.get("path") if isinstance(step, dict)
-                    and step.get("action") == "upload_variants" else None)
-    if scope is not None and path and not step.get("action"):
+    if scope is not None and path and step.get("action") in (None, "upload_variants", "concurrent_burst"):
         try:
             scope.check_url(urljoin(target, str(path)))
         except (ValueError, ScopeViolation) as exc:
@@ -546,22 +587,22 @@ def approve_validation_step(hypothesis, step_index: int, step: dict, target: str
             hypothesis.human_review = review
             print(f"  Human review blocked this step because it violates scope: {exc}")
             return False
-    elif scope is not None and checked_path:
+    if isinstance(step, dict) and step.get("action") == "concurrent_burst":
         try:
-            scope.check_url(urljoin(target, str(checked_path)))
-        except (ValueError, ScopeViolation) as exc:
+            _safe_step(step, target, scope)
+        except ValueError as exc:
             timestamp = _now()
             events.append({"kind": "validation_step", "hypothesis_id": hypothesis_id,
                            "chain_type": hypothesis.chain_type,
-                           "step_index": step_index + 1, "action": "blocked_scope",
-                           "reason_code": "step_outside_scope", "timestamp": timestamp})
+                           "step_index": step_index + 1, "action": "blocked_invalid",
+                           "reason_code": "invalid_burst_step", "timestamp": timestamp})
             review.setdefault("steps", []).append({
                 "hypothesis_id": hypothesis_id, "step_index": step_index + 1,
-                "action": "blocked_scope",
-                "reason_code": "step_outside_scope", "reviewed_at": timestamp,
+                "action": "blocked_invalid", "reason_code": "invalid_burst_step",
+                "reviewed_at": timestamp,
             })
             hypothesis.human_review = review
-            print(f"  Human review blocked this upload because it violates scope: {exc}")
+            print(f"  Human review blocked this burst step: {exc}")
             return False
     if not interactive:
         action = "defer"
@@ -588,6 +629,11 @@ def approve_validation_step(hypothesis, step_index: int, step: dict, target: str
                     f"filename={variant.get('filename', 'canary.bin')}, "
                     f"content-type={variant.get('content_type', 'application/octet-stream')}"
                 )
+        if step.get("action") == "concurrent_burst":
+            print("  Approval covers all listed requests in this burst. "
+                  "The final-effect check is evaluated on each response.")
+            if not step.get("confirm"):
+                print("  No final-effect check is configured; this burst can record an observation only.")
         expected = step.get("expect") if isinstance(step, dict) else None
         if expected:
             print("  Expected assertion: " + json.dumps(expected, sort_keys=True)[:500])
@@ -647,7 +693,8 @@ def approve_validation_step(hypothesis, step_index: int, step: dict, target: str
     record = {"kind": "validation_step", "hypothesis_id": hypothesis_id,
               "chain_type": hypothesis.chain_type,
               "step_index": step_index + 1, "action": action, "reason_code": reason,
-              "method": str(step.get("method", "GET")).upper(), "timestamp": _now()}
+              "method": str(step.get("method", "POST" if step.get("action") == "concurrent_burst"
+                                     else "GET")).upper(), "timestamp": _now()}
     events.append(record)
     review.setdefault("steps", []).append({
         "hypothesis_id": hypothesis_id, "step_index": step_index + 1,
@@ -659,10 +706,16 @@ def approve_validation_step(hypothesis, step_index: int, step: dict, target: str
 
 
 def append_review_ledger(events: list[dict], run_id: str, target: str,
-                         path: str | os.PathLike = "data/reviews/live-review-decisions.jsonl") -> str | None:
+                         path: str | os.PathLike = "data/reviews/live-review-decisions.jsonl",
+                         *, reviewer: str | None = None) -> str | None:
     """Persist only structured review decisions, without routes or response data."""
     if not events:
         return None
+    normalized_reviewer = None
+    if isinstance(reviewer, str):
+        stripped = " ".join(reviewer.split())[:80]
+        if stripped:
+            normalized_reviewer = stripped
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     try:
@@ -672,8 +725,12 @@ def append_review_ledger(events: list[dict], run_id: str, target: str,
     parsed = urlsplit(target)
     origin = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
     target_fingerprint = hashlib.sha256(origin.encode("utf-8")).hexdigest()[:16]
-    rows = [json.dumps({"run_id": run_id, "target_fingerprint": target_fingerprint, **event},
-                       sort_keys=True, separators=(",", ":")) + "\n" for event in events]
+    rows = []
+    for event in events:
+        record = {"run_id": run_id, "target_fingerprint": target_fingerprint, **event}
+        if normalized_reviewer is not None and not record.get("reviewer"):
+            record["reviewer"] = normalized_reviewer
+        rows.append(json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n")
     descriptor = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     try:
         for row in rows:

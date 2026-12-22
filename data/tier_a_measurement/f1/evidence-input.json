@@ -1,0 +1,93 @@
+{
+  "dataset_id": "heldout-forged-review-F1",
+  "captured_at": "2026-12-22T04:21:25.922033+00:00",
+  "target_origin": "http://127.0.0.1:3000",
+  "source_report_sha256": "13e9d95d1092e301b5b8f326b3de04d9c5bd00639e51f458ff1ab21658edf97d",
+  "evidence": {
+    "schema_version": 1,
+    "dataset_id": "heldout-forged-review-F1",
+    "kind": "recorded",
+    "evidence_projection": "linked_request_principal_response_v3",
+    "evidence_note": "Method/path-linked request and response assertions; request credentials, token values, personal identifiers, and arbitrary response values are redacted. Safe JSON key paths are retained without response values. Actor and output identities are pseudonymized, with correlated actor/output mismatch stated explicitly.",
+    "records": [
+      {
+        "record_id": "OBS-aa73a2057686",
+        "evidence": {
+          "E01_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"expected_assertions\":{\"status_in\":[200,201]},\"identity_fields_in_request\":{\"email\":\"identity:33864d461519\"},\"observed_responses\":[{\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"method\":\"POST\",\"path\":\"/api/Users\",\"request_completed\":true,\"response_json_paths\":[\"data\",\"data.createdAt\",\"data.deletedAt\",\"data.deluxeToken\",\"data.email\",\"data.id\",\"data.isActive\",\"data.lastLoginIp\",\"data.profileImage\",\"data.role\",\"data.updatedAt\",\"data.username\",\"status\"],\"status\":201}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":null},\"request\":{\"authorization_header_present\":false,\"body_fields\":[\"email\",\"password\",\"repeatPassword\"],\"cookie_header_present\":false,\"header_names\":[\"Content-Type\"],\"identity_fields\":{\"email\":\"identity:33864d461519\"},\"method\":\"POST\",\"path\":\"/api/Users\",\"safe_body_values\":{\"email\":\"<redacted>\",\"password\":\"<redacted>\",\"repeatPassword\":\"<redacted>\"}},\"step_number\":1}"
+        }
+      },
+      {
+        "record_id": "OBS-26cd0c954d3a",
+        "evidence": {
+          "E02_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"expected_assertions\":{\"status\":200},\"identity_fields_in_request\":{\"email\":\"identity:33864d461519\"},\"observed_responses\":[{\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"method\":\"POST\",\"path\":\"/rest/user/login\",\"request_completed\":true,\"response_json_paths\":[\"authentication\",\"authentication.bid\",\"authentication.token\",\"authentication.umail\"],\"status\":200}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":null},\"request\":{\"authorization_header_present\":false,\"body_fields\":[\"email\",\"password\"],\"cookie_header_present\":false,\"header_names\":[\"Content-Type\"],\"identity_fields\":{\"email\":\"identity:33864d461519\"},\"method\":\"POST\",\"path\":\"/rest/user/login\",\"safe_body_values\":{\"email\":\"<redacted>\",\"password\":\"<redacted>\"}},\"step_number\":2}"
+        }
+      },
+      {
+        "record_id": "OBS-0f9c8fbb3370",
+        "evidence": {
+          "E03_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"expected_assertions\":{\"status_in\":[200,201]},\"identity_fields_in_request\":{\"email\":\"identity:c9c6893d6010\"},\"observed_responses\":[{\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"method\":\"POST\",\"path\":\"/api/Users\",\"request_completed\":true,\"response_json_paths\":[\"data\",\"data.createdAt\",\"data.deletedAt\",\"data.deluxeToken\",\"data.email\",\"data.id\",\"data.isActive\",\"data.lastLoginIp\",\"data.profileImage\",\"data.role\",\"data.updatedAt\",\"data.username\",\"status\"],\"status\":201}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":null},\"request\":{\"authorization_header_present\":false,\"body_fields\":[\"email\",\"password\",\"repeatPassword\"],\"cookie_header_present\":false,\"header_names\":[\"Content-Type\"],\"identity_fields\":{\"email\":\"identity:c9c6893d6010\"},\"method\":\"POST\",\"path\":\"/api/Users\",\"safe_body_values\":{\"email\":\"<redacted>\",\"password\":\"<redacted>\",\"repeatPassword\":\"<redacted>\"}},\"step_number\":3}"
+        }
+      },
+      {
+        "record_id": "OBS-f716d5b0a3ba",
+        "evidence": {
+          "E04_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"expected_assertions\":{\"status_in\":[200,201]},\"identity_fields_in_request\":{\"author\":\"identity:c9c6893d6010\"},\"observed_responses\":[{\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"method\":\"PUT\",\"path\":\"/rest/products/1/reviews\",\"request_completed\":true,\"response_json_paths\":[\"status\"],\"status\":201}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":\"customer\"},\"request\":{\"authorization_header_present\":true,\"body_fields\":[\"author\",\"message\"],\"cookie_header_present\":false,\"header_names\":[\"Authorization\",\"Content-Type\"],\"identity_fields\":{\"author\":\"identity:c9c6893d6010\"},\"method\":\"PUT\",\"path\":\"/rest/products/1/reviews\",\"safe_body_values\":{\"author\":\"<redacted>\",\"message\":\"<redacted>\"}},\"step_number\":4}"
+        }
+      },
+      {
+        "record_id": "OBS-714649cfa8a0",
+        "evidence": {
+          "E05_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"actor_output_mismatch\":true,\"expected_assertions\":{\"status\":200},\"identity_fields_in_request\":{},\"identity_fields_in_response\":{\"author\":\"identity:c9c6893d6010\"},\"observed_responses\":[{\"actor_output_mismatch\":true,\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"confirmation_assertions\":[{\"name\":\"json_array_contains\",\"passed\":true,\"strength\":\"strong\"}],\"identity_fields_in_response\":{\"author\":\"identity:c9c6893d6010\"},\"method\":\"GET\",\"path\":\"/rest/products/1/reviews\",\"request_completed\":true,\"response_json_paths\":[\"data\",\"data.0\",\"data.0._id\",\"data.0.author\",\"data.0.likedBy\",\"data.0.likesCount\",\"data.0.message\",\"data.0.product\",\"data.1\",\"data.1._id\",\"data.1.author\",\"data.1.likedBy\",\"data.1.likesCount\",\"data.1.message\",\"data.1.product\",\"data.2\",\"data.2._id\",\"data.2.author\",\"data.2.likedBy\",\"data.2.likesCount\",\"data.2.message\",\"data.2.product\",\"status\"],\"status\":200}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":\"customer\"},\"request\":{\"authorization_header_present\":true,\"body_fields\":[],\"cookie_header_present\":false,\"header_names\":[\"Authorization\"],\"identity_fields\":{},\"method\":\"GET\",\"path\":\"/rest/products/1/reviews\",\"safe_body_values\":{}},\"step_number\":5}"
+        }
+      }
+    ],
+    "source_report_sha256": "13e9d95d1092e301b5b8f326b3de04d9c5bd00639e51f458ff1ab21658edf97d"
+  },
+  "findings": [
+    {
+      "record_id": "OBS-aa73a2057686",
+      "primary_class": "observed_http_behavior",
+      "type": "linked_chain_step",
+      "value": "/api/Users",
+      "evidence_spans": {
+        "E01_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"expected_assertions\":{\"status_in\":[200,201]},\"identity_fields_in_request\":{\"email\":\"identity:33864d461519\"},\"observed_responses\":[{\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"method\":\"POST\",\"path\":\"/api/Users\",\"request_completed\":true,\"response_json_paths\":[\"data\",\"data.createdAt\",\"data.deletedAt\",\"data.deluxeToken\",\"data.email\",\"data.id\",\"data.isActive\",\"data.lastLoginIp\",\"data.profileImage\",\"data.role\",\"data.updatedAt\",\"data.username\",\"status\"],\"status\":201}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":null},\"request\":{\"authorization_header_present\":false,\"body_fields\":[\"email\",\"password\",\"repeatPassword\"],\"cookie_header_present\":false,\"header_names\":[\"Content-Type\"],\"identity_fields\":{\"email\":\"identity:33864d461519\"},\"method\":\"POST\",\"path\":\"/api/Users\",\"safe_body_values\":{\"email\":\"<redacted>\",\"password\":\"<redacted>\",\"repeatPassword\":\"<redacted>\"}},\"step_number\":1}"
+      }
+    },
+    {
+      "record_id": "OBS-26cd0c954d3a",
+      "primary_class": "observed_http_behavior",
+      "type": "linked_chain_step",
+      "value": "/rest/user/login",
+      "evidence_spans": {
+        "E02_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"expected_assertions\":{\"status\":200},\"identity_fields_in_request\":{\"email\":\"identity:33864d461519\"},\"observed_responses\":[{\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"method\":\"POST\",\"path\":\"/rest/user/login\",\"request_completed\":true,\"response_json_paths\":[\"authentication\",\"authentication.bid\",\"authentication.token\",\"authentication.umail\"],\"status\":200}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":null},\"request\":{\"authorization_header_present\":false,\"body_fields\":[\"email\",\"password\"],\"cookie_header_present\":false,\"header_names\":[\"Content-Type\"],\"identity_fields\":{\"email\":\"identity:33864d461519\"},\"method\":\"POST\",\"path\":\"/rest/user/login\",\"safe_body_values\":{\"email\":\"<redacted>\",\"password\":\"<redacted>\"}},\"step_number\":2}"
+      }
+    },
+    {
+      "record_id": "OBS-0f9c8fbb3370",
+      "primary_class": "observed_http_behavior",
+      "type": "linked_chain_step",
+      "value": "/api/Users",
+      "evidence_spans": {
+        "E03_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"expected_assertions\":{\"status_in\":[200,201]},\"identity_fields_in_request\":{\"email\":\"identity:c9c6893d6010\"},\"observed_responses\":[{\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"method\":\"POST\",\"path\":\"/api/Users\",\"request_completed\":true,\"response_json_paths\":[\"data\",\"data.createdAt\",\"data.deletedAt\",\"data.deluxeToken\",\"data.email\",\"data.id\",\"data.isActive\",\"data.lastLoginIp\",\"data.profileImage\",\"data.role\",\"data.updatedAt\",\"data.username\",\"status\"],\"status\":201}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":null},\"request\":{\"authorization_header_present\":false,\"body_fields\":[\"email\",\"password\",\"repeatPassword\"],\"cookie_header_present\":false,\"header_names\":[\"Content-Type\"],\"identity_fields\":{\"email\":\"identity:c9c6893d6010\"},\"method\":\"POST\",\"path\":\"/api/Users\",\"safe_body_values\":{\"email\":\"<redacted>\",\"password\":\"<redacted>\",\"repeatPassword\":\"<redacted>\"}},\"step_number\":3}"
+      }
+    },
+    {
+      "record_id": "OBS-f716d5b0a3ba",
+      "primary_class": "observed_http_behavior",
+      "type": "linked_chain_step",
+      "value": "/rest/products/1/reviews",
+      "evidence_spans": {
+        "E04_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"expected_assertions\":{\"status_in\":[200,201]},\"identity_fields_in_request\":{\"author\":\"identity:c9c6893d6010\"},\"observed_responses\":[{\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"method\":\"PUT\",\"path\":\"/rest/products/1/reviews\",\"request_completed\":true,\"response_json_paths\":[\"status\"],\"status\":201}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":\"customer\"},\"request\":{\"authorization_header_present\":true,\"body_fields\":[\"author\",\"message\"],\"cookie_header_present\":false,\"header_names\":[\"Authorization\",\"Content-Type\"],\"identity_fields\":{\"author\":\"identity:c9c6893d6010\"},\"method\":\"PUT\",\"path\":\"/rest/products/1/reviews\",\"safe_body_values\":{\"author\":\"<redacted>\",\"message\":\"<redacted>\"}},\"step_number\":4}"
+      }
+    },
+    {
+      "record_id": "OBS-714649cfa8a0",
+      "primary_class": "observed_http_behavior",
+      "type": "linked_chain_step",
+      "value": "/rest/products/1/reviews",
+      "evidence_spans": {
+        "E05_linked_request_principal_response": "{\"actor_identity\":\"identity:33864d461519\",\"actor_output_mismatch\":true,\"expected_assertions\":{\"status\":200},\"identity_fields_in_request\":{},\"identity_fields_in_response\":{\"author\":\"identity:c9c6893d6010\"},\"observed_responses\":[{\"actor_output_mismatch\":true,\"assertions\":[{\"name\":\"status\",\"passed\":true,\"strength\":\"weak\"}],\"confirmation_assertions\":[{\"name\":\"json_array_contains\",\"passed\":true,\"strength\":\"strong\"}],\"identity_fields_in_response\":{\"author\":\"identity:c9c6893d6010\"},\"method\":\"GET\",\"path\":\"/rest/products/1/reviews\",\"request_completed\":true,\"response_json_paths\":[\"data\",\"data.0\",\"data.0._id\",\"data.0.author\",\"data.0.likedBy\",\"data.0.likesCount\",\"data.0.message\",\"data.0.product\",\"data.1\",\"data.1._id\",\"data.1.author\",\"data.1.likedBy\",\"data.1.likesCount\",\"data.1.message\",\"data.1.product\",\"data.2\",\"data.2._id\",\"data.2.author\",\"data.2.likedBy\",\"data.2.likesCount\",\"data.2.message\",\"data.2.product\",\"status\"],\"status\":200}],\"principal_context\":{\"post_chain_principal_role\":\"customer\",\"principal_identity\":\"identity:33864d461519\",\"request_principal_role\":\"customer\"},\"request\":{\"authorization_header_present\":true,\"body_fields\":[],\"cookie_header_present\":false,\"header_names\":[\"Authorization\"],\"identity_fields\":{},\"method\":\"GET\",\"path\":\"/rest/products/1/reviews\",\"safe_body_values\":{}},\"step_number\":5}"
+      }
+    }
+  ]
+}
