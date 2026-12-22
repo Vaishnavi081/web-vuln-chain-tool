@@ -1,0 +1,72 @@
+{
+  "schema_version": 2,
+  "dataset_id": "heldout-forged-review-F1",
+  "evidence_sha256": "6e21abfd693a2d832a8ebde79a70ec6a2142e8e27d0ffa350c83ec4b8d319099",
+  "run": {
+    "kind": "model",
+    "model": "gemini-3.1-flash-lite",
+    "prompt_version": "candidate_test_v12",
+    "review_tier_policy_version": "review_tier_v6",
+    "prompt_sha256": "13325c01ebb045497f6fda66e171ee76216292d178329ede90e8ebd05745efa3",
+    "model_provenance": "configured provider; one batch attempt; no fallback",
+    "attempts": 1
+  },
+  "status": "failed",
+  "generation_errors": [
+    "ValueError"
+  ],
+  "generation_error_details": [
+    {
+      "type": "ValueError",
+      "category": "response_or_recipe_parse",
+      "http_status": null,
+      "message": "every supporting evidence record must have at least one citation"
+    }
+  ],
+  "response_diagnostic": {
+    "format": "text",
+    "response_sha256": "b05366930c4e06d7a3a66886696df49a8a85c66ccf7decbc4ed6d26647713c29",
+    "character_count": 4659,
+    "valid_json": true,
+    "top_level_type": "object",
+    "top_level_fields": [
+      "candidates"
+    ],
+    "candidate_count": 1,
+    "candidate_shapes": [
+      {
+        "candidate_fields": [
+          "capability_proposed",
+          "claim",
+          "evidence_refs",
+          "missing_evidence",
+          "motivating_rationale",
+          "supporting_evidence_ids",
+          "validation_recipe"
+        ],
+        "recipe_fields": [
+          "confirm_if",
+          "refute_if",
+          "steps"
+        ],
+        "recipe_missing_fields": [],
+        "recipe_unexpected_fields": []
+      }
+    ]
+  },
+  "candidate_count": 0,
+  "review_tier_counts": {
+    "A": 0,
+    "B": 0,
+    "C": 0
+  },
+  "tier_a_rate": null,
+  "recipe_ready_for_validation_review_count": 0,
+  "recipe_ready_for_validation_review_rate": null,
+  "candidates": [],
+  "measurement_input": {
+    "dataset_id": "heldout-forged-review-F1",
+    "evidence_sha256": "6e21abfd693a2d832a8ebde79a70ec6a2142e8e27d0ffa350c83ec4b8d319099",
+    "captured_at": "2026-12-22T04:21:25.922033+00:00"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "manifest_sha256": "004fe7c2bbb92fac16cad6ba802895a3c8c40d7af379d3a5d926e83beba1a928",
+  "case_count": 3,
+  "passed_count": 3,
+  "failed_count": 0,
+  "passed": true,
+  "cases": [
+    {
+      "id": "same-host-exact-predicate-retained",
+      "finding_count": 2,
+      "edge_count": 1,
+      "expected_edge_types": [
+        "capability_transfer"
+      ],
+      "actual_edge_types": [
+        "capability_transfer"
+      ],
+      "passed": true
+    },
+    {
+      "id": "same-host-predicate-mismatch-rejected",
+      "finding_count": 2,
+      "edge_count": 0,
+      "expected_edge_types": [],
+      "actual_edge_types": [],
+      "passed": true
+    },
+    {
+      "id": "cross-host-exact-predicate-rejected",
+      "finding_count": 2,
+      "edge_count": 0,
+      "expected_edge_types": [],
+      "actual_edge_types": [],
+      "passed": true
+    }
+  ],
+  "interpretation": "This checks graph outputs against manifest expectations. It is a rule-conformance result, not ranking calibration or target discovery."
+}

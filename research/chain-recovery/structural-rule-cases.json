@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "dataset_id": "generic-capability-transfer-rule-controls-v1",
+  "cases": [
+    {
+      "id": "same-host-exact-predicate-retained",
+      "progression_rules": [],
+      "findings": [
+        {
+          "finding_id": "producer",
+          "primary_class": "availability",
+          "asset": {"url": "https://service.invalid/source", "host": "service.invalid", "path": "/source"},
+          "parameters": [],
+          "capabilities": [{"object_type": "resource", "identity": "principal-a", "name": "handle"}]
+        },
+        {
+          "finding_id": "consumer",
+          "primary_class": "availability",
+          "asset": {"url": "https://service.invalid/consume", "host": "service.invalid", "path": "/consume"},
+          "parameters": [],
+          "preconditions": [{"object_type": "resource", "identity": "principal-a", "name": "handle"}]
+        }
+      ],
+      "expected_edge_types": ["capability_transfer"]
+    },
+    {
+      "id": "same-host-predicate-mismatch-rejected",
+      "progression_rules": [],
+      "findings": [
+        {
+          "finding_id": "producer",
+          "primary_class": "availability",
+          "asset": {"url": "https://service.invalid/source", "host": "service.invalid", "path": "/source"},
+          "parameters": [],
+          "capabilities": [{"object_type": "resource", "identity": "principal-a", "name": "handle"}]
+        },
+        {
+          "finding_id": "consumer",
+          "primary_class": "availability",
+          "asset": {"url": "https://service.invalid/consume", "host": "service.invalid", "path": "/consume"},
+          "parameters": [],
+          "preconditions": [{"object_type": "resource", "identity": "principal-b", "name": "handle"}]
+        }
+      ],
+      "expected_edge_types": []
+    },
+    {
+      "id": "cross-host-exact-predicate-rejected",
+      "progression_rules": [],
+      "findings": [
+        {
+          "finding_id": "producer",
+          "primary_class": "availability",
+          "asset": {"url": "https://source.invalid/source", "host": "source.invalid", "path": "/source"},
+          "parameters": [],
+          "capabilities": [{"object_type": "resource", "identity": "principal-a", "name": "handle"}]
+        },
+        {
+          "finding_id": "consumer",
+          "primary_class": "availability",
+          "asset": {"url": "https://target.invalid/consume", "host": "target.invalid", "path": "/consume"},
+          "parameters": [],
+          "preconditions": [{"object_type": "resource", "identity": "principal-a", "name": "handle"}]
+        }
+      ],
+      "expected_edge_types": []
+    }
+  ]
+}
