@@ -1,12 +1,12 @@
 # Automated Web Exploit Chain Discovery Tool
 
-The current research contribution is the
-[evidence-grounded relationship methodology](docs/contribution-statement.md):
-typed findings, a four-variant packet protocol, citation validation, human
-review and an offline candidate graph. The graph reports hypotheses and does
-not verify a chain. The repository also retains an earlier live research
-pipeline and its [Stage I report](reports/report_contents/PROJECT_REPORT.md);
-their validation claims describe that separate workflow.
+This repository contains a scoped live web security tool and separate research
+utilities. The live pipeline gathers scanner evidence, builds a deterministic
+route queue, and checks two fully specified chain families: mass assignment to
+privileged access and cross-account object reads. A model can produce advisory
+finding relationships, but it does not select or build executable chain plans.
+See [the evidence-grounded relationship methodology](docs/contribution-statement.md)
+for the separate packet-assessment work and its limits.
 
 ## Project layout
 
@@ -27,6 +27,11 @@ schema version.
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 
 ## Current CLI wrapper
+
+The packet, browser, and report-review commands below are separate review
+utilities. The main live target command described in section 3 does not pause
+for chain approval or final validation judgment; it still requires the
+operator's authorization acknowledgment (`-y` for non-interactive use).
 
 ### Cited packet assessment and human review
 
@@ -211,82 +216,76 @@ This project is a command-line tool for studying how several small web applicati
 
 A normal scanner may report that a login endpoint exists, that a user API is available, or that a configuration file is exposed. Those findings are useful individually, but a CTF challenge often requires several actions in sequence. For example, a token obtained from one request may be needed in a later request, or an exposed user identifier may need to be combined with a missing access check.
 
-This tool automates that process. It discovers the target's attack surface, organizes scanner output, asks a reasoning model to suggest possible multi-step paths, and executes the suggested requests against the supplied target. A chain can retain the pipeline status `confirmed` when its final-effect assertion passes once; the separate evidence grade requires explicit corroboration before it is called independently verified (`E2`).
+The live CLI discovers the target's attack surface, organizes scanner output,
+and evaluates two deterministic chain contracts against the supplied target.
+Model-generated relationship proposals are advisory and do not construct
+executable requests. A chain can receive the pipeline status `confirmed` when
+its final-effect assertion passes; the separate evidence grade requires
+explicit corroboration before it is called independently verified (`E2`).
 
 The default workflow is designed for arbitrary CTF targets and authorized security labs. Juice Shop is supported through an optional compatibility profile for reproducible demonstrations.
 
 ## 2. What the tool can do now
 
-The current version can:
+The live CLI can:
 
-- accept a target URL from the command line or environment configuration
-- check that the target is reachable
-- run a lightweight scanner set serially by default, with the full scanner set available explicitly
-- discover hidden paths, crawled URLs, JavaScript routes, and parameters
-- read Nuclei, ffuf, Katana, and Arjun output
-- convert different scanner formats into one common finding format
-- remove duplicate findings
-- classify every observation with a conservative `primary_class` taxonomy and stable finding ID
-- attach “what this establishes,” “what it does not establish,” related families, and bounded manual next steps
-- identify chain families supported by discovered evidence
-- use an LLM to propose ordered HTTP request steps
-- use a local Ollama model or supported cloud providers
-- use TF-IDF retrieval to send only relevant findings to the model
-- substitute values extracted from earlier responses into later requests
-- extract JSON values, response headers, cookies, and regular-expression matches
-- send JSON, form-encoded, and raw request bodies
-- preserve cookies inside a validation session
-- test status, body text, regular expressions, JSON paths, and headers
-- create JWT candidates locally for supported token workflows
-- retry a curated fallback workflow when the model workflow fails
-- run a second authenticated crawl after selecting one complete session
-- export findings, hypotheses, evidence, metrics, and curl-style examples
-- report confirmed, observed, suspected, failed, and inconclusive outcomes
-- execute workflows step by step through the adaptive executor
-- add live response observations back into the next reasoning pass
-- extract same-origin form actions, links, scripts, and stylesheets from successful HTML responses as reviewable endpoint findings (without submitting or crawling them automatically)
-- recognize flag-shaped values such as `picoCTF{...}` as a marker while ignoring ordinary prose that merely says "flag"
-- use deterministic fallback workflows without an LLM when requested
-- automatically approve eligible, structurally complete Tier A search candidates under the current policy and active target scope, with a scope check before each request
-- retain cited portions of partially cited candidates for review while keeping them out of Tier A, accept valid siblings independently, and replay saved candidate responses offline ([guide](docs/candidate-response-replay.md))
-- capture reviewed Tier A response projections and replay them through the validator with an exclusive no-network response source ([guide](docs/saved-response-replay.md))
-- coordinate saved evidence through candidate generation, Tier A preflight, and optional scoped validation with [`run_lifecycle`](docs/run-lifecycle.md)
-- request one bounded model-generated repair after local repair fails
-- recognize multipart upload forms and run a benign canary upload validation; upload acceptance is reported as observed evidence, not proof of server-side execution
-- promote verified intermediate effects from an otherwise incomplete workflow to `partial_finding` records instead of hiding them under a failed chain
-- report finding-class counts and conservative `coverage_gaps` so an empty class is visible as untested rather than silently absent
+- accept a target URL and enforce an origin-scoped request budget, rate limit,
+  validation reserve, response limits, deadline, and kill switch
+- run Katana and FFUF for initial discovery, then build a deterministic route
+  queue from same-scope observed routes
+- send the queue to Nuclei and Arjun; Arjun does not require a pre-existing
+  query string and omits routes identified as static resources from observed
+  resource metadata
+- verify suspected FFUF SPA fallback routes before adding them as endpoint
+  observations, and report rejected, pending, and budget-skipped routes
+- normalize and deduplicate scanner findings while retaining their sources
+- evaluate mass assignment to privileged access and cross-account object reads
+  using deterministic contracts and application-profile conventions
+- abstain when the route, operation, or final-effect evidence needed by a
+  contract is missing or conflicting
+- validate each bounded request with a separate scope check and keep session
+  state isolated per hypothesis
+- extract response values and test explicit status, body, JSON-path, regex, and
+  header assertions
+- print a beginner-readable summary with chain steps or individual findings,
+  and export evidence and scanner coverage as JSON
+- produce optional model-assisted relationship proposals for review; these
+  proposals do not execute requests or count as confirmed results
+
+The repository also includes offline evidence-assessment and saved-response
+replay utilities. Those workflows are separate from live chain selection.
 
 ## 3. Main idea in one example
 
 ### One-command live run
 
-The complete live pipeline is activated by entering only the target URL:
+Run the complete live pipeline with the target URL and the explicit
+authorization acknowledgment:
 
-    exploit-chain https://authorized-target.example
+    exploit-chain https://authorized-target.example -y
 
-The positional URL selects the live pipeline. With only that argument, the CLI
-discovers every supported scanner binary in `PATH`, enables RAG, uses hybrid LLM
-reasoning, and enables adaptive validation. The command runs reconnaissance,
-normalization, RAG retrieval, LLM chain hypothesis generation, finding-first
-proposals, automated in-scope preflight, bounded validation, evidence grading,
-and the final terminal summary. Missing scanner binaries are shown as
-unavailable. Add explicit flags when you want a partial or deterministic run.
+The positional URL selects the live pipeline. The CLI discovers available
+scanner binaries in `PATH`, enables RAG and hybrid reasoning for advisory
+finding-first proposals, and enables adaptive validation. It runs
+reconnaissance, normalization, deterministic chain-contract binding, automated
+in-scope preflight, bounded validation, evidence grading, and the terminal
+summary. Missing scanner binaries are shown as unavailable. Executable chain
+selection and step construction remain deterministic; model proposals are
+advisory. Without `-y`, the CLI asks the operator to acknowledge authorization
+before making requests.
 
-The current live pipeline has no per-chain, per-request, or final human-review
-prompts. `-y` still acknowledges authorization for the target. A plan proceeds
-when it has executable bounded steps and every route passes the active scope
-preflight. Each request is checked again against the active scope and kill
-switch immediately before execution. Search-generated candidates continue to
-need the existing Tier A structural checks for automatic execution. Candidates
-below Tier A or those that fail readiness checks are held or left unrun, and
-reported without requests. The machine's evidence grade remains the result,
-and no human judgment is recorded or inferred.
+The live pipeline has no human approval or final-review prompts. `-y`
+acknowledges authorization for the target. Only plans built by the two
+deterministic chain contracts enter validation; advisory model proposals and
+other catalogue families do not. Every request passes the active scope and
+kill-switch checks before execution. The final status comes from the machine's
+evidence checks, with no human judgment recorded or inferred.
 
 The terminal summary is the primary user-facing result. It always keeps
 standalone findings visible even when no chain is proposed or no chain is
 confirmed. Each finding includes plain-language meaning, what remains
 unvalidated, and a bounded replay/comparison recipe. Each chain hypothesis
-includes its retrieved RAG finding IDs, observed step results, and copy/paste
+includes its supporting observation IDs, observed step results, and copy/paste
 curl-style validation steps with captured credentials redacted. JSON export via
 `-o` is optional and is for machine review; a separate Markdown report is not
 required for understanding a run.
@@ -314,13 +313,12 @@ and limits alongside standalone findings and chain hypotheses. Guidance is
 general background. Target-specific claims still need evidence from the current
 run.
 
-Adaptive and batch validation execute each plan automatically after the plan
-passes its in-scope preflight. Each step, fallback, alternative, or repaired
-step receives another scope and action-bounds check immediately before it can
-run. Search-generated recipes below the Tier A gate are held and do not
-execute. The JSON report records automated gate decisions separately from
-machine validation results. No reviewer decision is claimed, and the system
-does not treat a proposal or confidence score as proof.
+Adaptive and batch validation execute a bound contract plan after its in-scope
+preflight. Each step receives another scope and action-bounds check immediately
+before it can run. Model-generated search recipes are not part of the live
+execution path. The JSON report records automated gate decisions separately
+from machine validation results. The system does not treat a proposal or
+confidence score as proof.
 
 When LLM reasoning is enabled, a finding-first advisory pass also proposes up to
 five possible relationships or standalone observations from at most 25 finding
@@ -342,7 +340,8 @@ Suppose reconnaissance discovers these routes:
     /users/12
     /users/13
 
-The reasoning stage may suggest this sequence:
+When a selected contract can bind the required operations and response fields,
+it builds and checks a sequence such as:
 
     1. Send a login request.
     2. Extract the returned session token.
@@ -350,7 +349,9 @@ The reasoning stage may suggest this sequence:
     4. Request another user's object.
     5. Check whether the response contains the expected data.
 
-The validator performs the requests in order. It does not assume that the chain works because the endpoints exist. Each request must satisfy its assertions, and the final step must contain an explicit confirmation check.
+The validator performs the bound requests in order. Route presence alone does
+not confirm the chain. Each request must satisfy its assertions, and the final
+step must pass the contract's explicit effect check.
 
 ## 4. Complete backend flow
 
@@ -360,15 +361,11 @@ The validator performs the requests in order. It does not assume that the chain 
         ↓
     Normalization and deduplication
         ↓
-    Chain selection
-        ↓
-    LLM reasoning, fallback planning, and search-candidate generation
+    Deterministic chain-contract selection and binding
         ↓
     Automated scope and action preflight
-      ├─ ordinary family hypotheses → scope-checked automatic validation
-      ├─ eligible Tier A search candidates → current-policy and active-scope preflight
-      │                                    → automatic approval with per-step checks
-      └─ other search candidates → held, reported, and not executed
+        ↓
+    Scope-checked automatic validation
         ↓
     Stepwise HTTP validation and evidence classification
         ↓
@@ -396,17 +393,27 @@ The reconnaissance stage launches the selected command-line scanners.
 | Arjun | Searches for hidden GET and POST parameters |
 
 The default scanner set is Katana followed by FFUF. The stages run serially by
-default to reduce overlapping request bursts. `--aggressive` selects Katana, FFUF,
-Nuclei, and Arjun; `--scanners` lets you choose an exact set. Scanner outputs are
-stored in a run-specific directory under `data/raw/`, so separate runs do not
-overwrite one another. `RECON_CONCURRENCY` defaults to `1`; increasing it opts
-back into parallel scanner traffic. Scanner statuses include completed, empty,
-unavailable, failed, timed_out, missing_output, skipped_no_query_params, disabled, or not_run. Timed-out
-outputs are excluded from normalization. Katana, FFUF, and Nuclei begin at the
-supplied base URL; discovered paths are not fed into those later scanner stages.
-When Arjun is selected, it runs after the other scanners and only when a
-query-parameterized URL is present in the target or their output. It uses the
-first such URL; otherwise its status is `skipped_no_query_params`.
+default to reduce overlapping request bursts; `RECON_CONCURRENCY` controls the
+number of initial scanners allowed to overlap. `--aggressive` selects Katana,
+FFUF, Nuclei, and Arjun; `--scanners` lets you choose an exact set. Scanner
+outputs are stored in a run-specific directory under `data/raw/`. After Katana
+and FFUF complete, the pipeline builds a deterministic, same-scope route queue
+from the supplied URL and their route evidence. Query values and fragments are
+removed before follow-up scanning. Nuclei receives the queue as a target list;
+Nuclei matches can add routes before Arjun runs. Arjun receives a batch of
+queued routes even when they have no query string. Its input omits routes
+identified as scripts, stylesheets, or static media from observed metadata;
+unknown or mixed route evidence stays eligible.
+
+Suspected FFUF SPA routes are checked against the supplied target's response.
+Routes returning the same shell are excluded from follow-up endpoint scanning;
+404/410 routes are rejected; differing responses can enter the queue. Network,
+response-limit, and budget interruptions remain pending or are reported as
+skipped. Scanner status includes completed, empty, unavailable, failed,
+timed_out, missing_output, skipped_due_to_budget, disabled, or not_run. The
+report lists routes submitted and skipped for each follow-up scanner and counts
+metered requests. Nuclei and Arjun do not expose reliable per-route completion,
+so the report does not claim that every submitted route was examined.
 
 Use `--scope config/scope.yaml` to apply a versioned YAML scope contract. Start
 from [`config/scope.example.yaml`](config/scope.example.yaml) and replace the
@@ -467,78 +474,61 @@ source `profile`; the report labels it as operator-declared and not independentl
 reached by a scanner. Route-gated plans may use either source while keeping
 that provenance visible.
 
-For ffuf, three or more distinct HTML HTTP 200 paths with the same response length, word count, and line count are grouped as a suspected SPA fallback. The grouped paths are omitted from endpoint reasoning and planning, and validation skips an exact matching path with a failed `spa_fallback_route` observation. This signature is a conservative body-free heuristic; the report retains the route list and signature for review.
+For ffuf, three or more distinct HTML HTTP 200 paths with the same response
+length, word count, and line count are grouped as suspected SPA fallbacks. The
+pipeline compares each in-scope candidate response with the supplied target's
+shell response. A differing response becomes an endpoint observation; a shell
+match is excluded from follow-up endpoint scanning; a 404/410 is rejected; and
+network, response-limit, or budget interruptions remain explicitly pending or
+skipped. The detailed report retains each route's verification result. A
+different response establishes route behavior only; it does not establish a
+vulnerability.
 
 Chain outcome summaries do not count a successful status-only response from a static asset as partial evidence. A meaningful intermediate result on an application route can still be reported as partial while final impact remains unconfirmed.
 
 ### 4.4 Chain selection
 
-The project contains chain definitions for common CTF patterns. Examples include authentication bypass followed by IDOR, JWT weakness followed by privilege escalation, mass assignment followed by admin access, path traversal followed by secret disclosure, SSRF followed by internal service access, CORS weakness followed by authenticated data exposure, open redirect followed by authentication data theft, account modification through IDOR, SSTI probing, PHP type confusion, insecure deserialization probing, race-condition probing, GraphQL introspection followed by BOLA, and prototype pollution followed by privilege escalation.
+The wider catalogue contains research and advisory patterns, but the unattended
+live pipeline currently evaluates only two deterministic contracts: mass
+assignment leading to privileged access, and cross-account object reads. A
+contract binds its request slots to in-scope observed operations and selected
+profile conventions, then requires an explicit final-effect check. A model does
+not select a chain or construct executable steps. If routes, operation details,
+or profile conventions needed by a contract are missing or conflict, the tool
+abstains.
 
-For a generic target, the tool checks findings for supporting signals before asking the model to reason about a chain. A target with no GraphQL evidence does not cause a GraphQL chain to be generated. This reduces irrelevant requests and model calls.
-
-PHP-named chain families are suppressed when recorded response technology or known Juice Shop API routes identify a non-PHP stack. LLM plans and repairs are restricted to paths found by reconnaissance or explicitly declared by the selected profile; a path from neither source is rejected.
-
-The chain list is configurable in config/settings.py.
+`LIMITED_AUTOMATED_CHAIN_TYPES` in `config/settings.py` controls the unattended
+chain families. The broader catalogue can contain advisory or research patterns
+without making them executable in the live pipeline.
 
 ### 4.5 Reasoning stage
 
-The reasoning module receives the selected findings and a chain description. It asks the model to return a structured plan containing a confidence value, an explanation, ordered request steps, methods and paths, headers and bodies, expected response conditions, and extraction rules for values needed later.
+The live pipeline does not ask a model to select a chain or build executable
+steps. Deterministic contracts check structured observations and any selected
+application profile, then bind their request slots to observed operations. If a
+required route, method, field, or effect check cannot be bound, the contract
+abstains. This keeps missing information from turning into a guessed request.
 
-The model is instructed to use paths found during reconnaissance. The tool sanitizes the response before execution and keeps a curated fallback workflow for each supported chain family. Deterministic fallbacks are execution-gated: a fallback is not run unless every HTTP route in that plan is bound to a route observed in the current run. This prevents example paths from becoming challenge-specific probing.
-
-The confidence value controls which plan is tried first. A high-confidence model plan is tried before the fallback. A lower-confidence plan keeps the fallback as the primary attempt while retaining the model plan as a backup.
-
-When RAG mode is enabled, findings are converted into in-memory TF-IDF vectors. The
-most relevant findings are selected separately for each chain definition and sent to
-the model. A separate tag-and-text retrieval selects a few cited OWASP guidance
-records from a small local catalog. Both retrieval results are recorded on the
-hypothesis and shown in the CLI. The live pipeline does not use a persistent
-embedding database; the finding index is rebuilt from the current run's findings.
+RAG and hybrid reasoning support the separate finding-first advisory pass. It
+retrieves relevant finding and background records to describe possible
+relationships; those proposals do not choose or modify executable chain plans.
+The live pipeline does not use a persistent embedding database; the finding
+index is rebuilt from the current run's findings.
 
     exploit-chain http://challenge.local:8000 --rag -y
 
 The adaptive executor is enabled by default. It executes one in-scope request
-step, records the response, updates the live finding set, and asks the model to
-continue the plan or stop after the observation. This ReAct decision is limited
-to three decisions per hypothesis. It cannot add or rewrite requests. The
-existing bounded repair path may propose a replacement after a failure, and the
-automated scope and action preflight runs before that replacement can execute.
-Use fallback mode when you want deterministic planning without model calls:
+step at a time and records the response. The live CLI uses deterministic
+continuation and does not use model-generated repair or continuation decisions.
+Use `--no-adaptive` to run the batch validator for comparison.
 
-    exploit-chain http://challenge.local:8000 --reasoning-mode fallback -y
+The live CLI disables model generation, repair, and continuation for executable
+plans. Lower-level APIs may expose optional model controls, but they are not
+used by the unattended command described here:
 
-Use --no-adaptive to run the batch validator for comparison.
-
-After a successful authentication path, the optional authenticated second pass
-gets its own plan and step preflights. Each request is checked as it runs.
-
-The LLM's continue-or-stop decision is limited to already preflighted steps.
-Whether it catches ambiguous or contradictory responses better than a
-deterministic assertion rule is an open empirical question. The benchmark phase
-will compare both under the same evidence and request budget.
-
-Use `--continuation-policy deterministic` to continue after a successful step
-only when at least one assertion ran and all recorded assertions passed; missing
-or ambiguous assertions stop continuation. Failed steps still follow the
-existing bounded repair logic. Both options use the adaptive executor;
-the model's separate repair path has its own control.
-LLM generation, repair, and continuation can be controlled independently with
-`--use-llm-generation`, `--use-llm-repair`, and `--use-llm-continuation`
-(or their `--no-use-llm-*` counterparts). Each defaults according to the
-reasoning mode. For example, fallback generation with LLM continuation uses
-`--reasoning-mode fallback --use-llm-continuation`. If LLM continuation is
-selected but disabled, the CLI warns: successful steps proceed without a
-continuation decision. The report records the effective controls and warning.
-
-The LLM sees assertion names, pass/fail results and strengths, response status,
-error category, route, reference count and variable names. It does not receive
-the full response body or raw response headers for its continuation decision.
-The deterministic rule accepts passing weak assertions; the LLM may choose
-differently. A comparison measures decisions with this bounded information.
-The reports record the selected policy and continuation decisions. A fair
-comparison also requires matched proposals, initial state, reviewer decisions,
-and request budgets; choosing the flag alone does not establish these.
+The validator continues only when the contract's assertions and state
+dependencies permit the next bound step. Missing or ambiguous assertions stop
+the chain; bounded request and scope checks still apply before each step.
 
 Successful HTML responses also contribute bounded, same-origin discovery
 evidence. The executor records form actions (including method and input names),
@@ -556,25 +546,11 @@ retry is capped at 20 discovered references per hypothesis and never applies to
 mutating methods or cross-method form guesses. JavaScript and CSS contents are
 not parsed for routes; only their HTML references are recorded.
 
-Multipart forms with a file input activate the `file_upload_to_rce` family. Its
-automatic probe sends only a harmless text canary through the discovered field.
-It never uploads a shell, attempts command execution, or labels acceptance as
-RCE; an execution workflow requires separate authorization and an exact final
-assertion.
-
-Human approval covers this bounded upload action as a whole. The prompt shows
-the upload path, each configured filename and media type, and the request
-budget: at most one POST per variant plus up to four same-scope retrieval GETs
-per accepted variant, stopping early if the marker appears. A path disclosed
-by a POST response is not known in advance; it is scope-checked and shown in
-the recorded observation once discovered. This is one preflighted plan step, not
-one prompt per internal request.
-
-In hybrid mode, a failed step first receives a deterministic repair. If that
-does not work, the model receives only the failed step, its response evidence,
-the remaining steps, and relevant findings. It can return a small replacement
-workflow. The repair budget is bounded so a live run does not repeatedly ask the
-model or resend the same request.
+HTML forms and same-origin references discovered in successful responses are
+recorded as bounded observations; the executor does not submit those forms.
+File-upload, race, and other catalogue families are outside the two-family
+unattended validation scope. The main live CLI uses deterministic continuation
+and no model-generated repair.
 
 ### 4.6 HTTP validation stage
 
@@ -662,11 +638,10 @@ headers, and exact effect checks. It abstains when those details are absent or
 imported security metadata conflicts. Other catalogue families, including the
 profile-described unsigned-JWT check, are not auto-preflighted.
 
-For model-generated validation candidates, the parser requires a class from a
-closed set and checks it before any automatic approval. Only `basket_idor` is
-eligible for the candidate Tier A auto-approval path. Other known classes are
-held before a request; unknown classes are rejected by the parser. This gate
-does not add target routes or response fields to shared execution logic.
+The live pipeline does not execute model-generated validation candidates. Its
+automated scope is limited to the two deterministic contracts described above;
+other known chain families may appear in advisory or research workflows but do
+not enter unattended validation.
 
 This is not a claim that an arbitrary URL alone can expose every chain. Targets
 with workflows the scanners cannot describe need a matching OpenAPI/HAR route
@@ -700,7 +675,12 @@ example `LLM_PROVIDER=gemini` and `LLM_MODEL=gemini-3.1-flash-lite`.
     OLLAMA_BASE_URL=http://localhost:11434
     OLLAMA_MODEL=llama3.2
 
-The client has timeouts, retry handling, provider fallback, and JSON response parsing. Groq GPT-OSS requests use low reasoning effort so the answer remains within the output budget. If a Groq account rejects server-side JSON mode, the client retries once with the JSON-only prompt and parses the returned object. If the model is unavailable, curated workflows can still be generated from the findings.
+The client has timeouts, retry handling, provider fallback, and JSON response
+parsing. Groq GPT-OSS requests use low reasoning effort so the answer remains
+within the output budget. If a Groq account rejects server-side JSON mode, the
+client retries once with a JSON-only prompt. Model availability affects the
+advisory finding-first proposals; deterministic executable chain plans do not
+depend on a model response.
 
 ## 7. Configuration
 
@@ -768,17 +748,17 @@ findings do not establish that the target is secure.
 The JSON remains the machine-readable source of truth; existing JSON reports can
 also be rendered later with `exploit-chain report report.json -o report.md`.
 
-The validation summary grades recorded evidence separately from the human decision
-and legacy hypothesis status.
+The validation summary grades recorded evidence separately from the legacy
+hypothesis status. The unattended live run does not collect a human validation
+decision.
 E0 means no strong, specific passing assertion was recorded and is `unsubstantiated`;
 E1 means a strong assertion was observed once; E2 requires a strong final-effect assertion
 and a distinct successful independent observation. A source label by itself does not count
-as corroboration. Only E2 is shown as `verified`. A hypothesis can retain status
-`confirmed` for backward compatibility while still requiring evidence review; the report
-lists the missing requirement and explicitly says when it is not independently verified.
-Without `--lab-oracle`, the validator has no independent effect oracle. Human approval
-records that the reviewer allowed a proposal and its steps to proceed. It does not
-independently establish that the proposed chain is true.
+as corroboration. Only E2 is shown as `verified`. A chain can have status
+`confirmed` when its contract's final-effect assertion passes, while still
+needing the distinct corroborating observation required for E2. Without
+`--lab-oracle`, the validator has no separate seeded lab oracle; the contract's
+response assertions remain the basis for its result.
 
 Findings also carry their own evidence grade, separate from chain evidence. A
 single specific Nuclei match can be E1; endpoint reachability or a status 200/201
@@ -955,18 +935,29 @@ negative. Its 50% precision and recall are expected fixture results.
 
 ## 10. Current limitations
 
-The tool is a working workflow prototype, but several areas need further work for reliable use across many different CTF frameworks:
+The live CLI is an unattended, limited-scope pipeline. Its current confirmed
+chain scope is two deterministic contracts, not the full catalogue or all web
+vulnerability classes:
 
-- fallback workflows cover common patterns and cannot understand every custom request schema; unbound fallback routes are deliberately skipped rather than guessed
-- generic mode cannot always infer JSON, form, multipart, or field-name conventions
-- some chains currently produce probes rather than complete exploitation checks
-- the guided race fallback sends one sequential POST and checks an accepted status only; it records no state readback and cannot reach E1. A separate concurrent-burst executor requires an explicit final-effect assertion and is not wired into that guided fallback
-- SSTI arithmetic evaluation is supported, while engine-specific command verification is not complete
-- deserialization parser responses do not prove code execution
-- scanner files, including the second crawl, use a directory per run. Detailed reports include its path. Summary reports omit it.
-- benchmark recall depends on target-specific ground truth. The label_coverage field counts labelled families with and without proposals.
-- browser-only behavior such as stored XSS is outside the HTTP executor
-- the tool does not yet provide an interactive request editor or replay shell
+- a URL alone may not reveal the methods, input fields, response fields,
+  account roles, or object ownership needed to bind a contract; an application
+  profile and an OpenAPI/HAR route inventory can supply some of that context
+- route reachability is only a discovery signal. The contracts abstain when a
+  required operation or final-effect check cannot be grounded in observations
+  and profile data
+- scanner coverage is incomplete by design: Nuclei and Arjun do not provide
+  reliable per-route completion, unavailable scanners and request limits reduce
+  coverage, and route differences do not establish vulnerabilities
+- fixtures exercise deterministic binding and validation on two application
+  shapes, but do not establish scanner discovery accuracy across arbitrary
+  targets
+- individual scanner findings are not all given a separate active validation
+  request; they can remain unvalidated when no chain contract applies
+- the scope and kill switch block later requests, but a request already sent
+  upstream may finish before the stop takes effect
+- browser-only behavior such as stored XSS and WebSocket workflows remain
+  outside the HTTP executor
+- benchmark recall depends on target-specific ground truth
 
 ## 11. Further scope
 
@@ -983,17 +974,18 @@ themselves. For example:
 
 ### Better target understanding
 
-- parse HTML forms and infer field names
-- import raw HTTP requests
-- learn request formats from captured traffic
+- use captured HTML form fields and HAR/OpenAPI operations to improve contract
+  binding
+- support additional safe route and request-evidence import formats
 - automatically discover and validate GraphQL schemas
 - identify public and authenticated routes
 
 ### Stronger chain execution
 
+- add more chain families only with explicit prerequisites, bindings, and
+  final-effect checks
 - add conditional workflow branches
 - connect the concurrent-burst executor to a guided race workflow with a safe, explicit final-effect check
-- add multipart file-upload support
 - support CSRF token refresh and session renewal
 - extend multi-session IDOR coverage to more application-specific object and account workflows
 - compare object state before and after a request
@@ -1002,18 +994,15 @@ themselves. For example:
 
 ### Better reasoning
 
-- feed response observations into a bounded repair loop
-- let the model choose the next scanner based on evidence
 - use a persistent finding index across runs
 - add local vulnerability knowledge packs
-- rank plans using observed evidence as well as model confidence
-- reduce duplicate prompts across related chain families
+- improve advisory relationship proposals without letting them choose or build
+  executable plans
 
 ### Better CTF workflow
 
 - add doctor, recon, plan, run, replay, and report subcommands
 - support pause and resume for long scans
-- add request budgets and an overall run deadline
 - add Burp Suite and ZAP proxy support
 - add configurable flag patterns and flag extraction
 - store every request and response in a replayable trace
@@ -1028,7 +1017,10 @@ themselves. For example:
 
 ## 12. Testing status
 
-The repository contains offline tests for normalization, scanner orchestration, confidence parsing, LLM response cleanup, variable extraction, request assertions, JWT creation, fallback behavior, authentication context detection, isolated sessions, unresolved dependencies, and target profiles.
+The repository contains offline tests for normalization, scanner orchestration,
+deterministic chain binding, request budgets, variable extraction, request
+assertions, authentication context, isolated sessions, unresolved dependencies,
+and target profiles.
 
 Run them with:
 
@@ -1040,9 +1032,14 @@ The tests verify backend logic without requiring a live target. End-to-end resul
 
 See [Evidence and confidence review](QUALITY.md) for phases 6 and 8, including private summaries, reviewer grades and comparisons between saved reports.
 
-The current project provides a modular pipeline for reconnaissance, finding normalization, model-assisted chain planning, stateful HTTP validation, JWT helper actions, and report generation.
+The current project provides a modular pipeline for reconnaissance, finding
+normalization, deterministic binding for two chain contracts, stateful HTTP
+validation, advisory finding relationships, and report generation.
 
-Its main value for CTF practice is the connection between discovery and proof. The tool does not stop at listing isolated scanner findings. It attempts to construct a sequence, carries real values between requests, records evidence from every step, and separates an interesting probe from a confirmed final effect.
+The live pipeline connects observed routes and operations to bounded contract
+checks. It carries extracted values between requests, records evidence from
+each step, and distinguishes an incomplete or failed probe from a chain whose
+final effect check passed.
 
 
 ### Approve a referrer-policy check after scanning
