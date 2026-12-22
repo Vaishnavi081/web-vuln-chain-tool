@@ -436,6 +436,11 @@ def generate_hypotheses(
                 source=primary_source,
                 fallback_steps=backup_steps,  # ← restored: validator's backup mechanism works
                 principal_context=dict(known_principal),
+                # Profile-bound workflows can carry runtime-only values used by
+                # their steps (for example, two fresh test-account credentials).
+                # The agentic path rebuilds the hypothesis after choosing the
+                # LLM/fallback steps, so preserve those values from the fallback.
+                runtime_secrets=dict(fallback.runtime_secrets) if fallback else {},
                 rag_context=_retrieval_context(
                     chain_type, findings, relevant_findings, guidance=guidance,
                 ),

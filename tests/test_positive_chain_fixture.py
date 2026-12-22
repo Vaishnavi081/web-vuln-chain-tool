@@ -4,6 +4,7 @@ import yaml
 from fixtures.positive_chain.server import PositiveMassAssignmentServer
 from fixtures.positive_chain.portable_idor import PortableIdorServer
 from config.profiles import get_profile
+from reasoning import agentic_loop
 from reasoning.react_loop import generate_hypotheses
 from validation.adaptive import run_adaptive
 from validation.evidence import evidence_assessment
@@ -130,6 +131,42 @@ def test_multi_session_idor_confirms_owner_marked_read_with_two_regular_users():
         assert hypothesis.principal_context["principal_role"] == "customer"
         assert "owner_password" not in hypothesis.to_dict()
         assert hypothesis.runtime_secrets == {}
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=2)
+
+
+def test_agentic_multi_session_idor_preserves_profile_credentials_and_confirms(monkeypatch):
+    """The RAG path must retain the fallback's runtime-only account values."""
+    server = PositiveMassAssignmentServer(("127.0.0.1", 0))
+    worker = Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+
+    monkeypatch.setattr(
+        agentic_loop, "ask_llm",
+        lambda *_args, **_kwargs: '{"confidence": 0.0, "steps": []}',
+    )
+    monkeypatch.setattr(agentic_loop, "LLM_RATE_LIMIT_DELAY", 0)
+    monkeypatch.setattr(agentic_loop, "retrieve_guidance", lambda *_args, **_kwargs: [])
+
+    try:
+        hypotheses = agentic_loop.generate_hypotheses(
+            _idor_findings(base_url), target_chains=["multi_session_idor_read"],
+            profile="test-fixture", use_rag=True, use_llm=True,
+        )
+        assert len(hypotheses) == 1
+        hypothesis = hypotheses[0]
+        assert hypothesis.runtime_secrets.keys() >= {
+            "owner_email", "owner_password", "actor_email", "actor_password",
+            "owner_marker",
+        }
+        assert "owner_email" not in hypothesis.to_dict()
+
+        assert validate_hypothesis(hypothesis, base_url)
+        assert hypothesis.status == "confirmed"
+        assert hypothesis.evidence[-1]["confirmation_ok"] is True
     finally:
         server.shutdown()
         server.server_close()
