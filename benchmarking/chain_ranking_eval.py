@@ -20,8 +20,48 @@ def _path_key(path):
     return json.dumps(list(path), ensure_ascii=False, separators=(",", ":"))
 
 
+def _stratified_metrics(rows, judged, path_key, cutoffs, fields):
+    """Compute judged-prefix precision separately for each observed row group."""
+    result = {}
+    for field in fields:
+        groups = {}
+        values = {}
+        for row in rows:
+            present = field in row
+            value = row.get(field)
+            group_key = json.dumps(
+                {"present": present, "value": value}, sort_keys=True,
+                ensure_ascii=False, allow_nan=False, separators=(",", ":"),
+            )
+            groups.setdefault(group_key, []).append(row)
+            values[group_key] = {"present": present, "value": value if present else None}
+        strata = []
+        for group_key, group_rows in sorted(groups.items()):
+            paths = [_canonical_path(row.get(path_key), "Stratified ranking path")
+                     for row in group_rows]
+            metrics = {}
+            for cutoff in cutoffs:
+                top = paths[:cutoff]
+                keys = [_path_key(path) for path in top]
+                judged_top = [key for key in keys if key in judged]
+                relevant_top = sum(judged.get(key) is True for key in judged_top)
+                metrics[str(cutoff)] = {
+                    "returned_count": len(top),
+                    "judged_count": len(judged_top),
+                    "unjudged_count": len(top) - len(judged_top),
+                    "relevant_count": relevant_top,
+                    "precision": (round(relevant_top / len(top), 6)
+                                  if top and len(judged_top) == len(top) else None),
+                }
+            strata.append({"value": values[group_key], "candidate_count": len(group_rows),
+                           "metrics_at_k": metrics})
+        result[field] = strata
+    return result
+
+
 def evaluate(ranking_path: Path, labels_path: Path, *, results_key="chains",
-             path_key="path", score_field="ranking_score", cutoffs=(1, 5, 10)):
+             path_key="path", score_field="ranking_score", cutoffs=(1, 5, 10),
+             stratify_by=()):
     """Evaluate one saved ranking without treating unjudged paths as negatives.
 
     Precision is returned only when every candidate in the requested prefix is
@@ -40,6 +80,10 @@ def evaluate(ranking_path: Path, labels_path: Path, *, results_key="chains",
         raise ValueError("path_key must be a nonempty string")
     if not isinstance(score_field, str) or not score_field.strip():
         raise ValueError("score_field must be a nonempty string")
+    if (not isinstance(stratify_by, (list, tuple))
+            or any(not isinstance(field, str) or not field.strip() for field in stratify_by)
+            or len(set(stratify_by)) != len(stratify_by)):
+        raise ValueError("stratify_by must contain unique nonempty field names")
     if not isinstance(labels, dict) or labels.get("schema_version") != 1:
         raise ValueError("Labels must use schema_version 1")
     dataset_id = labels.get("dataset_id")
@@ -147,9 +191,14 @@ def evaluate(ranking_path: Path, labels_path: Path, *, results_key="chains",
         },
         "judgment_sources": sorted(sources),
         "metrics_at_k": metrics,
+        "stratified_precision_at_k": _stratified_metrics(
+            ranked_rows, judged, path_key, cutoffs, stratify_by,
+        ),
         "metric_notes": [
             "Ranking list order is treated as rank order.",
             "Precision is null when any candidate in the prefix is unjudged.",
+            "Stratified precision uses the first K candidates within each observed group and is null when that group prefix has unjudged candidates.",
+            "Stratification uses ranking metadata only; labels remain path judgments and must be collected without exposing those metadata fields.",
             "Known-positive recall uses only relevant paths in the labels file; it does not estimate undiscovered positives.",
             "Scores are reported as ties only and are not interpreted as probabilities.",
         ],
@@ -166,11 +215,14 @@ def main(argv=None):
     parser.add_argument("--score-field", default="ranking_score")
     parser.add_argument("--k", type=int, action="append", dest="cutoffs",
                         help="Evaluation cutoff; repeat as needed (default: 1, 5, 10)")
+    parser.add_argument("--stratify-by", action="append", default=[],
+                        help="Ranking-row metadata field for separate precision@K strata; repeat as needed")
     args = parser.parse_args(argv)
     try:
         result = evaluate(args.ranking, args.labels, results_key=args.results_key,
                           path_key=args.path_key, score_field=args.score_field,
-                          cutoffs=args.cutoffs or (1, 5, 10))
+                          cutoffs=args.cutoffs or (1, 5, 10),
+                          stratify_by=args.stratify_by)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8") as stream:
             json.dump(result, stream, indent=2)

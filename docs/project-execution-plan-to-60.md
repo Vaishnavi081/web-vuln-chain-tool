@@ -7,6 +7,10 @@ when an artifact or run meets a stated acceptance condition. The percentage
 weights are subjective project tracking; they are not a measured probability
 of completion.
 
+The capability catalog is sequenced in the
+[solo researcher roadmap](solo-research-roadmap.md). This work order keeps its
+measurement and saved-response prerequisites ahead of additional feature work.
+
 ## Current baseline from the repository
 
 - Two post-hoc positive-control replays exist: Basket IDOR and Forged Review.
@@ -37,13 +41,14 @@ of completion.
 
 | Order | Work | Dependency | Done when | Evidence to save |
 |---|---|---|---|---|
-| 1 | Add a labeled ranking evaluation set | Saved findings and explicit review labels; no model provider required | At least two positive chains and a reviewed set of competing paths, including decoys. Report candidate count, label counts, top-1 hit, P@K, recall@K where labels support it, and ranking ties. Keep fixture-derived labels marked post-hoc. | Versioned input hashes, annotation instructions, per-path labels, ranking output, metric script and results |
-| 2 | Check structural rules with paired cases | Existing graph rules | For each closed rule, save one valid and one deliberately violating input (cross-host and exact predicate mismatch). Confirm the valid case is retained and the violation is rejected; report this as rule conformance, separately from rank quality. | Paired input/output artifacts and a short audit report |
-| 3 | Establish a parseable generation run | A provider that can be called; frozen prompt and policy versions recorded per run | A single candidate response parses locally and records provider, model, prompt and policy hashes, attempt count, accepted, partial and rejected candidate counts, tier, readiness and sanitized errors. Do not count provider retries as new evidence inputs. | Generation record plus normalized candidate artifact or sanitized failure record |
-| 4 | Exercise the Tier A path on F1 | Order 3 returns an eligible Tier A recipe; Juice Shop remains explicitly in scope | Preserve the generated recipe without edits; run the existing scope and per-request checks; record automatic approval decisions and final E1 assertions. Any reviewer edit becomes a separate run. | Candidate hash, scoped execution log, requests and responses under existing redaction policy, decision record and E1 summary |
-| 5 | Measure the second class and small cohort | Orders 3–4; four held-out evidence bundles in the existing plan | F1 either reaches E1 unedited or is reported as a failed/zero-yield input. Complete the pre-registered four-input cohort before reporting yield. Report per-input generation, Tier A and review-ready counts; report E1 separately. | Updated cohort table linked to immutable per-input records |
-| 6 | Wrap live evidence and execution in one run lifecycle | Existing capture, candidate, approval and validation modules | A run can move through capture → candidate generation → parse/audit → tier → gated execution → E1 summary with durable stage status, provenance, and a safe stop on provider, scope, parse, or assertion failure. First run against the local target only. | Lifecycle design, one end-to-end local run, stage-by-stage report and failure-path records |
-| 7 | Add streaming detection only after lifecycle is stable | Order 6 and a concrete event source | Streaming boundary events are detected from captured observations, deduplicated, and routed into the same review and scope gates. No event bypasses approval or per-request scope checks. | Replayable event fixture, event-to-finding trace, duplicate and fail-closed results |
+| 1 | Add a blinded labeled ranking evaluation set | Saved rankings and independent path judgments | Judge positive paths and matched decoys without scores, tier, partial state, or citation warnings. Report label coverage and precision@K by requested strata; do not call unjudged paths negative. | Versioned ranking digest, blind annotation packet, judgments, stratified results |
+| 2 | Add `SavedResponse` capture and offline HTTP replay | Existing validator assertion language and one local fixture | Capture status, bounded headers, and only recipe-referenced JSON paths; bind to candidate and recipe hashes. Replay through the existing assertion code with zero network calls and label results as recorded-response replay. | Schema, response fixture, no-network replay report, redaction review |
+| 3 | Check structural rules with paired cases | Existing graph rules | For each closed rule, save one valid and one deliberately violating input (cross-host and exact predicate mismatch). Report rule conformance separately from rank quality. | Paired input/output artifacts and a short audit report |
+| 4 | Establish a parseable generation run | Frozen prompt/policy and a provider call with destination authorization | A single response records provider, model, prompt/policy hashes, attempts, accepted/partial/rejected counts, tier, readiness, and sanitized errors. | Generation record plus normalized candidate artifact or sanitized failure |
+| 5 | Exercise the Tier A path on F1 | Order 4 returns an eligible recipe; Juice Shop remains explicitly in scope | Preserve the recipe; use the current scope and per-request checks; record approval decisions and E1 assertions. Keep offline replay results distinct from new live observations. | Candidate hash, response/replay provenance, decision record, E1 summary |
+| 6 | Measure the second class and small cohort | Orders 1, 4, and 5; four held-out evidence bundles | Complete the registered cohort, including provider failures and zero-candidate inputs. Report per-input generation, Tier A, readiness, E1, and ranking metrics separately. | Immutable per-input records and cohort table |
+| 7 | Complete the run lifecycle around capture and replay | Existing capture, candidate, approval, and validation modules | Coordinate capture → generation/replay → audit → gated execution → report with durable status, hashes, and safe stop behavior. | Stage-by-stage local run and failure-path records |
+| 8 | Add streaming only after lifecycle is replayable | Order 7 and a concrete event source | Events are deduplicated and routed through the same review and scope gates. | Replayable event fixture, event trace, duplicate and fail-closed results |
 
 ## Execution details
 
@@ -55,7 +60,10 @@ with its label contract and command documented in
 [`chain-ranking-evaluation.md`](chain-ranking-evaluation.md). It binds labels
 to an exact ranking digest, reports score ties, leaves precision undefined
 when ranked candidates are unjudged, and accepts arbitrary dataset and finding
-IDs. This completes the evaluation-tooling portion of order 1. The labeled
+IDs. It now also reports precision@K by arbitrary ranking metadata fields,
+which supports later review-tier and partial-citation analysis after blind
+judgments are frozen. This completes more of the evaluation-tooling portion of
+order 1, but the labeled
 candidate set is still outstanding: the repository has no blinded decoy labels,
 so no new precision or ranking-quality result is claimed.
 
@@ -93,7 +101,7 @@ offline replay of validation responses is therefore not implemented or
 claimed. A labeled decoy set is also still outstanding, so ranking calibration
 remains blocked on independent path judgments.
 
-### 1. Separate rule tests from rank calibration
+### 1. Separate rule controls from rank calibration
 
 Do not add rejected cross-host or predicate-mismatch paths to the 2,844-path
 ranking denominator: the current builder correctly excludes them before
@@ -107,7 +115,15 @@ The existing single-candidate replays give no meaningful P@K discrimination.
 Report their known-path hit separately. Do not pool them with the 2,844-path
 graph output as though they share a candidate universe.
 
-### 2. Resolve provider failure without changing the measurement protocol
+### 2. Capture and replay only bounded response projections
+
+The F1 fixture does not contain the JSON values needed to replay candidate
+assertions. Add a versioned fixture and bind it to the candidate and recipe
+hashes. Store only referenced paths and the headers used by assertions. Offline
+replay must invoke the current validator assertion code through a no-network
+transport and preserve its provenance as recorded evidence.
+
+### 4. Resolve provider failure without changing the measurement protocol
 
 Keep the frozen prompt, audit policy and F1 evidence hash unchanged while
 diagnosing generation. First use a saved response or local stub to check the
@@ -117,7 +133,7 @@ secrets. If a provider returns a parseable candidate, classify that response
 with the frozen local audit. Record any prompt or policy edits as a new
 version, and restart the held-out batch if those edits use F1 evidence.
 
-### 3. Validate only after generation succeeds
+### 5. Validate only after generation succeeds
 
 Run a generated Tier A recipe only against the already scoped local Juice Shop
 target. Preserve the unedited candidate and its hash. Keep approval events,
@@ -125,7 +141,7 @@ per-request scope checks, response redaction and fail-closed behavior in the
 existing execution path. The gate is an E1 assertion on the intended effect;
 Tier A classification or auto-approval alone does not count as validation.
 
-### 4. Build the live lifecycle in small, auditable stages
+### 7. Build the live lifecycle in small, auditable stages
 
 The first orchestration milestone should coordinate existing modules and save
 stage outcomes; it should not create a second implementation of generation,
