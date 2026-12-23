@@ -1,0 +1,429 @@
+{
+  "cases": {
+    "branching_multiple_resources": {
+      "dimensions": [
+        "multiple_resources",
+        "branching_workflow",
+        "array_response"
+      ],
+      "expected_correlation_statuses": [
+        "unique_temporal_recurrence",
+        "unique_temporal_recurrence"
+      ],
+      "expected_dependency_candidates": [
+        {
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_path",
+          "producer_finding_id": "HAR-0000"
+        },
+        {
+          "consumer_finding_id": "HAR-0002",
+          "correlation_kind": "response_to_path",
+          "producer_finding_id": "HAR-0000"
+        }
+      ],
+      "expected_max_workflow_nodes": 2,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "path_segment"
+        }
+      ],
+      "split": "holdout"
+    },
+    "letters_only_uuid": {
+      "dimensions": [
+        "uuid_format_boundary"
+      ],
+      "expected_correlation_statuses": [],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "excluded",
+          "format": "letters_only_hex_uuid",
+          "input_location": "json_body"
+        }
+      ],
+      "split": "holdout"
+    },
+    "long_background_heavy_chain": {
+      "dimensions": [
+        "long_capture",
+        "background_traffic",
+        "three_operation_chain"
+      ],
+      "expected_correlation_statuses": [
+        "unique_temporal_recurrence",
+        "unique_temporal_recurrence"
+      ],
+      "expected_dependency_candidates": [
+        {
+          "consumer_finding_id": "HAR-0013",
+          "correlation_kind": "response_to_json_body",
+          "producer_finding_id": "HAR-0000"
+        },
+        {
+          "consumer_finding_id": "HAR-0015",
+          "correlation_kind": "response_to_path",
+          "producer_finding_id": "HAR-0013"
+        }
+      ],
+      "expected_max_workflow_nodes": 3,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "json_body"
+        },
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "path_segment"
+        }
+      ],
+      "split": "holdout"
+    },
+    "missing_mime_json_response": {
+      "dimensions": [
+        "missing_mime_type",
+        "json_shape_detection"
+      ],
+      "expected_correlation_statuses": [
+        "unique_temporal_recurrence"
+      ],
+      "expected_dependency_candidates": [
+        {
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_json_body",
+          "producer_finding_id": "HAR-0000"
+        }
+      ],
+      "expected_max_workflow_nodes": 2,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "json_body"
+        }
+      ],
+      "split": "holdout"
+    },
+    "nested_array_json_consumer": {
+      "dimensions": [
+        "nested_json",
+        "producer_consumer"
+      ],
+      "expected_correlation_statuses": [
+        "unique_temporal_recurrence"
+      ],
+      "expected_dependency_candidates": [
+        {
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_json_body",
+          "producer_finding_id": "HAR-0000"
+        }
+      ],
+      "expected_max_workflow_nodes": 2,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "nested_json"
+        }
+      ],
+      "split": "holdout"
+    },
+    "nested_json_chain_with_background": {
+      "dimensions": [
+        "background_request",
+        "nested_json",
+        "three_operation_chain"
+      ],
+      "expected_correlation_statuses": [
+        "unique_temporal_recurrence",
+        "unique_temporal_recurrence"
+      ],
+      "expected_dependency_candidates": [
+        {
+          "consumer_finding_id": "HAR-0002",
+          "correlation_kind": "response_to_json_body",
+          "producer_finding_id": "HAR-0000"
+        },
+        {
+          "consumer_finding_id": "HAR-0003",
+          "correlation_kind": "response_to_path",
+          "producer_finding_id": "HAR-0002"
+        }
+      ],
+      "expected_max_workflow_nodes": 3,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "json_body"
+        }
+      ],
+      "split": "development"
+    },
+    "numeric_five_digits": {
+      "dimensions": [
+        "numeric_identifier"
+      ],
+      "expected_correlation_statuses": [
+        "unique_temporal_recurrence"
+      ],
+      "expected_dependency_candidates": [
+        {
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_path",
+          "producer_finding_id": "HAR-0000"
+        }
+      ],
+      "expected_max_workflow_nodes": 2,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "numeric_five_plus",
+          "input_location": "path_segment"
+        }
+      ],
+      "split": "holdout"
+    },
+    "numeric_four_digits": {
+      "dimensions": [
+        "numeric_identifier_boundary"
+      ],
+      "expected_correlation_statuses": [],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "excluded",
+          "format": "numeric_four",
+          "input_location": "path_segment"
+        }
+      ],
+      "split": "holdout"
+    },
+    "pagination_query_cursor": {
+      "dimensions": [
+        "pagination",
+        "unsupported_input_location"
+      ],
+      "expected_correlation_statuses": [],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "query_parameter"
+        }
+      ],
+      "split": "holdout"
+    },
+    "plain_text_response_to_path": {
+      "dimensions": [
+        "mixed_content_type",
+        "unsupported_response_location"
+      ],
+      "expected_correlation_statuses": [],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "plain_text_response_to_path"
+        }
+      ],
+      "split": "holdout"
+    },
+    "punctuated_identifier": {
+      "dimensions": [
+        "identifier_character_boundary"
+      ],
+      "expected_correlation_statuses": [],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "excluded",
+          "format": "punctuated_mixed",
+          "input_location": "path_segment"
+        }
+      ],
+      "split": "holdout"
+    },
+    "repeated_poll_consumers": {
+      "dimensions": [
+        "background_polling",
+        "multiple_consumers"
+      ],
+      "expected_correlation_statuses": [
+        "ambiguous_multiple_consumers"
+      ],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "json_body"
+        }
+      ],
+      "split": "holdout"
+    },
+    "retry_duplicate_producer": {
+      "dimensions": [
+        "retry",
+        "multiple_producers"
+      ],
+      "expected_correlation_statuses": [
+        "ambiguous_multiple_producers"
+      ],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "json_body"
+        }
+      ],
+      "split": "holdout"
+    },
+    "same_identifier_across_users": {
+      "dimensions": [
+        "multiple_users",
+        "same_identifier_reuse",
+        "ambiguous"
+      ],
+      "expected_correlation_statuses": [
+        "ambiguous_multiple_producers_and_consumers"
+      ],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "path_segment"
+        }
+      ],
+      "split": "holdout"
+    },
+    "short_opaque_identifier": {
+      "dimensions": [
+        "identifier_format_boundary"
+      ],
+      "expected_correlation_statuses": [],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "excluded",
+          "format": "short_opaque",
+          "input_location": "json_body"
+        }
+      ],
+      "split": "development"
+    },
+    "standard_uuid_json_handoff": {
+      "dimensions": [
+        "standard_uuid",
+        "mixed_json"
+      ],
+      "expected_correlation_statuses": [
+        "unique_temporal_recurrence"
+      ],
+      "expected_dependency_candidates": [
+        {
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_json_body",
+          "producer_finding_id": "HAR-0000"
+        }
+      ],
+      "expected_max_workflow_nodes": 2,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "standard_uuid_mixed_hex",
+          "input_location": "json_body"
+        }
+      ],
+      "split": "development"
+    },
+    "two_users_distinct_resources": {
+      "dimensions": [
+        "multiple_users",
+        "multiple_resources",
+        "separate_workflows"
+      ],
+      "expected_correlation_statuses": [
+        "unique_temporal_recurrence",
+        "unique_temporal_recurrence"
+      ],
+      "expected_dependency_candidates": [
+        {
+          "consumer_finding_id": "HAR-0002",
+          "correlation_kind": "response_to_path",
+          "producer_finding_id": "HAR-0000"
+        },
+        {
+          "consumer_finding_id": "HAR-0003",
+          "correlation_kind": "response_to_path",
+          "producer_finding_id": "HAR-0001"
+        }
+      ],
+      "expected_max_workflow_nodes": 2,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "path_segment"
+        }
+      ],
+      "split": "holdout"
+    },
+    "urlencoded_form_handoff": {
+      "dimensions": [
+        "mixed_content_type",
+        "unsupported_input_location"
+      ],
+      "expected_correlation_statuses": [],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "urlencoded_form"
+        }
+      ],
+      "split": "development"
+    },
+    "xml_response_handoff": {
+      "dimensions": [
+        "mixed_content_type",
+        "unsupported_response_location"
+      ],
+      "expected_correlation_statuses": [],
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1,
+      "identifier_formats": [
+        {
+          "expected_syntax": "supported",
+          "format": "mixed_alphanumeric",
+          "input_location": "xml_response"
+        }
+      ],
+      "split": "holdout"
+    }
+  },
+  "dataset_id": "discovery-engine-v2.2-synthetic-workflow-suite",
+  "schema_version": 1,
+  "suite_type": "synthetic_only"
+}
