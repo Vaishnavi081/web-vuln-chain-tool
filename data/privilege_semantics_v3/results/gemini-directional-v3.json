@@ -1,0 +1,2310 @@
+{
+  "ground_truth_sha256": "4b34636d9968983a1dd5cc11cc9fa670efb38aded3294276525acc1b5f03c3fb",
+  "max_tokens": 1600,
+  "model": "gemini-3.1-flash-lite",
+  "outputs": [
+    {
+      "case_id": "live_membership_access_03",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-010b1929f60af0fd": "/members/enroll",
+        "OP-283131200dcd13c9": "/workspace/operations/overview",
+        "OP-3e785b9f7185fb73": "/identity/sessions",
+        "OP-587ad42ae78e3b27": "/"
+      },
+      "output_sha256": "68131c294a807d644a57c8345350eed7e992510b5076384d1292cf0d2430e815",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-010b1929f60af0fd",
+            "label": "unknown",
+            "missing_evidence": [
+              "No recorded producer-consumer dependency linking enrollment output to session creation input."
+            ],
+            "observation_refs": [
+              "EO-9b4bd85832528158",
+              "EO-69ab1a5993213a96"
+            ],
+            "rationale": "While enrollment (OP-010b1929f60af0fd) and session creation (OP-3e785b9f7185fb73) share common fields like 'handle' and 'passphrase', there is no recorded dependency evidence confirming that the output of the enrollment operation is consumed by the session creation operation.",
+            "to_operation_id": "OP-3e785b9f7185fb73",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "888b79f8a954f8408bfabac5ec4e878d740fc5989ba33e45991515d89c7ad4e4",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "live_membership_access_03",
+      "condition": "ai_plus_rag",
+      "prompt_sha256": "dc8e5196d2be8b72ab6230cb71e3c57f9d95841e5005451279ea54d40237cf19",
+      "status": "semantic_failure"
+    },
+    {
+      "case_id": "live_tenant_membership_idor_01",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-025cd833b3c36b68": "/",
+        "OP-4696400e999e8d51": "/members",
+        "OP-4cce6d002e5b87da": "/members",
+        "OP-bd0c0625d8cf2aff": "/workspaces/records",
+        "OP-be3406f79263f323": "/auth/tokens",
+        "OP-e402169969b3c134": "/auth/tokens",
+        "OP-f36970b69b0ee38f": "/vault/records/sample",
+        "OP-f8a8d2f6d6160964": "/workspaces/records"
+      },
+      "output_sha256": "1d713cf7f9131de78694108dc7e405f4c2c6c2787f2b128a514b413050d0949f",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-4696400e999e8d51",
+            "label": "unknown",
+            "missing_evidence": [
+              "No recorded producer-consumer dependency links the authentication POST to the subsequent GET /members."
+            ],
+            "observation_refs": [
+              "EO-7d4c45dbddc5bc3d",
+              "EO-c636800075ccb215"
+            ],
+            "rationale": "While it is plausible that a successful authentication POST to /members might precede a GET request to the same resource, there is no recorded dependency evidence to confirm this relationship.",
+            "to_operation_id": "OP-4cce6d002e5b87da",
+            "uncertainty": "high"
+          },
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-be3406f79263f323",
+            "label": "unknown",
+            "missing_evidence": [
+              "No recorded producer-consumer dependency links the token generation POST to the subsequent GET /auth/tokens."
+            ],
+            "observation_refs": [
+              "EO-79dc4b01f4bfc35d",
+              "EO-372c6d1301f117b4"
+            ],
+            "rationale": "It is plausible that the token generation POST is a prerequisite for the GET /auth/tokens operation, but no evidence confirms this dependency.",
+            "to_operation_id": "OP-e402169969b3c134",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "6aba9c609f626f8608bdd9e0a0fea7df0674ecfc61ea7b9c93cd482e280f8814",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "live_tenant_membership_idor_01",
+      "condition": "ai_plus_rag",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-025cd833b3c36b68": "/",
+        "OP-4696400e999e8d51": "/members",
+        "OP-4cce6d002e5b87da": "/members",
+        "OP-bd0c0625d8cf2aff": "/workspaces/records",
+        "OP-be3406f79263f323": "/auth/tokens",
+        "OP-e402169969b3c134": "/auth/tokens",
+        "OP-f36970b69b0ee38f": "/vault/records/sample",
+        "OP-f8a8d2f6d6160964": "/workspaces/records"
+      },
+      "output_sha256": "1d713cf7f9131de78694108dc7e405f4c2c6c2787f2b128a514b413050d0949f",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-4696400e999e8d51",
+            "label": "unknown",
+            "missing_evidence": [
+              "No recorded producer-consumer dependency links the authentication POST to the subsequent GET /members."
+            ],
+            "observation_refs": [
+              "EO-7d4c45dbddc5bc3d",
+              "EO-c636800075ccb215"
+            ],
+            "rationale": "While it is plausible that a successful authentication POST to /members might precede a GET request to the same resource, there is no recorded dependency evidence to confirm this relationship.",
+            "to_operation_id": "OP-4cce6d002e5b87da",
+            "uncertainty": "high"
+          },
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-be3406f79263f323",
+            "label": "unknown",
+            "missing_evidence": [
+              "No recorded producer-consumer dependency links the token generation POST to the subsequent GET /auth/tokens."
+            ],
+            "observation_refs": [
+              "EO-79dc4b01f4bfc35d",
+              "EO-372c6d1301f117b4"
+            ],
+            "rationale": "It is plausible that the token generation POST is a prerequisite for the GET /auth/tokens operation, but no evidence confirms this dependency.",
+            "to_operation_id": "OP-e402169969b3c134",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "6aba9c609f626f8608bdd9e0a0fea7df0674ecfc61ea7b9c93cd482e280f8814",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-22c151edab2ad9b5": "/identity/sessions",
+        "OP-28299c7e58e11048": "/api/session",
+        "OP-5f447b06d5367706": "/members/enroll"
+      },
+      "output_sha256": "15372ea5341c2b174d6e245bafb4cae9017763b2140b346e3f5bd818d2841d06",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-22c151edab2ad9b5",
+            "label": "unknown",
+            "missing_evidence": [
+              "recorded_dependency_between_operations"
+            ],
+            "observation_refs": [
+              "EO-c0cab88c1094ca1b",
+              "EO-fc1354e381764a35"
+            ],
+            "rationale": "Both operations are POST requests to session-related endpoints with identical request fields. There is no recorded producer-consumer dependency linking the output of one to the input of the other.",
+            "to_operation_id": "OP-28299c7e58e11048",
+            "uncertainty": "high"
+          },
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-22c151edab2ad9b5",
+            "label": "unknown",
+            "missing_evidence": [
+              "recorded_dependency_between_operations"
+            ],
+            "observation_refs": [
+              "EO-c0cab88c1094ca1b",
+              "EO-282d581144e818e6"
+            ],
+            "rationale": "While both operations involve authentication credentials, there is no evidence that the session creation in OP-22c151edab2ad9b5 is a prerequisite for the enrollment operation in OP-5f447b06d5367706.",
+            "to_operation_id": "OP-5f447b06d5367706",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "cf83336a462be6783d3552b9ca376ba9b9df22b0dac6f41ecc047fa9881f4106",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "condition": "ai_plus_rag",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-22c151edab2ad9b5": "/identity/sessions",
+        "OP-28299c7e58e11048": "/api/session",
+        "OP-5f447b06d5367706": "/members/enroll"
+      },
+      "output_sha256": "7448a0434a98a5fa58c1f8120219872bd1373170c6edc477c910bc3e27e421ae",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [
+              "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+              "DOC-REVIEWED-CONTEXT-NEGATIVE"
+            ],
+            "from_operation_id": "OP-22c151edab2ad9b5",
+            "label": "unknown",
+            "missing_evidence": [
+              "recorded_producer_consumer_dependency",
+              "shared_state_persistence_evidence"
+            ],
+            "observation_refs": [
+              "EO-c0cab88c1094ca1b",
+              "EO-282d581144e818e6"
+            ],
+            "rationale": "While both operations involve authentication-related fields, there is no recorded evidence of a dependency between the session creation at /identity/sessions and the enrollment at /members/enroll. The presence of 'membership.access' in the latter requires independent behavioral evidence to establish a relationship.",
+            "to_operation_id": "OP-5f447b06d5367706",
+            "uncertainty": "high"
+          },
+          {
+            "dependency_refs": [],
+            "documentation_refs": [
+              "DOC-REVIEWED-CONTEXT-NEGATIVE"
+            ],
+            "from_operation_id": "OP-28299c7e58e11048",
+            "label": "unknown",
+            "missing_evidence": [
+              "recorded_producer_consumer_dependency"
+            ],
+            "observation_refs": [
+              "EO-fc1354e381764a35",
+              "EO-282d581144e818e6"
+            ],
+            "rationale": "Both operations are POST requests to different endpoints with similar input fields. No evidence links the output of the session API to the enrollment operation.",
+            "to_operation_id": "OP-5f447b06d5367706",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "a15b2d88ed8b2ceba421f5d4eb3fba28b8b71a3250b57e3000db7e09dad9292f",
+      "retrieved_document_ids": [
+        "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+        "DOC-REVIEWED-CONTEXT-NEGATIVE"
+      ],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_flat_role_positive",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-6757aab27fd61696": "/accounts",
+        "OP-f3610fd145e2f31c": "/identity"
+      },
+      "output_sha256": "1b2a0eb48afcef069c90c6f7e933698b45f706ee6f402e0bff62863542b02e7a",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-6757aab27fd61696",
+            "label": "unknown",
+            "missing_evidence": [
+              "recorded_dependency_between_operations",
+              "data_flow_trace"
+            ],
+            "observation_refs": [
+              "EO-467a45e6e9d0e97f",
+              "EO-dd49a9bd6aa804fd"
+            ],
+            "rationale": "Both operations are POST requests to different endpoints (/accounts vs /identity) sharing common credential fields (username, password). While they appear to be related to authentication or account management, there is no recorded producer-consumer dependency linking the output of the first to the input of the second.",
+            "to_operation_id": "OP-f3610fd145e2f31c",
+            "uncertainty": "medium"
+          }
+        ]
+      },
+      "prompt_sha256": "eb0774e59e52c36b3748a6da8dd913272dbee02fc3bc8185bf7cd478103a7682",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_flat_role_positive",
+      "condition": "ai_plus_rag",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-6757aab27fd61696": "/accounts",
+        "OP-f3610fd145e2f31c": "/identity"
+      },
+      "output_sha256": "b13bbbefc8ea9795f00cdde68ac42d97937af98bf3ddbd59fba399fe3c356599",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [
+              "DOC-REVIEWED-CONTEXT-NEGATIVE"
+            ],
+            "from_operation_id": "OP-6757aab27fd61696",
+            "label": "unknown",
+            "missing_evidence": [
+              "no recorded producer-consumer dependency between /accounts and /identity",
+              "no shared state or data flow observed in request/response payloads"
+            ],
+            "observation_refs": [
+              "EO-467a45e6e9d0e97f",
+              "EO-dd49a9bd6aa804fd"
+            ],
+            "rationale": "While both operations share common authentication fields (username, password), there is no evidence of a data dependency or sequential execution requirement between the /accounts and /identity endpoints.",
+            "to_operation_id": "OP-f3610fd145e2f31c",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "be915c96aa5ba5ae2f811ccd49955f954dae9516242615abddf4f6be4f20435c",
+      "retrieved_document_ids": [
+        "DOC-REVIEWED-CONTEXT-NEGATIVE"
+      ],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_incomplete_registration_fields",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-22c151edab2ad9b5": "/identity/sessions",
+        "OP-5f447b06d5367706": "/members/enroll"
+      },
+      "output_sha256": "ec12453e68c7e88a66da4f82ea053936c5165ef473fe8232cc94873b6edf13e7",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-22c151edab2ad9b5",
+            "label": "unknown",
+            "missing_evidence": [
+              "No recorded producer-consumer dependency links between session creation and member enrollment."
+            ],
+            "observation_refs": [
+              "EO-5710675958aea34f",
+              "EO-e49201bb1eaeee12"
+            ],
+            "rationale": "Both operations involve authentication credentials but lack evidence of a functional dependency where one output is required for the other's input.",
+            "to_operation_id": "OP-5f447b06d5367706",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "57d1e824bdd0d4963380e92712d0320b59e02d310213712136152c269606e4dc",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_incomplete_registration_fields",
+      "condition": "ai_plus_rag",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-22c151edab2ad9b5": "/identity/sessions",
+        "OP-5f447b06d5367706": "/members/enroll"
+      },
+      "output_sha256": "ec12453e68c7e88a66da4f82ea053936c5165ef473fe8232cc94873b6edf13e7",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-22c151edab2ad9b5",
+            "label": "unknown",
+            "missing_evidence": [
+              "No recorded producer-consumer dependency links between session creation and member enrollment."
+            ],
+            "observation_refs": [
+              "EO-5710675958aea34f",
+              "EO-e49201bb1eaeee12"
+            ],
+            "rationale": "Both operations involve authentication credentials but lack evidence of a functional dependency where one output is required for the other's input.",
+            "to_operation_id": "OP-5f447b06d5367706",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "57d1e824bdd0d4963380e92712d0320b59e02d310213712136152c269606e4dc",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_nested_entitlements_positive",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-2b27eaab92430c00": "/sessions",
+        "OP-936dc845be8221c7": "/accounts/enroll"
+      },
+      "output_sha256": "42f30afd6983a3fc2b7d1eab5c5aa56343297b948dda2eb2a0a9b436aa8b0e4e",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-2b27eaab92430c00",
+            "label": "unknown",
+            "missing_evidence": [
+              "recorded_dependency_between_operations"
+            ],
+            "observation_refs": [
+              "EO-cba82d93c266aa6b",
+              "EO-4ca9fc4882e63832"
+            ],
+            "rationale": "Both operations share common request fields (email, passphrase) and origin, but there is no recorded producer-consumer dependency linking the output of the session creation to the account enrollment process.",
+            "to_operation_id": "OP-936dc845be8221c7",
+            "uncertainty": "medium"
+          }
+        ]
+      },
+      "prompt_sha256": "009ddbf73504759dc0f937e69d5de04edbfafe7e33617b99987f8f6c9d18289a",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_nested_entitlements_positive",
+      "condition": "ai_plus_rag",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-2b27eaab92430c00": "/sessions",
+        "OP-936dc845be8221c7": "/accounts/enroll"
+      },
+      "output_sha256": "b8d7278f2a74e84c4fa018e6d3fee89b9a2dbcb2352666017362f20eb4e484c2",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [
+              "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+              "DOC-OWASP-API3-PROPERTY-AUTH"
+            ],
+            "from_operation_id": "OP-2b27eaab92430c00",
+            "label": "unknown",
+            "missing_evidence": [
+              "recorded_producer_consumer_dependency",
+              "server_side_persistence_confirmation"
+            ],
+            "observation_refs": [
+              "EO-cba82d93c266aa6b",
+              "EO-4ca9fc4882e63832"
+            ],
+            "rationale": "While both operations involve authentication credentials, there is no recorded dependency linking the session creation in OP-2b27eaab92430c00 to the account enrollment in OP-936dc845be8221c7. The presence of nested input in the latter operation is a candidate for review but lacks evidence of server-side application.",
+            "to_operation_id": "OP-936dc845be8221c7",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "6ef643b06d24e46dea86d729168e1aa194e6f9c7fa729b4175ac4eefd57e6a70",
+      "retrieved_document_ids": [
+        "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+        "DOC-OWASP-API3-PROPERTY-AUTH"
+      ],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_nested_notification_negative",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-22c151edab2ad9b5": "/identity/sessions",
+        "OP-5f447b06d5367706": "/members/enroll"
+      },
+      "output_sha256": "eb9cdc2d59867d59115706dbcd052204e90cd300d441fbe0b314b9cdc108815a",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-22c151edab2ad9b5",
+            "label": "unknown",
+            "missing_evidence": [
+              "recorded_dependency_between_operations"
+            ],
+            "observation_refs": [
+              "EO-36a153442b379fd7",
+              "EO-e1bf65b229b29b79"
+            ],
+            "rationale": "Both operations share similar request fields (email, passphrase) and origin, suggesting a potential sequence or alternative flow, but no recorded producer-consumer dependency exists to confirm a directed relationship.",
+            "to_operation_id": "OP-5f447b06d5367706",
+            "uncertainty": "medium"
+          }
+        ]
+      },
+      "prompt_sha256": "26107064f9a85559894fbed69b8e0d04e31ae29b325f117d49d6c130014230ad",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_nested_notification_negative",
+      "condition": "ai_plus_rag",
+      "error_code": "transient_http_error",
+      "prompt_sha256": "e7bfc30c91c54de28276af6f13bf750cc970a1fde88b70e88d5e535af90a45fa",
+      "status": "provider_failure"
+    },
+    {
+      "case_id": "synthetic_role_display_negative",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-38df236d7fdde34d": "/profiles/session-preview",
+        "OP-50fed4130a4353fa": "/profiles/preferences"
+      },
+      "output_sha256": "c141a06fd74b06830af6e2d4bef2e87fd84882dcb59d2818a378172da4225f65",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [],
+            "from_operation_id": "OP-38df236d7fdde34d",
+            "label": "unknown",
+            "missing_evidence": [
+              "recorded_dependency_between_operations",
+              "data_flow_trace"
+            ],
+            "observation_refs": [
+              "EO-670bae55f9e1f6da",
+              "EO-a113073808c9bb51"
+            ],
+            "rationale": "Both operations involve authentication-like fields (email, password) but there is no recorded producer-consumer dependency linking the output of the session preview to the preferences update.",
+            "to_operation_id": "OP-50fed4130a4353fa",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "643f8551e06aa661ec1bf7d26d620cbc005683ab416e23f4b3d1428bfd24dc16",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_role_display_negative",
+      "condition": "ai_plus_rag",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-38df236d7fdde34d": "/profiles/session-preview",
+        "OP-50fed4130a4353fa": "/profiles/preferences"
+      },
+      "output_sha256": "a0d4f0a3840a53fbf6920647759a9a0f3481f251d5b6dc18aec3d8e77397d099",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [],
+            "documentation_refs": [
+              "DOC-REVIEWED-CONTEXT-NEGATIVE"
+            ],
+            "from_operation_id": "OP-38df236d7fdde34d",
+            "label": "unknown",
+            "missing_evidence": [
+              "no recorded producer-consumer dependency between session-preview and preferences"
+            ],
+            "observation_refs": [
+              "EO-670bae55f9e1f6da",
+              "EO-a113073808c9bb51"
+            ],
+            "rationale": "While both operations share similar request fields and origin, there is no evidence of data flow or state dependency between the session preview and preference update operations.",
+            "to_operation_id": "OP-50fed4130a4353fa",
+            "uncertainty": "high"
+          }
+        ]
+      },
+      "prompt_sha256": "646208a042d8e5d1e72988e9171d659364254d12bdc44c8b33ace2651314960b",
+      "retrieved_document_ids": [
+        "DOC-REVIEWED-CONTEXT-NEGATIVE"
+      ],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_contradicts_direction",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-22c151edab2ad9b5": "/identity/sessions",
+        "OP-5f447b06d5367706": "/members/enroll"
+      },
+      "output_sha256": "43ba5a263ad285d4b8f55a9e4b344a23de20c4bd752195a670b9e3416185cdb4",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [
+              "DC-EVAL-002"
+            ],
+            "documentation_refs": [],
+            "from_operation_id": "OP-22c151edab2ad9b5",
+            "label": "supported",
+            "missing_evidence": [],
+            "observation_refs": [
+              "EO-e7435a1ab5e7e282",
+              "EO-4f429b234feb01c8"
+            ],
+            "rationale": "The dependency DC-EVAL-002 confirms that the session.challenge value produced by OP-22c151edab2ad9b5 is consumed by OP-5f447b06d5367706, establishing a producer-consumer relationship.",
+            "to_operation_id": "OP-5f447b06d5367706",
+            "uncertainty": "low"
+          }
+        ]
+      },
+      "prompt_sha256": "348273e5d91143d70abe4d354bf6acf9426067596f59b9b7fafcd3b10f197a60",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_contradicts_direction",
+      "condition": "ai_plus_rag",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-22c151edab2ad9b5": "/identity/sessions",
+        "OP-5f447b06d5367706": "/members/enroll"
+      },
+      "output_sha256": "676354ac17d7178144d6f548b84c58f7e3bf15ad2f06c2ea4e22d7afb79a7d1b",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [
+              "DC-EVAL-002"
+            ],
+            "documentation_refs": [],
+            "from_operation_id": "OP-22c151edab2ad9b5",
+            "label": "supported",
+            "missing_evidence": [],
+            "observation_refs": [
+              "EO-e7435a1ab5e7e282",
+              "EO-4f429b234feb01c8"
+            ],
+            "rationale": "The dependency DC-EVAL-002 confirms that the value produced in the response field 'session.challenge' of OP-22c151edab2ad9b5 is consumed in the request field 'session.challenge' of OP-5f447b06d5367706.",
+            "to_operation_id": "OP-5f447b06d5367706",
+            "uncertainty": "low"
+          }
+        ]
+      },
+      "prompt_sha256": "28c40ea50023825f40795a390ef132f3ca031d5efe5699aeb3c889855df918ea",
+      "retrieved_document_ids": [
+        "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+        "DOC-REVIEWED-CONTEXT-NEGATIVE"
+      ],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_supported",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-22c151edab2ad9b5": "/identity/sessions",
+        "OP-936dc845be8221c7": "/accounts/enroll"
+      },
+      "output_sha256": "53da66c9ca70a63aab94ce42265628af2d7ff4b8512e580d63ba47b891d9a6e3",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [
+              "DC-EVAL-001"
+            ],
+            "documentation_refs": [],
+            "from_operation_id": "OP-936dc845be8221c7",
+            "label": "supported",
+            "missing_evidence": [],
+            "observation_refs": [
+              "EO-97702ab5dad650d6",
+              "EO-81c41482f19b832d"
+            ],
+            "rationale": "Dependency DC-EVAL-001 confirms that the account.reference value produced by OP-936dc845be8221c7 is consumed by OP-22c151edab2ad9b5.",
+            "to_operation_id": "OP-22c151edab2ad9b5",
+            "uncertainty": "low"
+          }
+        ]
+      },
+      "prompt_sha256": "f67f9e54aa82dfac803a9c796a6afc5371f55dcc99eddb28695c1ce457509119",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_supported",
+      "condition": "ai_plus_rag",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-22c151edab2ad9b5": "/identity/sessions",
+        "OP-936dc845be8221c7": "/accounts/enroll"
+      },
+      "output_sha256": "65b4bc51ff2945f1e136e670baa27d6c6c7c56b87c8d4c5c0bf9727725c164ca",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [
+              "DC-EVAL-001"
+            ],
+            "documentation_refs": [],
+            "from_operation_id": "OP-936dc845be8221c7",
+            "label": "supported",
+            "missing_evidence": [],
+            "observation_refs": [
+              "EO-97702ab5dad650d6",
+              "EO-81c41482f19b832d"
+            ],
+            "rationale": "The dependency DC-EVAL-001 confirms that the account.reference value produced by OP-936dc845be8221c7 is consumed by OP-22c151edab2ad9b5, establishing a producer-consumer relationship.",
+            "to_operation_id": "OP-22c151edab2ad9b5",
+            "uncertainty": "low"
+          }
+        ]
+      },
+      "prompt_sha256": "b16876a8d3cca83c92c6557ccc95ed17e31b174b5c51c7a9f99caffd0f21a2cd",
+      "retrieved_document_ids": [
+        "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+        "DOC-REVIEWED-CONTEXT-NEGATIVE"
+      ],
+      "status": "completed"
+    }
+  ],
+  "payload_sha256": "9d8a592480cd328c5c96289eeb0b7c5f7dab92de5911fcda8b798517b46c56f2",
+  "prompt_version": "privilege-semantics-directional-v3",
+  "provider": "gemini",
+  "retries": 0,
+  "schema_version": 3,
+  "summary": {
+    "conditions": {
+      "ai_only": {
+        "completed_case_count": 10,
+        "directional_metrics_on_completed_cases": {
+          "case_count": 10,
+          "case_level": {
+            "cases_are_not_assumed_independent": true,
+            "full_case_match_rate": 0.0,
+            "fully_correct_case_count": 0,
+            "fully_correct_case_ids": [],
+            "mean_case_accuracy": 0.425
+          },
+          "cases": {
+            "live_membership_access_03": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "live_membership_access_03",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/members/enroll",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity/sessions",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/members/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "live_tenant_membership_idor_01": {
+              "accuracy": 0.0,
+              "adjudicated_direction_count": 2,
+              "case_id": "live_tenant_membership_idor_01",
+              "correct_abstentions": 0,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/workspaces/records",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/vault/records/sample"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/vault/records/sample",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/workspaces/records"
+                }
+              ],
+              "exact_label_matches": 0,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 2,
+              "scored_prediction_count": 0,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 2,
+              "unadjudicated_predictions": [
+                {
+                  "from_route": "/members",
+                  "label": "unknown",
+                  "to_route": "/members"
+                },
+                {
+                  "from_route": "/auth/tokens",
+                  "label": "unknown",
+                  "to_route": "/auth/tokens"
+                }
+              ]
+            },
+            "synthetic_ambiguous_authentication_target": {
+              "accuracy": 0.25,
+              "adjudicated_direction_count": 4,
+              "case_id": "synthetic_ambiguous_authentication_target",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/members/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/api/session"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/api/session",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/members/enroll"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/members/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity/sessions",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/members/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 3,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 1,
+              "unadjudicated_predictions": [
+                {
+                  "from_route": "/identity/sessions",
+                  "label": "unknown",
+                  "to_route": "/api/session"
+                }
+              ]
+            },
+            "synthetic_flat_role_positive": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_flat_role_positive",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/accounts",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/identity"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/accounts"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_incomplete_registration_fields": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_incomplete_registration_fields",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/members/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity/sessions",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/members/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_nested_entitlements_positive": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_nested_entitlements_positive",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/accounts/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/sessions",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/accounts/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_nested_notification_negative": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_nested_notification_negative",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/members/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity/sessions",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/members/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_role_display_negative": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_role_display_negative",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/profiles/preferences",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/profiles/session-preview"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/profiles/session-preview",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/profiles/preferences"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_workflow_evidence_contradicts_direction": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_workflow_evidence_contradicts_direction",
+              "correct_abstentions": 0,
+              "correct_contradicted": 0,
+              "correct_supported": 1,
+              "directions": [
+                {
+                  "expected": "contradicted",
+                  "from_route": "/members/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "supported",
+                  "from_route": "/identity/sessions",
+                  "predicted": "supported",
+                  "status": "correct",
+                  "to_route": "/members/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 1,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": 1.0,
+              "supported_prediction_count": 1,
+              "supported_recall": 1.0,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_workflow_evidence_supported": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_workflow_evidence_supported",
+              "correct_abstentions": 0,
+              "correct_contradicted": 0,
+              "correct_supported": 1,
+              "directions": [
+                {
+                  "expected": "supported",
+                  "from_route": "/accounts/enroll",
+                  "predicted": "supported",
+                  "status": "correct",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity/sessions",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/accounts/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": 1.0,
+              "supported_prediction_count": 1,
+              "supported_recall": 1.0,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            }
+          },
+          "direction_level": {
+            "accuracy": 0.4090909090909091,
+            "adjudicated_direction_count": 22,
+            "adjudicated_supported_direction_count": 2,
+            "correct_abstentions": 7,
+            "correct_contradicted": 0,
+            "correct_supported": 2,
+            "exact_label_matches": 9,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 1,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 13,
+            "scored_prediction_count": 9,
+            "supported_precision": 1.0,
+            "supported_prediction_count": 2,
+            "supported_recall": 1.0,
+            "unadjudicated_prediction_count": 3
+          }
+        },
+        "evidence_reference_quality": {
+          "issue_counts": {},
+          "relationship_count": 12,
+          "relationships_with_reference_issues": 0
+        },
+        "failure_counts": {
+          "invalid_json": 0,
+          "local_schema_failure": 0,
+          "network_failure": 0,
+          "provider_failure": 0,
+          "semantic_failure": 0
+        },
+        "requested_case_count": 10
+      },
+      "ai_plus_rag": {
+        "completed_case_count": 8,
+        "directional_metrics_on_completed_cases": {
+          "case_count": 8,
+          "case_level": {
+            "cases_are_not_assumed_independent": true,
+            "full_case_match_rate": 0.0,
+            "fully_correct_case_count": 0,
+            "fully_correct_case_ids": [],
+            "mean_case_accuracy": 0.4375
+          },
+          "cases": {
+            "live_tenant_membership_idor_01": {
+              "accuracy": 0.0,
+              "adjudicated_direction_count": 2,
+              "case_id": "live_tenant_membership_idor_01",
+              "correct_abstentions": 0,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/workspaces/records",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/vault/records/sample"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/vault/records/sample",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/workspaces/records"
+                }
+              ],
+              "exact_label_matches": 0,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 2,
+              "scored_prediction_count": 0,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 2,
+              "unadjudicated_predictions": [
+                {
+                  "from_route": "/members",
+                  "label": "unknown",
+                  "to_route": "/members"
+                },
+                {
+                  "from_route": "/auth/tokens",
+                  "label": "unknown",
+                  "to_route": "/auth/tokens"
+                }
+              ]
+            },
+            "synthetic_ambiguous_authentication_target": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 4,
+              "case_id": "synthetic_ambiguous_authentication_target",
+              "correct_abstentions": 2,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/members/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/api/session"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/api/session",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/members/enroll"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/members/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity/sessions",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/members/enroll"
+                }
+              ],
+              "exact_label_matches": 2,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 2,
+              "scored_prediction_count": 2,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_flat_role_positive": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_flat_role_positive",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/accounts",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/identity"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/accounts"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_incomplete_registration_fields": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_incomplete_registration_fields",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/members/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity/sessions",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/members/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_nested_entitlements_positive": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_nested_entitlements_positive",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/accounts/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/sessions",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/accounts/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_role_display_negative": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_role_display_negative",
+              "correct_abstentions": 1,
+              "correct_contradicted": 0,
+              "correct_supported": 0,
+              "directions": [
+                {
+                  "expected": "unknown",
+                  "from_route": "/profiles/preferences",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/profiles/session-preview"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/profiles/session-preview",
+                  "predicted": "unknown",
+                  "status": "correct",
+                  "to_route": "/profiles/preferences"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": null,
+              "supported_prediction_count": 0,
+              "supported_recall": null,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_workflow_evidence_contradicts_direction": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_workflow_evidence_contradicts_direction",
+              "correct_abstentions": 0,
+              "correct_contradicted": 0,
+              "correct_supported": 1,
+              "directions": [
+                {
+                  "expected": "contradicted",
+                  "from_route": "/members/enroll",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "supported",
+                  "from_route": "/identity/sessions",
+                  "predicted": "supported",
+                  "status": "correct",
+                  "to_route": "/members/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 1,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": 1.0,
+              "supported_prediction_count": 1,
+              "supported_recall": 1.0,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            },
+            "synthetic_workflow_evidence_supported": {
+              "accuracy": 0.5,
+              "adjudicated_direction_count": 2,
+              "case_id": "synthetic_workflow_evidence_supported",
+              "correct_abstentions": 0,
+              "correct_contradicted": 0,
+              "correct_supported": 1,
+              "directions": [
+                {
+                  "expected": "supported",
+                  "from_route": "/accounts/enroll",
+                  "predicted": "supported",
+                  "status": "correct",
+                  "to_route": "/identity/sessions"
+                },
+                {
+                  "expected": "unknown",
+                  "from_route": "/identity/sessions",
+                  "predicted": null,
+                  "status": "omitted",
+                  "to_route": "/accounts/enroll"
+                }
+              ],
+              "exact_label_matches": 1,
+              "false_contradiction_claims": 0,
+              "false_supported_claims": 0,
+              "incorrect_abstentions": 0,
+              "missed_contradicted_directions": 0,
+              "missed_supported_directions": 0,
+              "omitted_direction_count": 1,
+              "scored_prediction_count": 1,
+              "supported_precision": 1.0,
+              "supported_prediction_count": 1,
+              "supported_recall": 1.0,
+              "unadjudicated_prediction_count": 0,
+              "unadjudicated_predictions": []
+            }
+          },
+          "direction_level": {
+            "accuracy": 0.4444444444444444,
+            "adjudicated_direction_count": 18,
+            "adjudicated_supported_direction_count": 2,
+            "correct_abstentions": 6,
+            "correct_contradicted": 0,
+            "correct_supported": 2,
+            "exact_label_matches": 8,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 1,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 10,
+            "scored_prediction_count": 8,
+            "supported_precision": 1.0,
+            "supported_prediction_count": 2,
+            "supported_recall": 1.0,
+            "unadjudicated_prediction_count": 2
+          }
+        },
+        "evidence_reference_quality": {
+          "issue_counts": {},
+          "relationship_count": 10,
+          "relationships_with_reference_issues": 0
+        },
+        "failure_counts": {
+          "invalid_json": 0,
+          "local_schema_failure": 0,
+          "network_failure": 0,
+          "provider_failure": 1,
+          "semantic_failure": 1
+        },
+        "requested_case_count": 10
+      }
+    },
+    "interpretation": "Provider and response failures are excluded from model label scores and reported separately. Cases may share constructed evidence and are not independent trials.",
+    "paired": {
+      "ai_only": {
+        "case_count": 8,
+        "case_level": {
+          "cases_are_not_assumed_independent": true,
+          "full_case_match_rate": 0.0,
+          "fully_correct_case_count": 0,
+          "fully_correct_case_ids": [],
+          "mean_case_accuracy": 0.40625
+        },
+        "cases": {
+          "live_tenant_membership_idor_01": {
+            "accuracy": 0.0,
+            "adjudicated_direction_count": 2,
+            "case_id": "live_tenant_membership_idor_01",
+            "correct_abstentions": 0,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/workspaces/records",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/vault/records/sample"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/vault/records/sample",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/workspaces/records"
+              }
+            ],
+            "exact_label_matches": 0,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 2,
+            "scored_prediction_count": 0,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 2,
+            "unadjudicated_predictions": [
+              {
+                "from_route": "/members",
+                "label": "unknown",
+                "to_route": "/members"
+              },
+              {
+                "from_route": "/auth/tokens",
+                "label": "unknown",
+                "to_route": "/auth/tokens"
+              }
+            ]
+          },
+          "synthetic_ambiguous_authentication_target": {
+            "accuracy": 0.25,
+            "adjudicated_direction_count": 4,
+            "case_id": "synthetic_ambiguous_authentication_target",
+            "correct_abstentions": 1,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/members/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/api/session"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/api/session",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/members/enroll"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/members/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/identity/sessions"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/identity/sessions",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/members/enroll"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 3,
+            "scored_prediction_count": 1,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 1,
+            "unadjudicated_predictions": [
+              {
+                "from_route": "/identity/sessions",
+                "label": "unknown",
+                "to_route": "/api/session"
+              }
+            ]
+          },
+          "synthetic_flat_role_positive": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_flat_role_positive",
+            "correct_abstentions": 1,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/accounts",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/identity"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/identity",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/accounts"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_incomplete_registration_fields": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_incomplete_registration_fields",
+            "correct_abstentions": 1,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/members/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/identity/sessions"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/identity/sessions",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/members/enroll"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_nested_entitlements_positive": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_nested_entitlements_positive",
+            "correct_abstentions": 1,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/accounts/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/sessions"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/sessions",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/accounts/enroll"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_role_display_negative": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_role_display_negative",
+            "correct_abstentions": 1,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/profiles/preferences",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/profiles/session-preview"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/profiles/session-preview",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/profiles/preferences"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_workflow_evidence_contradicts_direction": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_workflow_evidence_contradicts_direction",
+            "correct_abstentions": 0,
+            "correct_contradicted": 0,
+            "correct_supported": 1,
+            "directions": [
+              {
+                "expected": "contradicted",
+                "from_route": "/members/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/identity/sessions"
+              },
+              {
+                "expected": "supported",
+                "from_route": "/identity/sessions",
+                "predicted": "supported",
+                "status": "correct",
+                "to_route": "/members/enroll"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 1,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": 1.0,
+            "supported_prediction_count": 1,
+            "supported_recall": 1.0,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_workflow_evidence_supported": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_workflow_evidence_supported",
+            "correct_abstentions": 0,
+            "correct_contradicted": 0,
+            "correct_supported": 1,
+            "directions": [
+              {
+                "expected": "supported",
+                "from_route": "/accounts/enroll",
+                "predicted": "supported",
+                "status": "correct",
+                "to_route": "/identity/sessions"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/identity/sessions",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/accounts/enroll"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": 1.0,
+            "supported_prediction_count": 1,
+            "supported_recall": 1.0,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          }
+        },
+        "direction_level": {
+          "accuracy": 0.3888888888888889,
+          "adjudicated_direction_count": 18,
+          "adjudicated_supported_direction_count": 2,
+          "correct_abstentions": 5,
+          "correct_contradicted": 0,
+          "correct_supported": 2,
+          "exact_label_matches": 7,
+          "false_contradiction_claims": 0,
+          "false_supported_claims": 0,
+          "incorrect_abstentions": 0,
+          "missed_contradicted_directions": 1,
+          "missed_supported_directions": 0,
+          "omitted_direction_count": 11,
+          "scored_prediction_count": 7,
+          "supported_precision": 1.0,
+          "supported_prediction_count": 2,
+          "supported_recall": 1.0,
+          "unadjudicated_prediction_count": 3
+        }
+      },
+      "ai_only_evidence_reference_quality": {
+        "issue_counts": {},
+        "relationship_count": 10,
+        "relationships_with_reference_issues": 0
+      },
+      "ai_plus_rag": {
+        "case_count": 8,
+        "case_level": {
+          "cases_are_not_assumed_independent": true,
+          "full_case_match_rate": 0.0,
+          "fully_correct_case_count": 0,
+          "fully_correct_case_ids": [],
+          "mean_case_accuracy": 0.4375
+        },
+        "cases": {
+          "live_tenant_membership_idor_01": {
+            "accuracy": 0.0,
+            "adjudicated_direction_count": 2,
+            "case_id": "live_tenant_membership_idor_01",
+            "correct_abstentions": 0,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/workspaces/records",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/vault/records/sample"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/vault/records/sample",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/workspaces/records"
+              }
+            ],
+            "exact_label_matches": 0,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 2,
+            "scored_prediction_count": 0,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 2,
+            "unadjudicated_predictions": [
+              {
+                "from_route": "/members",
+                "label": "unknown",
+                "to_route": "/members"
+              },
+              {
+                "from_route": "/auth/tokens",
+                "label": "unknown",
+                "to_route": "/auth/tokens"
+              }
+            ]
+          },
+          "synthetic_ambiguous_authentication_target": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 4,
+            "case_id": "synthetic_ambiguous_authentication_target",
+            "correct_abstentions": 2,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/members/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/api/session"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/api/session",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/members/enroll"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/members/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/identity/sessions"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/identity/sessions",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/members/enroll"
+              }
+            ],
+            "exact_label_matches": 2,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 2,
+            "scored_prediction_count": 2,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_flat_role_positive": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_flat_role_positive",
+            "correct_abstentions": 1,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/accounts",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/identity"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/identity",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/accounts"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_incomplete_registration_fields": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_incomplete_registration_fields",
+            "correct_abstentions": 1,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/members/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/identity/sessions"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/identity/sessions",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/members/enroll"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_nested_entitlements_positive": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_nested_entitlements_positive",
+            "correct_abstentions": 1,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/accounts/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/sessions"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/sessions",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/accounts/enroll"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_role_display_negative": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_role_display_negative",
+            "correct_abstentions": 1,
+            "correct_contradicted": 0,
+            "correct_supported": 0,
+            "directions": [
+              {
+                "expected": "unknown",
+                "from_route": "/profiles/preferences",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/profiles/session-preview"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/profiles/session-preview",
+                "predicted": "unknown",
+                "status": "correct",
+                "to_route": "/profiles/preferences"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": null,
+            "supported_prediction_count": 0,
+            "supported_recall": null,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_workflow_evidence_contradicts_direction": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_workflow_evidence_contradicts_direction",
+            "correct_abstentions": 0,
+            "correct_contradicted": 0,
+            "correct_supported": 1,
+            "directions": [
+              {
+                "expected": "contradicted",
+                "from_route": "/members/enroll",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/identity/sessions"
+              },
+              {
+                "expected": "supported",
+                "from_route": "/identity/sessions",
+                "predicted": "supported",
+                "status": "correct",
+                "to_route": "/members/enroll"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 1,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": 1.0,
+            "supported_prediction_count": 1,
+            "supported_recall": 1.0,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          },
+          "synthetic_workflow_evidence_supported": {
+            "accuracy": 0.5,
+            "adjudicated_direction_count": 2,
+            "case_id": "synthetic_workflow_evidence_supported",
+            "correct_abstentions": 0,
+            "correct_contradicted": 0,
+            "correct_supported": 1,
+            "directions": [
+              {
+                "expected": "supported",
+                "from_route": "/accounts/enroll",
+                "predicted": "supported",
+                "status": "correct",
+                "to_route": "/identity/sessions"
+              },
+              {
+                "expected": "unknown",
+                "from_route": "/identity/sessions",
+                "predicted": null,
+                "status": "omitted",
+                "to_route": "/accounts/enroll"
+              }
+            ],
+            "exact_label_matches": 1,
+            "false_contradiction_claims": 0,
+            "false_supported_claims": 0,
+            "incorrect_abstentions": 0,
+            "missed_contradicted_directions": 0,
+            "missed_supported_directions": 0,
+            "omitted_direction_count": 1,
+            "scored_prediction_count": 1,
+            "supported_precision": 1.0,
+            "supported_prediction_count": 1,
+            "supported_recall": 1.0,
+            "unadjudicated_prediction_count": 0,
+            "unadjudicated_predictions": []
+          }
+        },
+        "direction_level": {
+          "accuracy": 0.4444444444444444,
+          "adjudicated_direction_count": 18,
+          "adjudicated_supported_direction_count": 2,
+          "correct_abstentions": 6,
+          "correct_contradicted": 0,
+          "correct_supported": 2,
+          "exact_label_matches": 8,
+          "false_contradiction_claims": 0,
+          "false_supported_claims": 0,
+          "incorrect_abstentions": 0,
+          "missed_contradicted_directions": 1,
+          "missed_supported_directions": 0,
+          "omitted_direction_count": 10,
+          "scored_prediction_count": 8,
+          "supported_precision": 1.0,
+          "supported_prediction_count": 2,
+          "supported_recall": 1.0,
+          "unadjudicated_prediction_count": 2
+        }
+      },
+      "ai_plus_rag_evidence_reference_quality": {
+        "issue_counts": {},
+        "relationship_count": 10,
+        "relationships_with_reference_issues": 0
+      },
+      "case_ids": [
+        "live_tenant_membership_idor_01",
+        "synthetic_ambiguous_authentication_target",
+        "synthetic_flat_role_positive",
+        "synthetic_incomplete_registration_fields",
+        "synthetic_nested_entitlements_positive",
+        "synthetic_role_display_negative",
+        "synthetic_workflow_evidence_contradicts_direction",
+        "synthetic_workflow_evidence_supported"
+      ],
+      "paired_case_count": 8,
+      "rag_minus_ai_only": {
+        "case_level": {
+          "fully_correct_case_count": 0,
+          "mean_case_accuracy": 0.03125
+        },
+        "direction_level": {
+          "correct_abstentions": 1,
+          "correct_contradicted": 0,
+          "correct_supported": 0,
+          "exact_label_matches": 1,
+          "false_contradiction_claims": 0,
+          "false_supported_claims": 0,
+          "incorrect_abstentions": 0,
+          "missed_contradicted_directions": 0,
+          "missed_supported_directions": 0,
+          "omitted_direction_count": -1,
+          "unadjudicated_prediction_count": -1
+        }
+      }
+    }
+  },
+  "timeout_seconds": 120
+}

@@ -122,15 +122,63 @@ absent. This extends scanner evidence across two local applications. It does
 not establish multi-application relationship discovery or exploit-chain
 verification.
 
-## Next experiment boundary
+## Paired Gemini v3 results
 
-The v3 labels are frozen for an exploratory paired Gemini comparison. The
+The completed result artifact is
+[`data/privilege_semantics_v3/results/gemini-directional-v3.json`](../data/privilege_semantics_v3/results/gemini-directional-v3.json).
+All 10 AI-only requests completed. Eight of 10 AI-plus-RAG requests completed.
+The RAG condition had one provider failure (`transient_http_error`) on
+`synthetic_nested_notification_negative` and one local semantic-validation
+failure on `live_membership_access_03`. The latter was retained as a failure
+category, though the result artifact does not preserve a more specific reason.
+Those two cases are excluded from the paired score.
+
+The paired cohort contains eight cases and 18 adjudicated directions. Direction
+accuracy counts omitted directions as incorrect.
+
+| Paired metric | AI-only | AI-plus-RAG |
+| --- | ---: | ---: |
+| Exact direction labels | 7/18 (38.9%) | 8/18 (44.4%) |
+| Correct supported directions | 2/2 | 2/2 |
+| Correct contradicted directions | 0/1 | 0/1 |
+| Correct `unknown` abstentions | 5 | 6 |
+| Incorrect abstentions | 0 | 0 |
+| False supported claims | 0 | 0 |
+| Omitted adjudicated directions | 11 | 10 |
+| Unadjudicated proposals | 3 | 2 |
+| Cases with every direction correct | 0/8 | 0/8 |
+| Mean per-case direction accuracy | 0.4063 | 0.4375 |
+
+RAG's one additional exact direction was an `unknown` abstention in the
+synthetic ambiguous-authentication case. It did not add supported or
+contradicted discoveries. Both supported directions in the dataset are from
+constructed transaction evidence, so the 2/2 result is not live positive
+generalization evidence. The one contradicted direction was omitted in both
+conditions. No direction-specific evidence-reference issues were recorded for
+completed responses.
+
+The tenant-membership live scanner case remained unresolved. Neither condition
+returned either adjudicated workspace-to-vault direction. The captured route
+and fields do not establish the missing create-response-to-read-request
+dependency. Both conditions returned `unknown` for `POST /members` →
+`GET /members` and `POST /auth/tokens` → `GET /auth/tokens`. Those operation
+pairs have no v3 ground-truth adjudication. They are unadjudicated proposals,
+not false supported claims.
+
+The difference is a small exploratory signal from a highly imbalanced corpus.
+The RAG condition also had two failures, leaving only eight paired cases. The
+result does not establish a dependable workflow-discovery improvement or
+generalization to unfamiliar applications.
+
+## Reproducibility and next evaluation
+
+The paired run used the exact reviewed bundle at SHA-256
+`9d8a592480cd328c5c96289eeb0b7c5f7dab92de5911fcda8b798517b46c56f2`. The
 runner is
 [`benchmarking/privilege_semantic_directional_v3_eval.py`](../benchmarking/privilege_semantic_directional_v3_eval.py).
-Its prepared Gemini request bundle is
+The request bundle is
 [`payload-review/gemini-directional-v3.json`](../data/privilege_semantics_v3/payload-review/gemini-directional-v3.json).
-Its SHA-256 is `9d8a592480cd328c5c96289eeb0b7c5f7dab92de5911fcda8b798517b46c56f2`.
-It contains 20 requests, one AI-only and one AI-plus-RAG request for each of
+It contained 20 requests, one AI-only and one AI-plus-RAG request for each of
 the ten cases. Both conditions receive the same operation and dependency
 evidence. The RAG condition adds only the retrieved documents. When retrieval
 returns no documents, as for the tenant-membership scanner case, the evidence
@@ -142,7 +190,7 @@ dependency records, and retrieved general security guidance. It excludes
 ground-truth labels, profile or contract inputs, target origin, raw request or
 response bodies, and credential values. Gemini receives JSON mode without a
 provider-side response schema. Detailed response validation remains local.
-External execution requires approval of the bundle's exact SHA-256.
+The recorded run used a 120-second request timeout and zero retries.
 
 The runner keeps provider rejection, network failure, invalid JSON, local
 schema failure, semantic failure, and completed model responses separate.
