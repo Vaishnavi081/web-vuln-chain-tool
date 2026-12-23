@@ -31,10 +31,24 @@ The E2 value grades evidence for the proposed chain only. It does not summarize 
 
 For the profile-only positive run, route coverage was 4/4 and request totals reconciled at 14: one preflight, five Katana requests, seven workflow requests, and one unauthenticated baseline. The audit recorded 14 request starts. The complete attempted/dispatched/completed lifecycle ledger remains unknown, so this is not an F4 pass.
 
+## Membership-fixture scenario matrix
+
+The focused suite now covers all four scenario classes for this fixture. The shared validator, fixture source, base profile, route artifact, and allowlist remain unchanged. Incomplete profile variants are temporary test inputs only.
+
+| Scenario | Evaluation | Observed outcome | Reason / earliest stage | Evidence boundary |
+| --- | --- | --- | --- | --- |
+| Positive | Existing profile-only live CLI run | Cross-workspace read confirmed at E2; 4/4 declared routes observed | `VAL_VERIFIED` | Full live run; request lifecycle remains unknown |
+| Negative | Existing live CLI run with workspace membership enforcement | Actor read returned 403; no chain confirmed | `VAL_NEGATIVE_CONTROL` | Full live negative control |
+| Incomplete: missing read route | Focused contract-binding test with the required GET omitted from imported operations | No hypothesis constructed | `ABS_NO_ROUTE` / `route_discovery` | Isolated evaluator input; no validation requests |
+| Incomplete: missing resource or principal identity | Focused validator integration tests with temporary profile paths that do not resolve | Candidate remains inconclusive; stops before unauthenticated baseline and final cross-workspace read (3 requests for missing resource key, 6 for missing principal ID) | `ABS_INCOMPLETE_CONTRACT` or `VAL_PRINCIPAL_UNCLEAR` / `validation` | Evaluation classification; validator evidence records an unresolved-variable dependency. Local fixture test, not a full CLI run; base profile is untouched |
+| Ambiguous: conflicting read-operation roles | Focused contract test supplies duplicate imported metadata classifying the same GET as `object_read` and `workspace_catalog` | No hypothesis constructed | `ABS_CONFLICTING_IMPORT` / `normalization` | Synthetic contradictory metadata; no validation requests |
+
+The incomplete and ambiguous cases verify fail-closed behavior at isolated pipeline boundaries. They do not establish scanner behavior for those inputs, and they are not counted as additional live CLI runs. The focused suite is [tests/test_phase12_tenant_membership_idor.py](../tests/test_phase12_tenant_membership_idor.py).
+
 ## Interpretation and remaining work
 
 This is evidence that the frozen IDOR contract works on one distinct tenant-membership authorization model when the application-specific profile is supplied. It is stronger than a route or response-shape reskin of the direct-owner fixture. It does not establish discovery across unfamiliar applications generally, and the `auto` profile still abstains for this application.
 
-The separate [run input, assessment, and evidence summary](../reports/phase12/tenant-membership-generalization-evidence.json) preserve hashes and outcomes for all four runs. The negative and positive behavior is also covered by [focused fixture tests](../tests/test_phase12_tenant_membership_idor.py).
+The separate [run input, assessment, and evidence summary](../reports/phase12/tenant-membership-generalization-evidence.json) preserve hashes and outcomes for all four live runs. The focused tests additionally cover the incomplete and ambiguous cases described above.
 
-Phase 12 remains incomplete. Mass-assignment generalization, family-wide positive/negative/incomplete/ambiguous coverage, complete lifecycle accounting, kill-switch measurements, and the fixed multi-family fixture pack remain outstanding.
+Phase 12 remains incomplete. This fixture's four scenario classes are now covered, but the incomplete and ambiguous cases are focused tests rather than full CLI evaluations. Mass-assignment generalization, the family-wide scenario matrix, complete lifecycle accounting, kill-switch measurements, and the fixed multi-family fixture pack remain outstanding.
