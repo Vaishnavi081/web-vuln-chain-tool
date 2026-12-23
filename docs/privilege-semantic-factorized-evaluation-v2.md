@@ -101,6 +101,22 @@ serialized prompts were checked for ground-truth field names, the captured
 loopback origin, and case identifiers. None is present in provider prompt
 content. The phrase `workflow_assessments` appears as an output-schema key.
 
+### Payload scope audit
+
+Manual inspection found additional material in this bundle beyond the
+previously approved methods, routes, request-field names, and general OWASP
+guidance. Some prompts contain response-field names, operation and observation
+IDs, observed form labels, and synthetic dependency records with direction and
+field references. The RAG condition also includes reviewed example and
+evaluation-guidance text alongside official security guidance. These contents
+would be sent as prompt evidence. They are not profiles, raw request bodies,
+credentials or credential values, ground-truth labels, or the live target
+origin.
+
+The earlier approval did not explicitly cover all of this additional material.
+The prepared bundle has not been sent. Its exact hash requires explicit review
+and approval before a provider run.
+
 Prepare a Gemini bundle locally with:
 
 ```bash
