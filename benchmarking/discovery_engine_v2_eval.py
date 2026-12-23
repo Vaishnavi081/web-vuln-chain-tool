@@ -57,7 +57,7 @@ def evaluate() -> dict:
                     "consumer_finding_id": item.consumer_finding_id,
                     "correlation_kind": item.correlation_kind,
                     "interpretation": item.interpretation,
-                    "opaque_reference": item.opaque_reference,
+                    "value_correlation_id": item.value_correlation_id,
                     "producer_location": item.producer_location,
                     "consumer_location": item.consumer_location,
                 }

@@ -25,7 +25,13 @@ def _origin(url: str) -> tuple[str, str, int | None] | None:
         parsed = urlsplit(str(url))
         if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
             return None
-        return parsed.scheme.lower(), parsed.hostname.casefold(), parsed.port
+        scheme = parsed.scheme.lower()
+        hostname = parsed.hostname.casefold().rstrip(".")
+        if not hostname:
+            return None
+        port = parsed.port
+        default_port = 80 if scheme == "http" else 443
+        return scheme, hostname, None if port == default_port else port
     except ValueError:
         return None
 
@@ -38,12 +44,26 @@ def _target_origin(target_url: str) -> tuple[str, str, int | None]:
 
 
 def _origin_url(target_url: str) -> str:
-    parsed = urlsplit(target_url)
-    hostname = parsed.hostname or ""
+    origin = _origin(target_url)
+    if origin is None:
+        raise ValueError("target URL must have an HTTP or HTTPS origin")
+    scheme, hostname, port = origin
     if ":" in hostname and not hostname.startswith("["):
         hostname = f"[{hostname}]"
-    port = f":{parsed.port}" if parsed.port is not None else ""
-    return f"{parsed.scheme.lower()}://{hostname}{port}"
+    port_text = f":{port}" if port is not None else ""
+    return f"{scheme}://{hostname}{port_text}"
+
+
+def _observed_origin(url: str) -> str | None:
+    """Keep the observed authority spelling while dropping any user info."""
+    try:
+        parsed = urlsplit(url)
+        if _origin(url) is None:
+            return None
+        authority = parsed.netloc.rsplit("@", 1)[-1]
+        return f"{parsed.scheme.lower()}://{authority}"
+    except ValueError:
+        return None
 
 
 def _safe_path(path: str) -> str | None:
@@ -269,6 +289,7 @@ def import_har(path: str | Path, target_url: str) -> tuple[list[dict], dict]:
                           media_type=content_type)
         if record:
             record["finding_id"] = f"HAR-{entry_index:04d}"
+            record["observed_origin"] = _observed_origin(url)
             findings.append(record)
         if len(findings) > _MAX_RECORDS:
             raise ValueError(f"HAR exceeds {_MAX_RECORDS} same-origin entries")

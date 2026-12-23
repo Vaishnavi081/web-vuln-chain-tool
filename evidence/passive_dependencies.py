@@ -1,13 +1,15 @@
-"""Infer opaque producer-consumer dependencies from passive HAR records.
+"""Infer bounded, opaque value correlations from passive HAR records.
 
-Only JSON scalar recurrences are compared. Matched values stay in memory and
-are replaced by inventory-scoped opaque references in the returned evidence.
-A response-to-path recurrence can suggest a resource reference. A response-to
-JSON-body recurrence records data flow without asserting resource identity.
+Exact response-value recurrence is evidence of value reuse. It can support a
+workflow dependency candidate only when one producer event and one consumer
+event are unambiguous and HAR timing shows the producer response completed
+before the consumer request began. It does not establish resource identity or
+security impact.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -15,8 +17,7 @@ import re
 from urllib.parse import unquote, urlsplit
 
 from evidence.records import OperationInventory, build_operation_inventory, observation_from_finding
-from evidence.relationships import ResourceRelationshipClaim, ResourceRelationshipModel
-from evidence.relationships import build_resource_relationship_model
+from evidence.relationships import ResourceRelationshipModel, build_resource_relationship_model
 from normalize.imported_specs import import_har
 
 _MAX_FILE_BYTES = 16 * 1024 * 1024
@@ -25,9 +26,9 @@ _MAX_ENTRIES = 3000
 _MAX_JSON_DEPTH = 10
 _MAX_JSON_SCALARS_PER_BODY = 500
 _MAX_OCCURRENCES_PER_VALUE = 16
-_MAX_PAIRS_PER_VALUE = 64
 _MAX_DEPENDENCIES = 5000
 _REFERENCE_VALUE = re.compile(r"[A-Za-z0-9_-]{6,128}\Z")
+_PATH_LOCATION = re.compile(r"request_path_segment\[(\d+)\]\Z")
 _SENSITIVE_KEY = re.compile(
     r"(?:auth|cookie|password|passwd|secret|token|csrf|email|phone|session|credential|api[_-]?key)",
     re.IGNORECASE,
@@ -35,29 +36,63 @@ _SENSITIVE_KEY = re.compile(
 
 
 @dataclass(frozen=True)
-class PassiveDependency:
+class PassiveValueOccurrence:
+    finding_id: str
+    observation_id: str | None
+    operation_id: str | None
+    entry_index: int
+    location: str
+    role: str
+
+
+@dataclass(frozen=True)
+class PassiveValueCorrelation:
+    value_correlation_id: str
+    status: str
+    participants: tuple[PassiveValueOccurrence, ...]
+    capture_order_relation: str
+    producer_started_at: str | None = None
+    producer_completed_at: str | None = None
+    consumer_started_at: str | None = None
+
+
+@dataclass(frozen=True)
+class OperationDependencyCandidate:
     dependency_id: str
+    value_correlation_id: str
     producer_finding_id: str
     consumer_finding_id: str
     producer_observation_id: str
     consumer_observation_id: str
     producer_operation_id: str
     consumer_operation_id: str
-    opaque_reference: str
     producer_location: str
     consumer_location: str
     correlation_kind: str
     interpretation: str
+    resource_identity_status: str = "not_established"
+    temporal_basis: str = "producer_response_completed_before_consumer_request"
+    capture_order_relation: str = "producer_before_consumer"
     evidence_basis: str = "passive_exact_value_recurrence"
 
 
 @dataclass(frozen=True)
 class PassiveDependencyResult:
     inventory: OperationInventory
-    dependencies: tuple[PassiveDependency, ...]
-    resource_claims: tuple[ResourceRelationshipClaim, ...]
+    correlations: tuple[PassiveValueCorrelation, ...]
+    dependency_candidates: tuple[OperationDependencyCandidate, ...]
     resource_relationships: ResourceRelationshipModel
     diagnostics: dict
+
+    @property
+    def dependencies(self) -> tuple[OperationDependencyCandidate, ...]:
+        """Compatibility name for callers that consume workflow edges."""
+        return self.dependency_candidates
+
+    @property
+    def resource_claims(self) -> tuple[()]:
+        """Value recurrence deliberately creates no resource identity claims."""
+        return ()
 
 
 @dataclass(frozen=True)
@@ -67,6 +102,14 @@ class _Occurrence:
     value: str
     location: str
     kind: str
+
+
+@dataclass(frozen=True)
+class _EntryTiming:
+    started: datetime | None
+    completed: datetime | None
+    started_text: str | None
+    completed_text: str | None
 
 
 def _reference_value(value: object) -> str | None:
@@ -162,24 +205,79 @@ def _path_occurrences(url: str, entry_index: int, finding_id: str) -> list[_Occu
     return occurrences
 
 
-def _path_reference_indexes(url: str) -> set[int]:
+def _parse_timestamp(value: object) -> datetime | None:
+    if not isinstance(value, str) or len(value) > 64:
+        return None
     try:
-        segments = urlsplit(url).path.split("/")
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
-        return set()
-    return {
-        index for index, segment in enumerate(segments)
-        if _reference_value(unquote(segment)) is not None
-    }
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed
+
+
+def _entry_timing(entry: object) -> _EntryTiming:
+    if not isinstance(entry, dict):
+        return _EntryTiming(None, None, None, None)
+    started_text = entry.get("startedDateTime")
+    started = _parse_timestamp(started_text)
+    duration = entry.get("time")
+    completed = None
+    completed_text = None
+    if (started is not None and isinstance(duration, (int, float))
+            and not isinstance(duration, bool) and 0 <= duration <= 86_400_000):
+        completed = started + timedelta(milliseconds=duration)
+        completed_text = completed.isoformat().replace("+00:00", "Z")
+    return _EntryTiming(
+        started,
+        completed,
+        started.isoformat().replace("+00:00", "Z") if started else None,
+        completed_text,
+    )
+
+
+def _capture_order_relation(producer_index: int, consumer_index: int) -> str:
+    if producer_index < consumer_index:
+        return "producer_before_consumer"
+    if producer_index > consumer_index:
+        return "consumer_before_producer"
+    return "same_entry"
+
+
+def _correlation_status(producer: _Occurrence, consumer: _Occurrence,
+                        producer_timing: _EntryTiming,
+                        consumer_timing: _EntryTiming) -> tuple[str, str]:
+    order = _capture_order_relation(producer.entry_index, consumer.entry_index)
+    if producer_timing.started is not None and consumer_timing.started is not None:
+        if consumer_timing.started <= producer_timing.started:
+            return "entry_order_conflict", order
+        if producer_timing.completed is None:
+            return "timestamp_completion_unknown", order
+        if producer_timing.completed < consumer_timing.started:
+            status = ("unique_temporal_recurrence" if order == "producer_before_consumer"
+                      else "timestamp_supported_array_order_conflict")
+            return status, order
+        return "temporal_overlap", order
+    if order == "producer_before_consumer":
+        return "capture_order_only", order
+    return "entry_order_conflict", order
+
+
+def _append_limited(target: dict[str, list[_Occurrence]], occurrence: _Occurrence) -> None:
+    values = target.setdefault(occurrence.value, [])
+    if len(values) <= _MAX_OCCURRENCES_PER_VALUE:
+        values.append(occurrence)
 
 
 def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> PassiveDependencyResult:
-    """Extract value-reuse dependencies from a local HAR without retaining values.
+    """Extract exact response-value recurrences from a local HAR.
 
-    The HAR entry order supplies temporal order. The only positive signal is an
-    exact, sufficiently specific JSON scalar in an earlier response that is
-    reused in a later same-origin request path or JSON body. Common short values,
-    query values, headers, cookies, and fields with sensitive names are ignored.
+    Matched values remain local to this call. A response-to-path recurrence is
+    interpreted as a resource-reference candidate. A response-to-JSON-body
+    recurrence is a generic producer-consumer candidate. Neither establishes
+    resource identity. Entry order is retained separately from timestamp
+    support and never establishes a dependency by itself.
     """
     artifact = Path(path)
     if artifact.stat().st_size > _MAX_FILE_BYTES:
@@ -206,7 +304,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
 
     response_by_value: dict[str, list[_Occurrence]] = {}
     request_by_value: dict[str, list[_Occurrence]] = {}
-    path_segments_by_finding: dict[str, set[int]] = {}
+    timing_by_index = {index: _entry_timing(entry) for index, entry in enumerate(entries)}
     response_count = request_json_count = request_path_count = sensitive_skipped = 0
 
     for entry_index, finding in sorted(finding_by_index.items()):
@@ -229,7 +327,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
                 sensitive_skipped += skipped
                 response_count += len(occurrences)
                 for occurrence in occurrences:
-                    response_by_value.setdefault(occurrence.value, []).append(occurrence)
+                    _append_limited(response_by_value, occurrence)
                 if paths:
                     detail = finding.setdefault("detail", {})
                     detail["response_json_paths"] = sorted(set(
@@ -238,11 +336,10 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
 
         request_url = request.get("url")
         if isinstance(request_url, str):
-            path_segments_by_finding[finding_id] = _path_reference_indexes(request_url)
             path_values = _path_occurrences(request_url, entry_index, finding_id)
             request_path_count += len(path_values)
             for occurrence in path_values:
-                request_by_value.setdefault(occurrence.value, []).append(occurrence)
+                _append_limited(request_by_value, occurrence)
 
         post_data = request.get("postData") if isinstance(request.get("postData"), dict) else {}
         request_json = _read_json_body(post_data.get("text"), post_data.get("mimeType"))
@@ -253,63 +350,85 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
             sensitive_skipped += skipped
             request_json_count += len(occurrences)
             for occurrence in occurrences:
-                request_by_value.setdefault(occurrence.value, []).append(occurrence)
+                _append_limited(request_by_value, occurrence)
             if paths:
                 detail = finding.setdefault("detail", {})
                 detail["input_names"] = sorted(set(detail.get("input_names", [])) | set(paths))
 
-    grouped = {}
-    ambiguous_values = 0
-    for value in response_by_value.keys() & request_by_value.keys():
-        produced = sorted(response_by_value[value], key=lambda item: (item.entry_index, item.location))
-        consumed = sorted(request_by_value[value], key=lambda item: (item.entry_index, item.location))
-        if (len(produced) > _MAX_OCCURRENCES_PER_VALUE
-                or len(consumed) > _MAX_OCCURRENCES_PER_VALUE):
-            ambiguous_values += 1
-            continue
-        pair_count = sum(left.entry_index < right.entry_index
-                         for left in produced for right in consumed)
-        if pair_count > _MAX_PAIRS_PER_VALUE:
-            ambiguous_values += 1
-            continue
-        for left in produced:
-            for right in consumed:
-                if left.entry_index >= right.entry_index:
-                    continue
-                correlation_kind = (
-                    "response_to_path" if right.kind == "path" else "response_to_json_body"
-                )
-                key = (left.finding_id, right.finding_id, value, correlation_kind)
-                group = grouped.setdefault(key, {"producer": set(), "consumer": set()})
-                group["producer"].add(left.location)
-                group["consumer"].add(right.location)
-                if len(grouped) > _MAX_DEPENDENCIES:
-                    raise ValueError(f"HAR produces more than {_MAX_DEPENDENCIES} dependency links")
-
-    first_occurrence = {}
-    for (producer_id, _consumer_id, value, _kind), group in grouped.items():
-        producer_index = int(producer_id[4:])
-        source_location = min(group["producer"])
-        sort_key = (producer_index, source_location, value)
-        first_occurrence[value] = min(first_occurrence.get(value, sort_key), sort_key)
-    reference_by_value = {
-        value: f"R-auto-{index:04d}"
-        for index, (value, _sort_key) in enumerate(
-            sorted(first_occurrence.items(), key=lambda item: item[1]), start=1
-        )
+    matched_values = response_by_value.keys() & request_by_value.keys()
+    value_sort_keys = {
+        value: min((item.entry_index, item.location, item.finding_id)
+                   for item in response_by_value[value] + request_by_value[value])
+        for value in matched_values
     }
+    ordered_values = sorted(matched_values, key=lambda value: value_sort_keys[value])
+    if len(ordered_values) > _MAX_DEPENDENCIES:
+        raise ValueError(f"HAR produces more than {_MAX_DEPENDENCIES} value correlations")
 
-    for finding_id, segment_indexes in path_segments_by_finding.items():
+    correlation_work = []
+    overflow_count = 0
+    ambiguous_value_count = 0
+    for value_index, value in enumerate(ordered_values, start=1):
+        producers = sorted(response_by_value[value],
+                           key=lambda item: (item.entry_index, item.location, item.finding_id))
+        consumers = sorted(request_by_value[value],
+                           key=lambda item: (item.entry_index, item.location, item.finding_id))
+        overflow = (len(producers) > _MAX_OCCURRENCES_PER_VALUE
+                    or len(consumers) > _MAX_OCCURRENCES_PER_VALUE)
+        if overflow:
+            overflow_count += 1
+        producer_events = {item.entry_index for item in producers}
+        consumer_events = {item.entry_index for item in consumers}
+        if overflow:
+            status = "ambiguous_occurrence_limit"
+            order = "uncertain"
+        elif len(producer_events) > 1 and len(consumer_events) > 1:
+            status = "ambiguous_multiple_producers_and_consumers"
+            order = "uncertain"
+        elif len(producer_events) > 1:
+            status = "ambiguous_multiple_producers"
+            order = "uncertain"
+        elif len(consumer_events) > 1:
+            status = "ambiguous_multiple_consumers"
+            order = "uncertain"
+        else:
+            producer = producers[0]
+            consumer = consumers[0]
+            status, order = _correlation_status(
+                producer, consumer,
+                timing_by_index.get(producer.entry_index, _EntryTiming(None, None, None, None)),
+                timing_by_index.get(consumer.entry_index, _EntryTiming(None, None, None, None)),
+            )
+        if status.startswith("ambiguous_"):
+            ambiguous_value_count += 1
+        correlation_work.append({
+            "correlation_id": f"VC-auto-{value_index:04d}",
+            "value": value,
+            "producers": producers,
+            "consumers": consumers,
+            "status": status,
+            "capture_order_relation": order,
+        })
+
+    # Template only path segments that participated in a detected recurrence.
+    correlated_path_segments: dict[str, set[int]] = {}
+    for item in correlation_work:
+        for occurrence in item["consumers"]:
+            match = _PATH_LOCATION.fullmatch(occurrence.location)
+            if match:
+                correlated_path_segments.setdefault(occurrence.finding_id, set()).add(
+                    int(match.group(1))
+                )
+    for finding_id, indexes in correlated_path_segments.items():
         finding = next(item for item in findings if item["finding_id"] == finding_id)
         parsed_url = urlsplit(finding["value"])
-        safe_path = parsed_url.path
-        segments = safe_path.split("/")
-        for index in segment_indexes:
+        segments = parsed_url.path.split("/")
+        for index in indexes:
             if 0 <= index < len(segments):
                 segments[index] = "{opaque}"
-        sanitized_path = "/".join(segments)
-        finding["value"] = f"{parsed_url.scheme}://{parsed_url.netloc}{sanitized_path}"
-        finding.setdefault("detail", {})["route_template"] = sanitized_path
+        template = "/".join(segments)
+        finding["value"] = f"{parsed_url.scheme}://{parsed_url.netloc}{template}"
+        finding.setdefault("detail", {})["route_template"] = template
 
     observations = [observation_from_finding(item) for item in findings]
     if any(item is None for item in observations):
@@ -317,90 +436,142 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
     inventory = build_operation_inventory(observations)
     observation_by_reference = {
         item.source_reference: item for item in inventory.observations
+        if item.source_reference is not None
     }
     operation_by_observation = {
-        observation_id: operation
+        observation_id: operation.operation_id
         for operation in inventory.operations
         for observation_id in operation.observation_ids
     }
 
-    dependencies = []
-    claims = []
-    for key, group in sorted(grouped.items()):
-        producer_id, consumer_id, value, kind = key
-        producer = observation_by_reference[producer_id]
-        consumer = observation_by_reference[consumer_id]
-        producer_operation = operation_by_observation[producer.observation_id]
-        consumer_operation = operation_by_observation[consumer.observation_id]
-        if producer_operation.operation_id == consumer_operation.operation_id:
-            continue
-        producer_location = ",".join(sorted(group["producer"]))
-        consumer_location = ",".join(sorted(group["consumer"]))
-        opaque_reference = reference_by_value[value]
-        identity = json.dumps(
-            [producer_id, consumer_id, opaque_reference, kind,
-             producer_location, consumer_location],
-            separators=(",", ":"),
+    correlations = []
+    candidates = []
+    for item in correlation_work:
+        all_occurrences = [(occurrence, "producer_response")
+                           for occurrence in item["producers"]]
+        all_occurrences.extend((occurrence, "consumer_request")
+                               for occurrence in item["consumers"])
+        participants = tuple(
+            PassiveValueOccurrence(
+                occurrence.finding_id,
+                observation_by_reference.get(occurrence.finding_id).observation_id
+                if observation_by_reference.get(occurrence.finding_id) else None,
+                operation_by_observation.get(
+                    observation_by_reference[occurrence.finding_id].observation_id
+                ) if occurrence.finding_id in observation_by_reference else None,
+                occurrence.entry_index,
+                occurrence.location,
+                role,
+            )
+            for occurrence, role in all_occurrences
         )
-        dependency_id = "PD-" + sha256(identity.encode()).hexdigest()[:16]
-        interpretation = (
-            "resource_reference_candidate" if kind == "response_to_path"
-            else "producer_consumer_dependency"
+        producer = item["producers"][0]
+        consumer = item["consumers"][0]
+        producer_timing = timing_by_index.get(
+            producer.entry_index, _EntryTiming(None, None, None, None)
         )
-        dependencies.append(PassiveDependency(
-            dependency_id,
-            producer_id,
-            consumer_id,
-            producer.observation_id,
-            consumer.observation_id,
-            producer_operation.operation_id,
-            consumer_operation.operation_id,
-            opaque_reference,
-            producer_location,
-            consumer_location,
-            kind,
-            interpretation,
+        consumer_timing = timing_by_index.get(
+            consumer.entry_index, _EntryTiming(None, None, None, None)
+        )
+        correlations.append(PassiveValueCorrelation(
+            item["correlation_id"],
+            item["status"],
+            participants,
+            item["capture_order_relation"],
+            producer_timing.started_text,
+            producer_timing.completed_text,
+            consumer_timing.started_text,
         ))
-        if kind == "response_to_path":
-            claims.append(ResourceRelationshipClaim(
-                producer.observation_id,
-                consumer.observation_id,
-                opaque_reference,
-                opaque_reference,
-                "same_resource",
-                "inferred",
+
+        if item["status"] not in {
+            "unique_temporal_recurrence", "timestamp_supported_array_order_conflict"
+        }:
+            continue
+        producer_id = producer.finding_id
+        consumer_entries = {entry for entry in {part.entry_index for part in item["consumers"]}}
+        if len(consumer_entries) != 1:
+            continue
+        consumer_id = item["consumers"][0].finding_id
+        producer_observation = observation_by_reference.get(producer_id)
+        consumer_observation = observation_by_reference.get(consumer_id)
+        if producer_observation is None or consumer_observation is None:
+            continue
+        producer_operation_id = operation_by_observation.get(producer_observation.observation_id)
+        consumer_operation_id = operation_by_observation.get(consumer_observation.observation_id)
+        if producer_operation_id is None or consumer_operation_id is None:
+            continue
+        producer_locations = sorted({part.location for part in item["producers"]})
+        by_kind: dict[str, set[str]] = {}
+        for part in item["consumers"]:
+            kind = "response_to_path" if part.kind == "path" else "response_to_json_body"
+            by_kind.setdefault(kind, set()).add(part.location)
+        for kind, locations in sorted(by_kind.items()):
+            producer_location = ",".join(producer_locations)
+            consumer_location = ",".join(sorted(locations))
+            candidate_identity = json.dumps(
+                [item["correlation_id"], producer_id, consumer_id, kind,
+                 producer_location, consumer_location], separators=(",", ":")
+            )
+            dependency_id = "DC-" + sha256(candidate_identity.encode()).hexdigest()[:16]
+            interpretation = (
+                "resource_reference_candidate" if kind == "response_to_path"
+                else "producer_consumer_dependency_candidate"
+            )
+            candidates.append(OperationDependencyCandidate(
+                dependency_id,
+                item["correlation_id"],
+                producer_id,
+                consumer_id,
+                producer_observation.observation_id,
+                consumer_observation.observation_id,
+                producer_operation_id,
+                consumer_operation_id,
+                producer_location,
+                consumer_location,
+                kind,
+                interpretation,
+                "not_established",
+                "producer_response_completed_before_consumer_request",
+                item["capture_order_relation"],
             ))
 
-    relationship_model = build_resource_relationship_model(inventory, claims)
+    relationship_model = build_resource_relationship_model(inventory, [])
+    status_counts: dict[str, int] = {}
+    for correlation in correlations:
+        status_counts[correlation.status] = status_counts.get(correlation.status, 0) + 1
     diagnostics = {
         **import_diagnostics,
         "har_entry_count": len(entries),
         "response_json_reference_count": response_count,
         "request_json_reference_count": request_json_count,
         "request_path_reference_count": request_path_count,
-        "matched_opaque_reference_count": len(reference_by_value),
-        "ambiguous_repeated_value_count": ambiguous_values,
-        "dependency_count": len(dependencies),
-        "inferred_resource_claim_count": len(claims),
+        "matched_value_correlation_count": len(correlations),
+        "matched_opaque_reference_count": len(correlations),
+        "correlation_status_counts": status_counts,
+        "ambiguous_repeated_value_count": ambiguous_value_count,
+        "correlation_occurrence_limit_count": overflow_count,
+        "dependency_candidate_count": len(candidates),
+        "dependency_count": len(candidates),
+        "inferred_resource_claim_count": 0,
         "matched_reference_values_retained": False,
     }
     return PassiveDependencyResult(
         inventory,
-        tuple(sorted(dependencies, key=lambda item: item.dependency_id)),
-        tuple(claims),
+        tuple(correlations),
+        tuple(sorted(candidates, key=lambda item: item.dependency_id)),
         relationship_model,
         diagnostics,
     )
 
 
 def longest_workflow_paths(result: PassiveDependencyResult, *, max_edges: int = 8) -> list[dict]:
-    """Compose simple directed operation paths without assigning a security meaning."""
+    """Compose simple directed operation paths from dependency candidates."""
     if type(max_edges) is not int or not 1 <= max_edges <= 12:
         raise ValueError("max_edges must be between 1 and 12")
     operation_by_id = {item.operation_id: item for item in result.inventory.operations}
     adjacency = {operation_id: set() for operation_id in operation_by_id}
     edge_ids = {}
-    for edge in result.dependencies:
+    for edge in result.dependency_candidates:
         adjacency.setdefault(edge.producer_operation_id, set()).add(edge.consumer_operation_id)
         edge_ids.setdefault(
             (edge.producer_operation_id, edge.consumer_operation_id), set()

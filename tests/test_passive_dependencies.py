@@ -6,96 +6,169 @@ from evidence.passive_dependencies import (
     infer_passive_dependencies_from_har,
     longest_workflow_paths,
 )
+from normalize.imported_specs import import_har
 
 
-_DATA = Path(__file__).resolve().parents[1] / "data/discovery_engine_v2"
+_ROOT = Path(__file__).resolve().parents[1]
+_V21 = _ROOT / "data/discovery_engine_v2_1"
 _TARGET = "https://app.example.test"
 
 
-def test_response_to_path_infers_opaque_resource_reference_and_redacts_value():
-    result = infer_passive_dependencies_from_har(
-        _DATA / "development/response_to_path.har", _TARGET
-    )
+def _run(case_path):
+    return infer_passive_dependencies_from_har(case_path, _TARGET)
 
-    assert len(result.dependencies) == 1
-    edge = result.dependencies[0]
+
+def test_unique_response_to_path_is_a_candidate_without_resource_identity_claim():
+    result = _run(_V21 / "development/unique_response_to_path.har")
+
+    assert len(result.correlations) == 1
+    correlation = result.correlations[0]
+    assert correlation.value_correlation_id.startswith("VC-auto-")
+    assert correlation.status == "unique_temporal_recurrence"
+    assert {item.role for item in correlation.participants} == {
+        "producer_response", "consumer_request",
+    }
+    assert len(result.dependency_candidates) == 1
+    edge = result.dependency_candidates[0]
     assert (edge.producer_finding_id, edge.consumer_finding_id) == (
         "HAR-0000", "HAR-0001"
     )
     assert edge.correlation_kind == "response_to_path"
     assert edge.interpretation == "resource_reference_candidate"
-    assert edge.opaque_reference.startswith("R-auto-")
-    assert result.diagnostics["matched_reference_values_retained"] is False
-    assert result.inventory.operations[1].route_template == "/v1/inspect/{opaque}"
-    relation = result.resource_relationships.assess(
-        edge.producer_operation_id, edge.consumer_operation_id
-    )
-    assert relation.status == "inferred"
-    serialized = json.dumps(asdict(result), sort_keys=True)
-    assert "obj-KQ47" not in serialized
-
-
-def test_response_to_json_body_is_a_dependency_without_resource_claim():
-    result = infer_passive_dependencies_from_har(
-        _DATA / "development/response_to_json_body.har", _TARGET
-    )
-
-    assert len(result.dependencies) == 1
-    edge = result.dependencies[0]
-    assert edge.correlation_kind == "response_to_json_body"
-    assert edge.interpretation == "producer_consumer_dependency"
+    assert edge.resource_identity_status == "not_established"
+    assert edge.capture_order_relation == "producer_before_consumer"
     assert result.resource_claims == ()
-    assert "job-B9C2" not in json.dumps(asdict(result), sort_keys=True)
+    assert result.inventory.operations[1].route_template == "/v2/inspect/{opaque}"
+    assert result.diagnostics["matched_reference_values_retained"] is False
+    assert "obj-K7P4" not in json.dumps(asdict(result), sort_keys=True)
 
 
-def test_three_operation_workflow_composes_two_producer_consumer_edges():
-    result = infer_passive_dependencies_from_har(
-        _DATA / "holdout/three_operation_workflow.har", _TARGET
+def test_unique_response_to_json_body_is_a_generic_dependency_candidate():
+    result = _run(_V21 / "development/unique_response_to_body.har")
+
+    assert len(result.dependency_candidates) == 1
+    edge = result.dependency_candidates[0]
+    assert edge.correlation_kind == "response_to_json_body"
+    assert edge.interpretation == "producer_consumer_dependency_candidate"
+    assert edge.resource_identity_status == "not_established"
+    assert result.resource_claims == ()
+    assert "job-B4C8" not in json.dumps(asdict(result), sort_keys=True)
+
+
+def test_same_value_across_workflows_or_sessions_preserves_ambiguity():
+    for case in ("same_value_unrelated_workflows", "same_value_different_sessions"):
+        result = _run(_V21 / f"holdout/{case}.har")
+
+        assert len(result.correlations) == 1
+        assert result.correlations[0].status == "ambiguous_multiple_producers_and_consumers"
+        assert result.dependency_candidates == ()
+        assert max(path["node_count"] for path in longest_workflow_paths(result)) == 1
+
+
+def test_retry_duplicate_producer_does_not_create_multiple_edges():
+    result = _run(_V21 / "holdout/retry_duplicate_producer.har")
+
+    assert result.correlations[0].status == "ambiguous_multiple_producers"
+    assert result.dependency_candidates == ()
+
+
+def test_overlap_capture_order_conflict_and_reordered_timestamps_are_distinct():
+    overlapping = _run(_V21 / "holdout/overlapping_requests.har")
+    no_timestamps = _run(
+        _V21 / "holdout/array_order_conflict_without_timestamps.har"
+    )
+    reordered = _run(
+        _V21 / "holdout/timestamp_supported_reordered_entries.har"
     )
 
-    assert {(edge.producer_finding_id, edge.consumer_finding_id, edge.correlation_kind)
-            for edge in result.dependencies} == {
-        ("HAR-0000", "HAR-0001", "response_to_json_body"),
-        ("HAR-0001", "HAR-0002", "response_to_path"),
-    }
-    paths = longest_workflow_paths(result)
-    assert len(paths) == 1
-    assert paths[0]["node_count"] == 3
-    assert paths[0]["routes"] == [
-        "/process/initialize", "/process/authorize", "/library/fetch/{opaque}"
-    ]
-    assert "chain-M5V2" not in json.dumps(asdict(result), sort_keys=True)
-    assert "item-R9C4" not in json.dumps(asdict(result), sort_keys=True)
+    assert overlapping.correlations[0].status == "temporal_overlap"
+    assert overlapping.dependency_candidates == ()
+    assert no_timestamps.correlations[0].status == "entry_order_conflict"
+    assert no_timestamps.dependency_candidates == ()
+    assert reordered.correlations[0].status == "timestamp_supported_array_order_conflict"
+    assert len(reordered.dependency_candidates) == 1
+    assert reordered.dependency_candidates[0].capture_order_relation == "consumer_before_producer"
 
 
-def test_partial_workflow_keeps_observed_prefix():
-    result = infer_passive_dependencies_from_har(
-        _DATA / "holdout/partial_workflow.har", _TARGET
+def test_timestamp_support_is_required_when_capture_order_looks_forward(tmp_path):
+    value = "item-A62P"
+    har = tmp_path / "capture-order-only.har"
+    har.write_text(json.dumps({"log": {"entries": [
+        {
+            "request": {"method": "POST", "url": f"{_TARGET}/items/create"},
+            "response": {"content": {"mimeType": "application/json",
+                                      "text": json.dumps({"item": value})}},
+        },
+        {
+            "request": {"method": "GET", "url": f"{_TARGET}/items/{value}"},
+            "response": {"status": 200},
+        },
+    ]}}))
+    result = _run(har)
+
+    assert result.correlations[0].status == "capture_order_only"
+    assert result.dependency_candidates == ()
+    assert result.resource_claims == ()
+
+
+def test_default_port_and_trailing_dot_origins_match_but_observed_origin_is_kept():
+    result = _run(_V21 / "holdout/default_port_and_trailing_dot.har")
+
+    assert len(result.dependency_candidates) == 1
+    origins = {item.origin for item in result.inventory.observations}
+    assert origins == {"https://app.example.test"}
+    findings, _stats = import_har(
+        _V21 / "holdout/default_port_and_trailing_dot.har", _TARGET
     )
+    assert findings[0]["observed_origin"] == "https://app.example.test:443"
+    assert findings[1]["observed_origin"] == "https://APP.EXAMPLE.TEST.:443"
 
-    assert len(result.dependencies) == 1
-    assert longest_workflow_paths(result)[0]["node_count"] == 2
+
+def test_innocuous_field_names_can_correlate_without_leaking_sensitive_looking_value():
+    result = _run(_V21 / "holdout/innocuous_sensitive_value.har")
+    serialized = json.dumps(asdict(result), sort_keys=True)
+
+    assert len(result.dependency_candidates) == 1
+    assert result.dependency_candidates[0].correlation_kind == "response_to_json_body"
+    assert "opaque-secret-A8M2" not in serialized
 
 
-def test_coincidental_fields_and_nonmatching_references_do_not_create_links():
-    coincidental = infer_passive_dependencies_from_har(
-        _DATA / "holdout/coincidental_field_name.har", _TARGET
-    )
-    nonmatching = infer_passive_dependencies_from_har(
-        _DATA / "holdout/nonmatching_resource_reference.har", _TARGET
-    )
+def test_nonmatching_values_remain_unknown_and_do_not_create_edges():
+    result = _run(_V21 / "holdout/nonmatching_values.har")
 
-    assert coincidental.dependencies == ()
-    assert coincidental.resource_claims == ()
-    assert nonmatching.dependencies == ()
-    assert nonmatching.resource_claims == ()
-    assert "asset-B27L" not in json.dumps(asdict(nonmatching), sort_keys=True)
-    assert "code-A47P" not in json.dumps(asdict(coincidental), sort_keys=True)
-    assert "code-B82Q" not in json.dumps(asdict(coincidental), sort_keys=True)
-    assert all(
-        path["node_count"] == 1
-        for path in longest_workflow_paths(nonmatching)
-    )
+    assert result.correlations == ()
+    assert result.dependency_candidates == ()
+    assert result.diagnostics["matched_value_correlation_count"] == 0
+
+
+def test_only_correlated_path_segments_are_templated(tmp_path):
+    matched = "item-A23B"
+    unmatched = "other-C47D"
+    har = tmp_path / "selective-template.har"
+    har.write_text(json.dumps({"log": {"entries": [
+        {
+            "startedDateTime": "2026-02-01T00:00:00Z", "time": 1,
+            "request": {"method": "POST", "url": f"{_TARGET}/items/create"},
+            "response": {"content": {"mimeType": "application/json",
+                                      "text": json.dumps({"value": matched})}},
+        },
+        {
+            "startedDateTime": "2026-02-01T00:00:01Z", "time": 1,
+            "request": {"method": "GET", "url": f"{_TARGET}/items/{matched}"},
+            "response": {"status": 200},
+        },
+        {
+            "startedDateTime": "2026-02-01T00:00:02Z", "time": 1,
+            "request": {"method": "GET", "url": f"{_TARGET}/archive/{unmatched}"},
+            "response": {"status": 200},
+        },
+    ]}}))
+
+    result = _run(har)
+
+    routes = {item.route_template for item in result.inventory.operations}
+    assert "/items/{opaque}" in routes
+    assert "/archive/other-C47D" in routes
 
 
 def test_sensitive_json_fields_are_not_used_for_correlations(tmp_path):
@@ -103,11 +176,13 @@ def test_sensitive_json_fields_are_not_used_for_correlations(tmp_path):
     har = tmp_path / "sensitive.har"
     har.write_text(json.dumps({"log": {"entries": [
         {
+            "startedDateTime": "2026-02-01T00:00:00Z", "time": 1,
             "request": {"method": "POST", "url": f"{_TARGET}/auth/start"},
             "response": {"content": {"mimeType": "application/json",
                                       "text": json.dumps({"access_token": token})}},
         },
         {
+            "startedDateTime": "2026-02-01T00:00:01Z", "time": 1,
             "request": {"method": "POST", "url": f"{_TARGET}/auth/continue",
                         "postData": {"mimeType": "application/json",
                                      "text": json.dumps({"token": token})}},
@@ -115,8 +190,14 @@ def test_sensitive_json_fields_are_not_used_for_correlations(tmp_path):
         },
     ]}}))
 
-    result = infer_passive_dependencies_from_har(har, _TARGET)
+    result = _run(har)
 
-    assert result.dependencies == ()
-    assert result.resource_claims == ()
+    assert result.dependency_candidates == ()
+    assert result.correlations == ()
     assert token not in json.dumps(asdict(result), sort_keys=True)
+
+
+def test_repeated_run_is_deterministic():
+    case = _V21 / "holdout/timestamp_supported_reordered_entries.har"
+
+    assert _run(case) == _run(case)

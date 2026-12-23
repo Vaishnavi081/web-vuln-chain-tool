@@ -110,6 +110,42 @@ def test_har_reference_preserves_original_entry_index_after_origin_filter(tmp_pa
     assert findings[0]["finding_id"] == "HAR-0001"
 
 
+def test_har_normalizes_default_ports_and_trailing_dot_hostnames(tmp_path):
+    artifact = tmp_path / "equivalent-origins.har"
+    artifact.write_text(json.dumps({"log": {"entries": [
+        {"request": {"method": "GET", "url": "https://target.example/items"},
+         "response": {"status": 200}},
+        {"request": {"method": "GET", "url": "https://TARGET.EXAMPLE.:443/items/123456"},
+         "response": {"status": 200}},
+    ]}}))
+
+    findings, stats = import_har(artifact, "https://target.example:443")
+
+    assert stats == {"same_origin_entries_imported": 2, "entries_skipped_for_origin": 0}
+    assert {item["value"] for item in findings} == {
+        "https://target.example/items",
+        "https://target.example/items/123456",
+    }
+    assert [item["observed_origin"] for item in findings] == [
+        "https://target.example", "https://TARGET.EXAMPLE.:443",
+    ]
+
+
+def test_har_observed_origin_preserves_authority_but_removes_userinfo(tmp_path):
+    artifact = tmp_path / "userinfo.har"
+    artifact.write_text(json.dumps({"log": {"entries": [
+        {"request": {"method": "GET",
+                      "url": "https://user:password@TARGET.EXAMPLE.:443/items"},
+         "response": {"status": 200}},
+    ]}}))
+
+    findings, _stats = import_har(artifact, "https://target.example")
+
+    assert findings[0]["observed_origin"] == "https://TARGET.EXAMPLE.:443"
+    assert "user" not in json.dumps(findings)
+    assert "password" not in json.dumps(findings)
+
+
 def test_importers_drop_encoded_path_traversal_route_hints(tmp_path):
     artifact = tmp_path / "spec.json"
     artifact.write_text(json.dumps({"paths": {

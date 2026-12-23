@@ -1,0 +1,407 @@
+{
+  "ground_truth_dataset_id": "discovery-engine-v2.1-ground-truth",
+  "holdout_protocol": "cases_and_labels_frozen_before_v2_1_implementation",
+  "interpretation": "Synthetic correlation-reliability results only. Exact value reuse can support a generic operation dependency candidate when unique and temporally supported. No result establishes resource identity, exploitability, or authorization impact.",
+  "matched_reference_values_retained": false,
+  "report_id": "discovery-engine-v2.1-correlation-reliability",
+  "schema_version": 1,
+  "splits": {
+    "development": {
+      "all_resource_identity_claims_absent": true,
+      "case_count": 2,
+      "cases": [
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "unique_response_to_body",
+          "correct_dependency_candidate_count": 1,
+          "correlation_status_counts": {
+            "unique_temporal_recurrence": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0001",
+              "consumer_location": "request_json:/opaque_input",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "DC-2dbce499c8a5373a",
+              "interpretation": "producer_consumer_dependency_candidate",
+              "producer_finding_id": "HAR-0000",
+              "producer_location": "response_json:/envelope",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "value_correlation_id": "VC-auto-0001"
+            }
+          ],
+          "expected_correlation_status": "unique_temporal_recurrence",
+          "expected_dependency_candidate_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 2,
+          "predicted_dependency_candidate_count": 1,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "unique_response_to_path",
+          "correct_dependency_candidate_count": 1,
+          "correlation_status_counts": {
+            "unique_temporal_recurrence": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0001",
+              "consumer_location": "request_path_segment[3]",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "DC-61cfcf2f252ff92a",
+              "interpretation": "resource_reference_candidate",
+              "producer_finding_id": "HAR-0000",
+              "producer_location": "response_json:/envelope",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "value_correlation_id": "VC-auto-0001"
+            }
+          ],
+          "expected_correlation_status": "unique_temporal_recurrence",
+          "expected_dependency_candidate_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 2,
+          "predicted_dependency_candidate_count": 1,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        }
+      ],
+      "correct_dependency_candidate_count": 2,
+      "correlation_status_match_count": 2,
+      "expected_dependency_candidate_count": 2,
+      "false_positive_dependency_candidate_count": 0,
+      "ground_truth_sha256": "bb862002a8bb66b38b6937ff48afc24bfcb069fccf90ad0deb5d6ce5deb4734f",
+      "matched_raw_values_absent_from_output": true,
+      "missed_dependency_candidate_count": 0,
+      "negative_cases_with_proposals": 0,
+      "precision": 1.0,
+      "predicted_dependency_candidate_count": 2,
+      "recall": 1.0
+    },
+    "holdout": {
+      "all_resource_identity_claims_absent": true,
+      "case_count": 9,
+      "cases": [
+        {
+          "actual_correlation_statuses": [
+            "entry_order_conflict"
+          ],
+          "actual_max_workflow_nodes": 1,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "array_order_conflict_without_timestamps",
+          "correct_dependency_candidate_count": 0,
+          "correlation_status_counts": {
+            "entry_order_conflict": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [],
+          "expected_correlation_status": "entry_order_conflict",
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 2,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "default_port_and_trailing_dot",
+          "correct_dependency_candidate_count": 1,
+          "correlation_status_counts": {
+            "unique_temporal_recurrence": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0001",
+              "consumer_location": "request_path_segment[3]",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "DC-61cfcf2f252ff92a",
+              "interpretation": "resource_reference_candidate",
+              "producer_finding_id": "HAR-0000",
+              "producer_location": "response_json:/envelope",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "value_correlation_id": "VC-auto-0001"
+            }
+          ],
+          "expected_correlation_status": "unique_temporal_recurrence",
+          "expected_dependency_candidate_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 2,
+          "predicted_dependency_candidate_count": 1,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "innocuous_sensitive_value",
+          "correct_dependency_candidate_count": 1,
+          "correlation_status_counts": {
+            "unique_temporal_recurrence": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0001",
+              "consumer_location": "request_json:/payload",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "DC-97b1b1a785afa7e1",
+              "interpretation": "producer_consumer_dependency_candidate",
+              "producer_finding_id": "HAR-0000",
+              "producer_location": "response_json:/label",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "value_correlation_id": "VC-auto-0001"
+            }
+          ],
+          "expected_correlation_status": "unique_temporal_recurrence",
+          "expected_dependency_candidate_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 2,
+          "predicted_dependency_candidate_count": 1,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "nonmatching_values",
+          "correct_dependency_candidate_count": 0,
+          "correlation_status_counts": {},
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [],
+          "expected_correlation_status": null,
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 0,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "temporal_overlap"
+          ],
+          "actual_max_workflow_nodes": 1,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "overlapping_requests",
+          "correct_dependency_candidate_count": 0,
+          "correlation_status_counts": {
+            "temporal_overlap": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [],
+          "expected_correlation_status": "temporal_overlap",
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 2,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "ambiguous_multiple_producers"
+          ],
+          "actual_max_workflow_nodes": 1,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "retry_duplicate_producer",
+          "correct_dependency_candidate_count": 0,
+          "correlation_status_counts": {
+            "ambiguous_multiple_producers": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [],
+          "expected_correlation_status": "ambiguous_multiple_producers",
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 3,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "ambiguous_multiple_producers_and_consumers"
+          ],
+          "actual_max_workflow_nodes": 1,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "same_value_different_sessions",
+          "correct_dependency_candidate_count": 0,
+          "correlation_status_counts": {
+            "ambiguous_multiple_producers_and_consumers": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [],
+          "expected_correlation_status": "ambiguous_multiple_producers_and_consumers",
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 4,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "ambiguous_multiple_producers_and_consumers"
+          ],
+          "actual_max_workflow_nodes": 1,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "same_value_unrelated_workflows",
+          "correct_dependency_candidate_count": 0,
+          "correlation_status_counts": {
+            "ambiguous_multiple_producers_and_consumers": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [],
+          "expected_correlation_status": "ambiguous_multiple_producers_and_consumers",
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 4,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "timestamp_supported_array_order_conflict"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "all_participants_cite_imported_observations": true,
+          "case_id": "timestamp_supported_reordered_entries",
+          "correct_dependency_candidate_count": 1,
+          "correlation_status_counts": {
+            "timestamp_supported_array_order_conflict": 1
+          },
+          "correlation_status_matches_ground_truth": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "consumer_before_producer",
+              "consumer_finding_id": "HAR-0000",
+              "consumer_location": "request_path_segment[3]",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "DC-d5f7cd7d89e46a7d",
+              "interpretation": "resource_reference_candidate",
+              "producer_finding_id": "HAR-0001",
+              "producer_location": "response_json:/receipt",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "value_correlation_id": "VC-auto-0001"
+            }
+          ],
+          "expected_correlation_status": "timestamp_supported_array_order_conflict",
+          "expected_dependency_candidate_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_raw_values_absent_from_output": true,
+          "matched_reference_values_retained": false,
+          "missed_dependency_candidate_count": 0,
+          "participant_occurrence_count": 2,
+          "predicted_dependency_candidate_count": 1,
+          "repeat_run_deterministic": true,
+          "resource_identity_claims": 0,
+          "resource_identity_left_unestablished": true,
+          "workflow_length_matches_ground_truth": true
+        }
+      ],
+      "correct_dependency_candidate_count": 3,
+      "correlation_status_match_count": 9,
+      "expected_dependency_candidate_count": 3,
+      "false_positive_dependency_candidate_count": 0,
+      "ground_truth_sha256": "202404a59267b1487f0087efb7c917cce9ebfd52e171da997926e758851fff65",
+      "matched_raw_values_absent_from_output": true,
+      "missed_dependency_candidate_count": 0,
+      "negative_cases_with_proposals": 0,
+      "precision": 1.0,
+      "predicted_dependency_candidate_count": 3,
+      "recall": 1.0
+    }
+  }
+}
