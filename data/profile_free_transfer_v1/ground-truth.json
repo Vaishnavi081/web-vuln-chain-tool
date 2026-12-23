@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "dataset_id": "profile-free-transfer-query-v1",
+  "application_description": "A local parcel registry with opaque enrollment, access-context, registry, and inspection routes",
+  "profile_used_by_analyzer": false,
+  "expected_operations": [
+    {"role": "enrollment", "method": "POST", "route": "/v4/enrollment"},
+    {"role": "authentication", "method": "POST", "route": "/v4/access-context"},
+    {"role": "producer", "method": "POST", "route": "/v4/parcel-registry"},
+    {"role": "consumer", "method": "GET", "route": "/v4/parcel-inspector"}
+  ],
+  "relationships": [
+    {
+      "family": "multi_session_idor_read",
+      "roles": {
+        "possible_object_create": {"method": "POST", "route": "/v4/parcel-registry"},
+        "possible_object_read": {"method": "GET", "route": "/v4/parcel-inspector"}
+      },
+      "ground_truth_basis": "The owner creates one parcel and a separately authenticated principal retrieves the same opaque manifest reference through a query parameter."
+    }
+  ],
+  "policy_interpretation": "The captured response demonstrates cross-principal retrieval. Intended entitlement and a security-policy violation are deliberately not labeled."
+}

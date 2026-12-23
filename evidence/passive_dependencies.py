@@ -19,7 +19,7 @@ import json
 from pathlib import Path
 import re
 import secrets
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from evidence.records import OperationInventory, build_operation_inventory, observation_from_finding
 from evidence.relationships import (
@@ -267,6 +267,41 @@ def _path_occurrences(url: str, entry_index: int, finding_id: str) -> list[_Occu
                 entry_index, finding_id, token,
                 f"request_path_segment[{index}]", "path",
             ))
+    return occurrences
+
+
+def _query_occurrences(request: dict, entry_index: int, finding_id: str) -> list[_Occurrence]:
+    """Extract bounded query values while keeping parameter names out of links."""
+    values = request.get("queryString")
+    if not isinstance(values, list) or not values:
+        url = request.get("url")
+        if not isinstance(url, str):
+            return []
+        try:
+            values = [
+                {"name": name, "value": value}
+                for name, value in parse_qsl(urlsplit(url).query, keep_blank_values=True)
+            ]
+        except ValueError:
+            return []
+    occurrences = []
+    for index, item in enumerate(values[:_MAX_JSON_SCALARS_PER_BODY]):
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        value = item.get("value")
+        if not isinstance(name, str) or _SENSITIVE_KEY.search(name):
+            continue
+        token = _reference_value(value)
+        if token is None:
+            continue
+        occurrences.append(_Occurrence(
+            entry_index,
+            finding_id,
+            token,
+            f"request_query_parameter[{index}]",
+            "query",
+        ))
     return occurrences
 
 
@@ -827,7 +862,8 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
     response_by_value: dict[str, list[_Occurrence]] = {}
     request_by_value: dict[str, list[_Occurrence]] = {}
     timing_by_index = {index: _entry_timing(entry) for index, entry in enumerate(entries)}
-    response_count = request_json_count = request_path_count = sensitive_skipped = 0
+    response_count = request_json_count = request_path_count = 0
+    request_query_count = sensitive_skipped = 0
 
     for entry_index, finding in sorted(finding_by_index.items()):
         entry = entries[entry_index]
@@ -862,6 +898,10 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
             request_path_count += len(path_values)
             for occurrence in path_values:
                 _append_limited(request_by_value, occurrence)
+        query_values = _query_occurrences(request, entry_index, finding_id)
+        request_query_count += len(query_values)
+        for occurrence in query_values:
+            _append_limited(request_by_value, occurrence)
 
         post_data = request.get("postData") if isinstance(request.get("postData"), dict) else {}
         request_json = _read_json_body(post_data.get("text"), post_data.get("mimeType"))
@@ -890,11 +930,13 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
     correlation_work = []
     overflow_count = 0
     ambiguous_value_count = 0
+    consumer_response_echo_count = 0
     for value in ordered_values:
         producers = sorted(response_by_value[value],
                            key=lambda item: (item.entry_index, item.location, item.finding_id))
         consumers = sorted(request_by_value[value],
                            key=lambda item: (item.entry_index, item.location, item.finding_id))
+        dependency_producers = producers
         overflow = (len(producers) > _MAX_OCCURRENCES_PER_VALUE
                     or len(consumers) > _MAX_OCCURRENCES_PER_VALUE)
         if overflow:
@@ -904,6 +946,42 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         if overflow:
             status = "ambiguous_occurrence_limit"
             order = "uncertain"
+        elif (
+            len(producer_events) == 2
+            and len(consumer_events) == 1
+            and len(producers) == 2
+            and len(consumers) >= 1
+            and next(iter(consumer_events)) in producer_events
+            and all(item.kind == "query" for item in consumers)
+        ):
+            consumer_event = next(iter(consumer_events))
+            prior_producers = [
+                item for item in producers if item.entry_index != consumer_event
+            ]
+            echoed_producers = [
+                item for item in producers if item.entry_index == consumer_event
+            ]
+            if len(prior_producers) == 1 and len(echoed_producers) == 1:
+                consumer = consumers[0]
+                prior = prior_producers[0]
+                status, order = _correlation_status(
+                    prior,
+                    consumer,
+                    timing_by_index.get(
+                        prior.entry_index, _EntryTiming(None, None, None, None)
+                    ),
+                    timing_by_index.get(
+                        consumer.entry_index, _EntryTiming(None, None, None, None)
+                    ),
+                )
+                dependency_producers = prior_producers
+                if status in {
+                    "unique_temporal_recurrence",
+                    "timestamp_supported_array_order_conflict",
+                }:
+                    consumer_response_echo_count += 1
+            else:
+                status, order = "ambiguous_multiple_producers", "uncertain"
         elif len(producer_events) > 1 and len(consumer_events) > 1:
             status = "ambiguous_multiple_producers_and_consumers"
             order = "uncertain"
@@ -927,6 +1005,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
             "correlation_id": _value_correlation_id(producers, consumers),
             "value": value,
             "producers": producers,
+            "dependency_producers": dependency_producers,
             "consumers": consumers,
             "status": status,
             "capture_order_relation": order,
@@ -1018,7 +1097,8 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
             )
             for occurrence, role in all_occurrences
         )
-        producer = item["producers"][0]
+        causal_producers = item.get("dependency_producers", item["producers"])
+        producer = causal_producers[0]
         consumer = item["consumers"][0]
         producer_timing = timing_by_index.get(
             producer.entry_index, _EntryTiming(None, None, None, None)
@@ -1053,10 +1133,15 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         consumer_operation_id = operation_by_observation.get(consumer_observation.observation_id)
         if producer_operation_id is None or consumer_operation_id is None:
             continue
-        producer_locations = sorted({part.location for part in item["producers"]})
+        producer_locations = sorted({part.location for part in causal_producers})
         by_kind: dict[str, set[str]] = {}
         for part in item["consumers"]:
-            kind = "response_to_path" if part.kind == "path" else "response_to_json_body"
+            if part.kind == "path":
+                kind = "response_to_path"
+            elif part.kind == "query":
+                kind = "response_to_query"
+            else:
+                kind = "response_to_json_body"
             by_kind.setdefault(kind, set()).add(part.location)
         for kind, locations in sorted(by_kind.items()):
             producer_location = ",".join(producer_locations)
@@ -1106,7 +1191,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
             consumer_started_at=item.consumer_started_at,
         )
         for item in candidates
-        if item.correlation_kind == "response_to_path"
+        if item.correlation_kind in {"response_to_path", "response_to_query"}
         and item.capture_order_relation == "producer_before_consumer"
         and item.producer_completed_at is not None
         and item.consumer_started_at is not None
@@ -1121,10 +1206,12 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         "response_json_reference_count": response_count,
         "request_json_reference_count": request_json_count,
         "request_path_reference_count": request_path_count,
+        "request_query_reference_count": request_query_count,
         "matched_value_correlation_count": len(correlations),
         "matched_opaque_reference_count": len(correlations),
         "correlation_status_counts": status_counts,
         "ambiguous_repeated_value_count": ambiguous_value_count,
+        "consumer_response_echo_count": consumer_response_echo_count,
         "correlation_occurrence_limit_count": overflow_count,
         "dependency_candidate_count": len(candidates),
         "dependency_count": len(candidates),

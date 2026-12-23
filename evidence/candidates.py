@@ -132,7 +132,7 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
     else:
         if interaction_link_ids:
             assumptions = (
-                "recorded observations contain a response-to-path value flow",
+                "recorded observations contain a response-to-request value flow",
                 "the linked operation contexts refer to distinct principals"
                 if flow_context_relation == "distinct_references"
                 else "principal identity for the linked operations remains unresolved",

@@ -56,6 +56,118 @@ def test_unique_response_to_path_is_a_candidate_without_resource_identity_claim(
     assert "obj-K7P4" not in json.dumps(asdict(result), sort_keys=True)
 
 
+def test_unique_response_to_query_value_becomes_incomplete_profile_free_candidate(tmp_path):
+    value = "DSP-E896FC9E"
+    har = tmp_path / "query-value-flow.har"
+    har.write_text(json.dumps({"log": {"version": "1.2", "entries": [
+        {
+            "startedDateTime": "2026-12-23T12:00:00.000000Z",
+            "time": 1,
+            "request": {
+                "method": "POST",
+                "url": f"{_TARGET}/v4/parcel-registry",
+            },
+            "response": {"status": 201, "content": {
+                "mimeType": "application/json",
+                "text": json.dumps({"manifest": {"ref": value}}),
+            }},
+        },
+        {
+            "startedDateTime": "2026-12-23T12:00:00.005000Z",
+            "time": 1,
+            "request": {
+                "method": "GET",
+                "url": f"{_TARGET}/v4/parcel-inspector?manifestRef={value}",
+                "queryString": [{"name": "manifestRef", "value": value}],
+            },
+            "response": {"status": 200, "content": {
+                "mimeType": "application/json",
+                "text": json.dumps({"manifest": {"ref": value}}),
+            }},
+        },
+    ]}}), encoding="utf-8")
+
+    passive = _run(har)
+    analysis = analyze_passive_candidates(passive)
+
+    assert passive.diagnostics["request_query_reference_count"] == 1
+    assert passive.diagnostics["consumer_response_echo_count"] == 1
+    assert len(passive.dependency_candidates) == 1
+    assert passive.dependency_candidates[0].correlation_kind == "response_to_query"
+    link, = passive.interaction_links
+    assert link.consumer_location == "request_query_parameter[0]"
+    candidate, = analysis.proposals
+    assert candidate.family == "multi_session_idor_read"
+    assert candidate.reason_codes[0] == "OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED"
+    assert candidate.lifecycle.semantic_assessment == "unknown"
+    assert candidate.resource_relationship.status == "unknown"
+    assert candidate.validation_eligible is False
+    assert value not in json.dumps(asdict(passive), sort_keys=True)
+
+
+def test_sensitive_query_parameter_values_are_excluded_from_value_flow(tmp_path):
+    value = "Credential-9842"
+    har = tmp_path / "sensitive-query-value.har"
+    har.write_text(json.dumps({"log": {"version": "1.2", "entries": [
+        {
+            "startedDateTime": "2026-12-23T12:00:00.000000Z", "time": 1,
+            "request": {"method": "POST", "url": f"{_TARGET}/v4/issue"},
+            "response": {"status": 201, "content": {
+                "mimeType": "application/json", "text": json.dumps({"item": {"id": value}}),
+            }},
+        },
+        {
+            "startedDateTime": "2026-12-23T12:00:00.005000Z", "time": 1,
+            "request": {
+                "method": "GET",
+                "url": f"{_TARGET}/v4/inspect?accessToken={value}",
+                "queryString": [{"name": "accessToken", "value": value}],
+            },
+            "response": {"status": 200, "content": {
+                "mimeType": "application/json", "text": "{}",
+            }},
+        },
+    ]}}), encoding="utf-8")
+
+    passive = _run(har)
+
+    assert passive.diagnostics["request_query_reference_count"] == 0
+    assert passive.interaction_links == ()
+    assert value not in json.dumps(asdict(passive), sort_keys=True)
+
+
+def test_query_value_can_be_read_from_har_url_when_query_string_is_missing(tmp_path):
+    value = "DSP-71BC43A2"
+    har = tmp_path / "query-url-fallback.har"
+    har.write_text(json.dumps({"log": {"version": "1.2", "entries": [
+        {
+            "startedDateTime": "2026-12-23T12:00:00.000000Z", "time": 1,
+            "request": {"method": "POST", "url": f"{_TARGET}/v4/parcel-registry"},
+            "response": {"status": 201, "content": {
+                "mimeType": "application/json",
+                "text": json.dumps({"manifest": {"ref": value}}),
+            }},
+        },
+        {
+            "startedDateTime": "2026-12-23T12:00:00.005000Z", "time": 1,
+            "request": {
+                "method": "GET",
+                "url": f"{_TARGET}/v4/parcel-inspector?manifestRef={value}",
+            },
+            "response": {"status": 200, "content": {
+                "mimeType": "application/json", "text": "{}",
+            }},
+        },
+    ]}}), encoding="utf-8")
+
+    passive = _run(har)
+
+    assert passive.diagnostics["request_query_reference_count"] == 1
+    assert len(passive.interaction_links) == 1
+    assert passive.interaction_links[0].consumer_location == "request_query_parameter[0]"
+    assert value not in json.dumps(asdict(passive), sort_keys=True)
+
+
 def test_export_ticket_value_flow_does_not_infer_authenticated_principals(tmp_path):
     server = ExportTicketServer(("127.0.0.1", 0))
     thread = Thread(target=server.serve_forever, daemon=True)

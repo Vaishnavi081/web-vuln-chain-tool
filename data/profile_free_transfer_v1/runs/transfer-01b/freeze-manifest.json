@@ -1,0 +1,13 @@
+{
+  "assessment_sha256": "d7f3d23f9b9a1999796e9aed579d524e8b41c395b2ce4c9767b0c180f1c01a0a",
+  "baseline_commit": "f4380354b076178570485ab5ee8d4733613e2d1f",
+  "discovery_snapshot_sha256": "9aa6ef5a4a56b11982ddae51ef46498c98dc6893f40076a8856ed432e896b18a",
+  "experiment": "profile_free_query_transfer_v1",
+  "ground_truth_sha256": "739477f34d16906fe995862e19bf88ed0caccbd98c685537b1f64cba63bfeb48",
+  "phase": "frozen_baseline",
+  "raw_capture_sha256": "93f87a46105776296f532829fe1ec2e384df1b61247a0879b75ff54abf545a3a",
+  "request_budget": 6,
+  "requests_dispatched": 6,
+  "schema_version": 1,
+  "source_fingerprint": "1372e3c2d6a81e70d98dfe6e193ebf91244aaa106ad602a4e8ebdfb41281b8e3"
+}

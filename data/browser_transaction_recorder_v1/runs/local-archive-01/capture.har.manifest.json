@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "source": "web_chain_tool_browser_recorder",
+  "recorder_version": "1.0",
+  "capture_id": "9180b5f1-f40f-4454-b77b-e3ed09f7b209",
+  "artifact_name": "capture.har",
+  "artifact_sha256": "e4cfccfee38296d44cc97df0dfd80cefc00ad243be81f0728c013e4327a85159",
+  "artifact_bytes": 9386,
+  "target_origin": "http://127.0.0.1:49220",
+  "principal_ref": "local-operator-a",
+  "session_ref": "local-browser-session-a",
+  "started_at": "2026-12-23T18:22:05.979Z",
+  "finished_at": "2026-12-23T18:22:06.257Z",
+  "browser_dispatched_request_count": 4,
+  "observed_response_count": 4,
+  "completed_request_count": 4,
+  "unanswered_request_count": 0,
+  "incomplete_request_count": 0,
+  "route_hint_count": 1,
+  "raw_credentials_persisted": false,
+  "raw_query_values_persisted": false
+}

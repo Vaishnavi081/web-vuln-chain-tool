@@ -1,0 +1,488 @@
+{
+  "cases": [
+    {
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "candidate_id": "CP-57857116e236cfee",
+          "interaction_link_ids": [
+            "DC-8504055a3dd75117"
+          ],
+          "observation_ids": [
+            "EO-1326610461e7e781",
+            "EO-63ad128afb2592e4"
+          ],
+          "reason_codes": [
+            "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "signature": {
+            "family": "multi_session_idor_read",
+            "roles": {
+              "possible_object_create": [
+                "POST",
+                "/v7/cargo/submit"
+              ],
+              "possible_object_read": [
+                "GET",
+                "/v7/cargo/lookup"
+              ]
+            }
+          },
+          "status": "incomplete",
+          "trigger_signals": [
+            {
+              "kind": "distinct_principal_contexts",
+              "observation_ids": [
+                "EO-1326610461e7e781",
+                "EO-63ad128afb2592e4"
+              ],
+              "value": "distinct_references"
+            },
+            {
+              "kind": "observed_value_flow",
+              "observation_ids": [
+                "EO-1326610461e7e781",
+                "EO-63ad128afb2592e4"
+              ],
+              "value": "DC-8504055a3dd75117"
+            }
+          ],
+          "validation_eligible": false
+        }
+      ],
+      "case_id": "genuine_query_resource_transfer",
+      "diagnostics": {
+        "ambiguous_authentication_response_count": 0,
+        "ambiguous_authorization_header_count": 0,
+        "ambiguous_repeated_value_count": 0,
+        "ambiguous_session_binding_count": 0,
+        "authenticated_session_context_count": 2,
+        "authentication_response_claim_count": 2,
+        "authorization_grant_inference_count": 0,
+        "consumer_response_echo_count": 1,
+        "cookie_context_unresolved_request_count": 0,
+        "correlation_occurrence_limit_count": 0,
+        "correlation_status_counts": {
+          "unique_temporal_recurrence": 1
+        },
+        "dependency_candidate_count": 1,
+        "dependency_count": 1,
+        "entries_skipped_for_origin": 0,
+        "har_entry_count": 4,
+        "incomplete_authentication_response_context_count": 0,
+        "inferred_resource_claim_count": 0,
+        "matched_opaque_reference_count": 1,
+        "matched_reference_values_retained": false,
+        "matched_value_correlation_count": 1,
+        "principal_context_observation_count": 2,
+        "request_json_reference_count": 0,
+        "request_path_reference_count": 0,
+        "request_query_reference_count": 1,
+        "resource_identity_inference_count": 0,
+        "response_json_reference_count": 2,
+        "same_origin_entries_imported": 4,
+        "unmatched_authorization_request_count": 0,
+        "unsupported_authorization_scheme_count": 0
+      },
+      "discovery_snapshot_sha256": "211e260e4e80250cfc183411989daa38a5c34c9b553821d58dd18068732e2551",
+      "expected_candidate": true,
+      "input_sha256": "6b5a6642dc53a548f822efe07d31a876decfac09df8bed9121ed9cea2fc6e3f8",
+      "interaction_links": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_location": "request_query_parameter[0]",
+          "consumer_observation_id": "EO-63ad128afb2592e4",
+          "consumer_operation_id": "OP-7f54f60d560b8eb9",
+          "link_id": "DC-8504055a3dd75117",
+          "producer_location": "response_json:/receipt/code",
+          "producer_observation_id": "EO-1326610461e7e781",
+          "producer_operation_id": "OP-9d4d629c655a7cdf",
+          "resource_identity_status": "not_established"
+        }
+      ],
+      "normalized_operation_count": 3,
+      "outcome": "matched",
+      "principal_context_observation_count": 2,
+      "profile_used": false,
+      "scenario_class": "same_resource_reference_transferred_between_distinct_principals",
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "candidate_id": "CP-c9dba7ed324a80d8",
+          "interaction_link_ids": [
+            "DC-cd44ed70764e0e92"
+          ],
+          "observation_ids": [
+            "EO-6ef169f3e4a8417b",
+            "EO-bebd448e98f64597"
+          ],
+          "reason_codes": [
+            "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "signature": {
+            "family": "multi_session_idor_read",
+            "roles": {
+              "possible_object_create": [
+                "POST",
+                "/v7/telemetry/queue"
+              ],
+              "possible_object_read": [
+                "GET",
+                "/v7/dashboard/ack"
+              ]
+            }
+          },
+          "status": "incomplete",
+          "trigger_signals": [
+            {
+              "kind": "distinct_principal_contexts",
+              "observation_ids": [
+                "EO-6ef169f3e4a8417b",
+                "EO-bebd448e98f64597"
+              ],
+              "value": "distinct_references"
+            },
+            {
+              "kind": "observed_value_flow",
+              "observation_ids": [
+                "EO-6ef169f3e4a8417b",
+                "EO-bebd448e98f64597"
+              ],
+              "value": "DC-cd44ed70764e0e92"
+            }
+          ],
+          "validation_eligible": false
+        }
+      ],
+      "case_id": "coincidental_unrelated_reuse",
+      "diagnostics": {
+        "ambiguous_authentication_response_count": 0,
+        "ambiguous_authorization_header_count": 0,
+        "ambiguous_repeated_value_count": 0,
+        "ambiguous_session_binding_count": 0,
+        "authenticated_session_context_count": 2,
+        "authentication_response_claim_count": 2,
+        "authorization_grant_inference_count": 0,
+        "consumer_response_echo_count": 0,
+        "cookie_context_unresolved_request_count": 0,
+        "correlation_occurrence_limit_count": 0,
+        "correlation_status_counts": {
+          "unique_temporal_recurrence": 1
+        },
+        "dependency_candidate_count": 1,
+        "dependency_count": 1,
+        "entries_skipped_for_origin": 0,
+        "har_entry_count": 4,
+        "incomplete_authentication_response_context_count": 0,
+        "inferred_resource_claim_count": 0,
+        "matched_opaque_reference_count": 1,
+        "matched_reference_values_retained": false,
+        "matched_value_correlation_count": 1,
+        "principal_context_observation_count": 2,
+        "request_json_reference_count": 0,
+        "request_path_reference_count": 0,
+        "request_query_reference_count": 1,
+        "resource_identity_inference_count": 0,
+        "response_json_reference_count": 1,
+        "same_origin_entries_imported": 4,
+        "unmatched_authorization_request_count": 0,
+        "unsupported_authorization_scheme_count": 0
+      },
+      "discovery_snapshot_sha256": "e08dc77d340c0777dccb6dadd1da5ce55c0ec34cd560161adf1a8f602f9a8e56",
+      "expected_candidate": false,
+      "input_sha256": "b5579465b5c687ba4e435d2966e6f7fc5bcce61a0135210c13df1525dbcc0135",
+      "interaction_links": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_location": "request_query_parameter[0]",
+          "consumer_observation_id": "EO-bebd448e98f64597",
+          "consumer_operation_id": "OP-94bed9aa38bc9088",
+          "link_id": "DC-cd44ed70764e0e92",
+          "producer_location": "response_json:/submission/tracking",
+          "producer_observation_id": "EO-6ef169f3e4a8417b",
+          "producer_operation_id": "OP-28bb179c65f9fbd0",
+          "resource_identity_status": "not_established"
+        }
+      ],
+      "normalized_operation_count": 3,
+      "outcome": "false_positive",
+      "principal_context_observation_count": 2,
+      "profile_used": false,
+      "scenario_class": "identical_value_occurs_across_unrelated_telemetry_operations",
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "candidate_id": "CP-a4cddd6226153777",
+          "interaction_link_ids": [
+            "DC-991f57272f00f5cb"
+          ],
+          "observation_ids": [
+            "EO-2c4cd4a62737a1b5",
+            "EO-f0471df104747a2a"
+          ],
+          "reason_codes": [
+            "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "signature": {
+            "family": "multi_session_idor_read",
+            "roles": {
+              "possible_object_create": [
+                "POST",
+                "/v7/session/nonce"
+              ],
+              "possible_object_read": [
+                "GET",
+                "/v7/navigation/return"
+              ]
+            }
+          },
+          "status": "incomplete",
+          "trigger_signals": [
+            {
+              "kind": "distinct_principal_contexts",
+              "observation_ids": [
+                "EO-2c4cd4a62737a1b5",
+                "EO-f0471df104747a2a"
+              ],
+              "value": "distinct_references"
+            },
+            {
+              "kind": "observed_value_flow",
+              "observation_ids": [
+                "EO-2c4cd4a62737a1b5",
+                "EO-f0471df104747a2a"
+              ],
+              "value": "DC-991f57272f00f5cb"
+            }
+          ],
+          "validation_eligible": false
+        }
+      ],
+      "case_id": "echoed_non_resource_workflow_token",
+      "diagnostics": {
+        "ambiguous_authentication_response_count": 0,
+        "ambiguous_authorization_header_count": 0,
+        "ambiguous_repeated_value_count": 0,
+        "ambiguous_session_binding_count": 0,
+        "authenticated_session_context_count": 2,
+        "authentication_response_claim_count": 2,
+        "authorization_grant_inference_count": 0,
+        "consumer_response_echo_count": 1,
+        "cookie_context_unresolved_request_count": 0,
+        "correlation_occurrence_limit_count": 0,
+        "correlation_status_counts": {
+          "unique_temporal_recurrence": 1
+        },
+        "dependency_candidate_count": 1,
+        "dependency_count": 1,
+        "entries_skipped_for_origin": 0,
+        "har_entry_count": 4,
+        "incomplete_authentication_response_context_count": 0,
+        "inferred_resource_claim_count": 0,
+        "matched_opaque_reference_count": 1,
+        "matched_reference_values_retained": false,
+        "matched_value_correlation_count": 1,
+        "principal_context_observation_count": 2,
+        "request_json_reference_count": 0,
+        "request_path_reference_count": 0,
+        "request_query_reference_count": 1,
+        "resource_identity_inference_count": 0,
+        "response_json_reference_count": 2,
+        "same_origin_entries_imported": 4,
+        "unmatched_authorization_request_count": 0,
+        "unsupported_authorization_scheme_count": 0
+      },
+      "discovery_snapshot_sha256": "e58070e3a6b2391798b7a71f140b8f49dcd4588047b51648d65658db8d89fe17",
+      "expected_candidate": false,
+      "input_sha256": "475905da13bac07d4621fbf0e6745adb33c9882092828899e33d0a27fdfb3bd0",
+      "interaction_links": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_location": "request_query_parameter[0]",
+          "consumer_observation_id": "EO-2c4cd4a62737a1b5",
+          "consumer_operation_id": "OP-4dbbb79b83dd20c6",
+          "link_id": "DC-991f57272f00f5cb",
+          "producer_location": "response_json:/challenge/nonce",
+          "producer_observation_id": "EO-f0471df104747a2a",
+          "producer_operation_id": "OP-0ad76901a640ba0d",
+          "resource_identity_status": "not_established"
+        }
+      ],
+      "normalized_operation_count": 3,
+      "outcome": "false_positive",
+      "principal_context_observation_count": 2,
+      "profile_used": false,
+      "scenario_class": "workflow_nonce_is_consumed_and_echoed_without_resource_identity",
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 0,
+      "candidates": [],
+      "case_id": "sensitive_query_parameter",
+      "diagnostics": {
+        "ambiguous_authentication_response_count": 0,
+        "ambiguous_authorization_header_count": 0,
+        "ambiguous_repeated_value_count": 0,
+        "ambiguous_session_binding_count": 0,
+        "authenticated_session_context_count": 2,
+        "authentication_response_claim_count": 2,
+        "authorization_grant_inference_count": 0,
+        "consumer_response_echo_count": 0,
+        "cookie_context_unresolved_request_count": 0,
+        "correlation_occurrence_limit_count": 0,
+        "correlation_status_counts": {},
+        "dependency_candidate_count": 0,
+        "dependency_count": 0,
+        "entries_skipped_for_origin": 0,
+        "har_entry_count": 4,
+        "incomplete_authentication_response_context_count": 0,
+        "inferred_resource_claim_count": 0,
+        "matched_opaque_reference_count": 0,
+        "matched_reference_values_retained": false,
+        "matched_value_correlation_count": 0,
+        "principal_context_observation_count": 2,
+        "request_json_reference_count": 0,
+        "request_path_reference_count": 0,
+        "request_query_reference_count": 0,
+        "resource_identity_inference_count": 0,
+        "response_json_reference_count": 0,
+        "same_origin_entries_imported": 4,
+        "unmatched_authorization_request_count": 0,
+        "unsupported_authorization_scheme_count": 0
+      },
+      "discovery_snapshot_sha256": "33e895f715ba946eaa2b23283f97acb3e2f1cebdea34f91655cfa59f21a01c16",
+      "expected_candidate": false,
+      "input_sha256": "b2efe80a0e11a9499774bd2991c0f35d8feb46b12e5781be704071ee5eb8ebbc",
+      "interaction_links": [],
+      "normalized_operation_count": 3,
+      "outcome": "abstained",
+      "principal_context_observation_count": 2,
+      "profile_used": false,
+      "scenario_class": "reference_appears_only_under_sensitive_access_token_parameter",
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 0,
+      "candidates": [],
+      "case_id": "missing_value_transfer",
+      "diagnostics": {
+        "ambiguous_authentication_response_count": 0,
+        "ambiguous_authorization_header_count": 0,
+        "ambiguous_repeated_value_count": 0,
+        "ambiguous_session_binding_count": 0,
+        "authenticated_session_context_count": 2,
+        "authentication_response_claim_count": 2,
+        "authorization_grant_inference_count": 0,
+        "consumer_response_echo_count": 0,
+        "cookie_context_unresolved_request_count": 0,
+        "correlation_occurrence_limit_count": 0,
+        "correlation_status_counts": {},
+        "dependency_candidate_count": 0,
+        "dependency_count": 0,
+        "entries_skipped_for_origin": 0,
+        "har_entry_count": 4,
+        "incomplete_authentication_response_context_count": 0,
+        "inferred_resource_claim_count": 0,
+        "matched_opaque_reference_count": 0,
+        "matched_reference_values_retained": false,
+        "matched_value_correlation_count": 0,
+        "principal_context_observation_count": 2,
+        "request_json_reference_count": 0,
+        "request_path_reference_count": 0,
+        "request_query_reference_count": 1,
+        "resource_identity_inference_count": 0,
+        "response_json_reference_count": 1,
+        "same_origin_entries_imported": 4,
+        "unmatched_authorization_request_count": 0,
+        "unsupported_authorization_scheme_count": 0
+      },
+      "discovery_snapshot_sha256": "725e32163f113082ecf1731692a3adc652ddd0cf5e91459ce3d93cb62e4590c0",
+      "expected_candidate": false,
+      "input_sha256": "1338e32a70d4e58152ae717a67ed057bc83d8ea7052a3a447a190161f1ed6a96",
+      "interaction_links": [],
+      "normalized_operation_count": 3,
+      "outcome": "abstained",
+      "principal_context_observation_count": 2,
+      "profile_used": false,
+      "scenario_class": "consumer_query_value_does_not_match_any_prior_response",
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 0,
+      "candidates": [],
+      "case_id": "ambiguous_competing_producers",
+      "diagnostics": {
+        "ambiguous_authentication_response_count": 0,
+        "ambiguous_authorization_header_count": 0,
+        "ambiguous_repeated_value_count": 1,
+        "ambiguous_session_binding_count": 0,
+        "authenticated_session_context_count": 2,
+        "authentication_response_claim_count": 2,
+        "authorization_grant_inference_count": 0,
+        "consumer_response_echo_count": 0,
+        "cookie_context_unresolved_request_count": 0,
+        "correlation_occurrence_limit_count": 0,
+        "correlation_status_counts": {
+          "ambiguous_multiple_producers": 1
+        },
+        "dependency_candidate_count": 0,
+        "dependency_count": 0,
+        "entries_skipped_for_origin": 0,
+        "har_entry_count": 5,
+        "incomplete_authentication_response_context_count": 0,
+        "inferred_resource_claim_count": 0,
+        "matched_opaque_reference_count": 1,
+        "matched_reference_values_retained": false,
+        "matched_value_correlation_count": 1,
+        "principal_context_observation_count": 3,
+        "request_json_reference_count": 0,
+        "request_path_reference_count": 0,
+        "request_query_reference_count": 1,
+        "resource_identity_inference_count": 0,
+        "response_json_reference_count": 3,
+        "same_origin_entries_imported": 5,
+        "unmatched_authorization_request_count": 0,
+        "unsupported_authorization_scheme_count": 0
+      },
+      "discovery_snapshot_sha256": "214e8f88d87b188e559b7b0c916e464e8407f879263d81326676879c73694643",
+      "expected_candidate": false,
+      "input_sha256": "f31a3c8dd973d647f3d131b0eeafb29c2837cab160d2fb4a1277120c40f5d060",
+      "interaction_links": [],
+      "normalized_operation_count": 4,
+      "outcome": "abstained",
+      "principal_context_observation_count": 3,
+      "profile_used": false,
+      "scenario_class": "two_prior_operations_emit_the_same_reference_before_one_query_consumer",
+      "validation_requests_dispatched": 0
+    }
+  ],
+  "dataset_id": "profile-free-transfer-robustness-v1",
+  "evaluation": "profile_free_transfer_robustness_v1",
+  "ground_truth_sha256": "525d90470ee999b57f6e7fa6fdac281bf42b8184ca315dc8922ceb6a1536103d",
+  "metrics": {
+    "abstention_case_count": 3,
+    "case_count": 6,
+    "correct_nonproposal_count": 3,
+    "expected_positive_count": 1,
+    "false_positive_count": 2,
+    "matched_count": 1,
+    "missed_count": 0,
+    "precision": 0.3333333333333333,
+    "recall": 1.0,
+    "relationship_candidates": 3
+  },
+  "model_calls": 0,
+  "profile_used": false,
+  "schema_version": 1,
+  "source_fingerprint": "30bfe5b43f1172b1c0e4af9022c7c92ea6dc7a01a3bdd0c1eaf188f4d21c21d0",
+  "validation_requests_dispatched": 0
+}

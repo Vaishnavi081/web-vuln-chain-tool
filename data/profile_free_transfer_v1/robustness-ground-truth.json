@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "dataset_id": "profile-free-transfer-robustness-v1",
+  "label_basis": "Scenario semantics and intended operation roles were assigned from the independently written capture plans before discovery snapshots were generated.",
+  "cases": [
+    {
+      "case_id": "genuine_query_resource_transfer",
+      "expected_candidate": true,
+      "expected_family": "multi_session_idor_read",
+      "producer": {"method": "POST", "route": "/v7/cargo/submit"},
+      "consumer": {"method": "GET", "route": "/v7/cargo/lookup"},
+      "scenario_class": "same_resource_reference_transferred_between_distinct_principals"
+    },
+    {
+      "case_id": "coincidental_unrelated_reuse",
+      "expected_candidate": false,
+      "expected_family": "multi_session_idor_read",
+      "scenario_class": "identical_value_occurs_across_unrelated_telemetry_operations"
+    },
+    {
+      "case_id": "echoed_non_resource_workflow_token",
+      "expected_candidate": false,
+      "expected_family": "multi_session_idor_read",
+      "scenario_class": "workflow_nonce_is_consumed_and_echoed_without_resource_identity"
+    },
+    {
+      "case_id": "sensitive_query_parameter",
+      "expected_candidate": false,
+      "expected_family": "multi_session_idor_read",
+      "scenario_class": "reference_appears_only_under_sensitive_access_token_parameter"
+    },
+    {
+      "case_id": "missing_value_transfer",
+      "expected_candidate": false,
+      "expected_family": "multi_session_idor_read",
+      "scenario_class": "consumer_query_value_does_not_match_any_prior_response"
+    },
+    {
+      "case_id": "ambiguous_competing_producers",
+      "expected_candidate": false,
+      "expected_family": "multi_session_idor_read",
+      "scenario_class": "two_prior_operations_emit_the_same_reference_before_one_query_consumer"
+    }
+  ]
+}

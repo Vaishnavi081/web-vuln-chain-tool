@@ -52,7 +52,8 @@ description. The ordinary live pipeline may still validate other hypotheses
 that it constructs from its own configured profile and findings. Those are
 separate from passive HAR candidates.
 
-An exact response-to-path recurrence supports an `observed_value_flow` link.
+An exact response-to-path or response-to-query recurrence supports an
+`observed_value_flow` link.
 The current normalizer can attach principal context when a successful JSON
 authentication response contains one explicitly named session credential and
 one subject identity, and a later `Authorization` header matches that

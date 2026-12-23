@@ -1,0 +1,371 @@
+{
+  "artifacts": [
+    {
+      "artifact_name": "coincidental_unrelated_reuse.har",
+      "authorization_grant_inferences": [],
+      "candidates": [
+        {
+          "assumptions": [
+            "recorded observations contain a response-to-request value flow",
+            "the linked operation contexts refer to distinct principals"
+          ],
+          "authorization_grant_inference_ids": [],
+          "candidate_id": "CP-c9dba7ed324a80d8",
+          "contract_id": "cross-account-object-read-v1",
+          "evidence_completeness": "incomplete",
+          "family_hypothesis": "multi_session_idor_read",
+          "interaction_link_ids": [
+            "DC-cd44ed70764e0e92"
+          ],
+          "missing_prerequisites": [
+            "relationship.resource_identity",
+            "relationship.authorization_boundary",
+            "effect.authorization_impact"
+          ],
+          "missing_semantic_evidence": [
+            "the shared value identifies a protected application resource",
+            "two distinct principals exercise the linked operations",
+            "the consuming principal is outside that resource's authorization boundary",
+            "the observed read violates the application's intended access policy"
+          ],
+          "observation_ids": [
+            "EO-6ef169f3e4a8417b",
+            "EO-bebd448e98f64597"
+          ],
+          "operation_roles": [
+            {
+              "method": "POST",
+              "operation_id": "OP-28bb179c65f9fbd0",
+              "origin": "https://transfer-eval.example.test",
+              "role": "possible_object_create",
+              "route_template": "/v7/telemetry/queue"
+            },
+            {
+              "method": "GET",
+              "operation_id": "OP-94bed9aa38bc9088",
+              "origin": "https://transfer-eval.example.test",
+              "role": "possible_object_read",
+              "route_template": "/v7/dashboard/ack"
+            }
+          ],
+          "reader_relation_to_grant": null,
+          "reason_codes": [
+            "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship": {
+            "evidence_basis": [],
+            "principal_context_relation": "unknown",
+            "status": "unknown",
+            "supporting_evidence_ids": []
+          },
+          "semantic_assessment": "unknown",
+          "status": "incomplete",
+          "trigger_signals": [
+            {
+              "kind": "distinct_principal_contexts",
+              "observation_ids": [
+                "EO-6ef169f3e4a8417b",
+                "EO-bebd448e98f64597"
+              ],
+              "value": "distinct_references"
+            },
+            {
+              "kind": "observed_value_flow",
+              "observation_ids": [
+                "EO-6ef169f3e4a8417b",
+                "EO-bebd448e98f64597"
+              ],
+              "value": "DC-cd44ed70764e0e92"
+            }
+          ],
+          "validation_dispatched": false,
+          "validation_eligible": false
+        }
+      ],
+      "diagnostics": {
+        "ambiguous_authentication_response_count": 0,
+        "ambiguous_authorization_header_count": 0,
+        "ambiguous_repeated_value_count": 0,
+        "ambiguous_session_binding_count": 0,
+        "authenticated_session_context_count": 2,
+        "authentication_response_claim_count": 2,
+        "authorization_grant_inference_count": 0,
+        "consumer_response_echo_count": 0,
+        "cookie_context_unresolved_request_count": 0,
+        "correlation_occurrence_limit_count": 0,
+        "correlation_status_counts": {
+          "unique_temporal_recurrence": 1
+        },
+        "dependency_candidate_count": 1,
+        "dependency_count": 1,
+        "entries_skipped_for_origin": 0,
+        "har_entry_count": 4,
+        "incomplete_authentication_response_context_count": 0,
+        "inferred_resource_claim_count": 0,
+        "matched_opaque_reference_count": 1,
+        "matched_reference_values_retained": false,
+        "matched_value_correlation_count": 1,
+        "principal_context_observation_count": 2,
+        "request_json_reference_count": 0,
+        "request_path_reference_count": 0,
+        "request_query_reference_count": 1,
+        "resource_identity_inference_count": 0,
+        "response_json_reference_count": 1,
+        "same_origin_entries_imported": 4,
+        "unmatched_authorization_request_count": 0,
+        "unsupported_authorization_scheme_count": 0
+      },
+      "input_sha256": "b5579465b5c687ba4e435d2966e6f7fc5bcce61a0135210c13df1525dbcc0135",
+      "interaction_links": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_location": "request_query_parameter[0]",
+          "consumer_observation_id": "EO-bebd448e98f64597",
+          "consumer_operation_id": "OP-94bed9aa38bc9088",
+          "consumer_started_at": "2026-12-23T16:00:00.030000Z",
+          "evidence_kind": "observed_value_flow",
+          "link_id": "DC-cd44ed70764e0e92",
+          "producer_completed_at": "2026-12-23T16:00:00.022000Z",
+          "producer_location": "response_json:/submission/tracking",
+          "producer_observation_id": "EO-6ef169f3e4a8417b",
+          "producer_operation_id": "OP-28bb179c65f9fbd0",
+          "resource_identity_status": "not_established",
+          "value_ref": "VC-b51666e9fda1d4d3"
+        }
+      ],
+      "observation_count": 4,
+      "observations": [
+        {
+          "method": "POST",
+          "observation_id": "EO-6ef169f3e4a8417b",
+          "observation_mode": "recorded_transaction",
+          "principal_context_available": true,
+          "principal_ref": "P-0fa0b0f32b22f0475ba0",
+          "request_fields": [],
+          "response_fields": [
+            "submission.tracking"
+          ],
+          "route_template": "/v7/telemetry/queue",
+          "session_ref": "S-19d43e6ee1b07a258ad9",
+          "source": "har",
+          "source_reference": "HAR-0002"
+        },
+        {
+          "method": "POST",
+          "observation_id": "EO-98201d531042c423",
+          "observation_mode": "recorded_transaction",
+          "principal_context_available": false,
+          "principal_ref": null,
+          "request_fields": [],
+          "response_fields": [],
+          "route_template": "/v7/access/context",
+          "session_ref": null,
+          "source": "har",
+          "source_reference": "HAR-0000"
+        },
+        {
+          "method": "GET",
+          "observation_id": "EO-bebd448e98f64597",
+          "observation_mode": "recorded_transaction",
+          "principal_context_available": true,
+          "principal_ref": "P-a354380809652fcc1a95",
+          "request_fields": [
+            "cursor"
+          ],
+          "response_fields": [],
+          "route_template": "/v7/dashboard/ack",
+          "session_ref": "S-4e81feb4653eb495a3e5",
+          "source": "har",
+          "source_reference": "HAR-0003"
+        },
+        {
+          "method": "POST",
+          "observation_id": "EO-e5131421802add03",
+          "observation_mode": "recorded_transaction",
+          "principal_context_available": false,
+          "principal_ref": null,
+          "request_fields": [],
+          "response_fields": [],
+          "route_template": "/v7/access/context",
+          "session_ref": null,
+          "source": "har",
+          "source_reference": "HAR-0001"
+        }
+      ],
+      "omitted_rejections": 0,
+      "operation_count": 3,
+      "origin_filter": "exact_target_origin",
+      "principal_context_evidence": [
+        {
+          "authenticated_request_finding_ids": [
+            "HAR-0002"
+          ],
+          "authentication_response_finding_ids": [
+            "HAR-0000"
+          ],
+          "authentication_response_statuses": [
+            [
+              "HAR-0000",
+              200
+            ]
+          ],
+          "principal_ref": "P-0fa0b0f32b22f0475ba0",
+          "session_ref": "S-19d43e6ee1b07a258ad9",
+          "session_token_locations": [
+            "/session/access_token"
+          ],
+          "subject_locations": [
+            "/session/subject/id"
+          ]
+        },
+        {
+          "authenticated_request_finding_ids": [
+            "HAR-0003"
+          ],
+          "authentication_response_finding_ids": [
+            "HAR-0001"
+          ],
+          "authentication_response_statuses": [
+            [
+              "HAR-0001",
+              200
+            ]
+          ],
+          "principal_ref": "P-a354380809652fcc1a95",
+          "session_ref": "S-4e81feb4653eb495a3e5",
+          "session_token_locations": [
+            "/session/access_token"
+          ],
+          "subject_locations": [
+            "/session/subject/id"
+          ]
+        }
+      ],
+      "rejections": [
+        {
+          "family": "mass_assignment_to_admin",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "unknown",
+            "structural_assessment": "partial",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "missing_semantic_evidence": [
+            "confirm operation purpose and shared workflow from independent evidence"
+          ],
+          "observation_ids": [
+            "EO-6ef169f3e4a8417b",
+            "EO-98201d531042c423",
+            "EO-e5131421802add03"
+          ],
+          "operation_roles": [
+            [
+              "possible_registration",
+              "OP-12d79f7db79e0d30"
+            ],
+            [
+              "possible_login",
+              "OP-28bb179c65f9fbd0"
+            ]
+          ],
+          "reason_codes": [
+            "REGISTRATION_IDENTITY_ABSENT",
+            "REGISTRATION_CREDENTIAL_ABSENT",
+            "PRIVILEGE_FIELD_ABSENT",
+            "AUTHENTICATION_IDENTITY_ABSENT",
+            "AUTHENTICATION_CREDENTIAL_ABSENT"
+          ],
+          "uncertainty": "insufficient_evidence"
+        },
+        {
+          "family": "mass_assignment_to_admin",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "unknown",
+            "structural_assessment": "partial",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "missing_semantic_evidence": [
+            "confirm operation purpose and shared workflow from independent evidence"
+          ],
+          "observation_ids": [
+            "EO-6ef169f3e4a8417b",
+            "EO-98201d531042c423",
+            "EO-e5131421802add03"
+          ],
+          "operation_roles": [
+            [
+              "possible_registration",
+              "OP-28bb179c65f9fbd0"
+            ],
+            [
+              "possible_login",
+              "OP-12d79f7db79e0d30"
+            ]
+          ],
+          "reason_codes": [
+            "REGISTRATION_IDENTITY_ABSENT",
+            "REGISTRATION_CREDENTIAL_ABSENT",
+            "PRIVILEGE_FIELD_ABSENT",
+            "AUTHENTICATION_IDENTITY_ABSENT",
+            "AUTHENTICATION_CREDENTIAL_ABSENT"
+          ],
+          "uncertainty": "insufficient_evidence"
+        },
+        {
+          "family": "multi_session_idor_read",
+          "lifecycle": {
+            "evidence_completeness": "incomplete",
+            "semantic_assessment": "unknown",
+            "structural_assessment": "partial",
+            "validation_eligibility": "ineligible",
+            "validation_outcome": "not_attempted"
+          },
+          "missing_semantic_evidence": [
+            "confirm operation purpose and shared workflow from independent evidence"
+          ],
+          "observation_ids": [
+            "EO-98201d531042c423",
+            "EO-bebd448e98f64597",
+            "EO-e5131421802add03"
+          ],
+          "operation_roles": [
+            [
+              "possible_object_create",
+              "OP-12d79f7db79e0d30"
+            ],
+            [
+              "possible_object_read",
+              "OP-94bed9aa38bc9088"
+            ]
+          ],
+          "reason_codes": [
+            "OBJECT_ID_FIELD_ABSENT",
+            "OWNER_FIELD_ABSENT"
+          ],
+          "uncertainty": "insufficient_evidence"
+        }
+      ],
+      "resource_identity_evidence_count": 0,
+      "resource_identity_inferences": [],
+      "route_templates_by_source_reference": {
+        "HAR-0000": "/v7/access/context",
+        "HAR-0001": "/v7/access/context",
+        "HAR-0002": "/v7/telemetry/queue",
+        "HAR-0003": "/v7/dashboard/ack"
+      }
+    }
+  ],
+  "candidate_count": 1,
+  "incomplete_candidate_count": 1,
+  "profile_used": false,
+  "schema_version": 2,
+  "source": "operator_supplied_har",
+  "status": "completed",
+  "validation_boundary": "passive_har_candidates_are_not_connected_to_validation",
+  "validation_eligible_candidate_count": 0,
+  "validation_requests_dispatched": 0
+}

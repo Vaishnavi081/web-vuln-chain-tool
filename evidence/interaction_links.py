@@ -1,4 +1,4 @@
-"""Derive opaque response-to-path links from recorded interaction evidence."""
+"""Derive opaque response-to-request links from recorded interaction evidence."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from evidence.records import OperationInventory
 
 _VALUE_REF = re.compile(r"(?:R|VC)-[A-Za-z0-9_-]{1,64}\Z")
 _LINK_ID = re.compile(r"(?:IL|DC)-[A-Za-z0-9_-]{1,64}\Z")
-_SOURCES = {"response_json", "request_path_segment"}
+_SOURCES = {"response_json", "request_path_segment", "request_query_parameter"}
 
 
 @dataclass(frozen=True)
@@ -47,9 +47,16 @@ class InteractionLink:
     def __post_init__(self):
         if not _LINK_ID.fullmatch(self.link_id) or not _VALUE_REF.fullmatch(self.value_ref):
             raise ValueError("interaction link IDs and value references must be opaque")
-        if (not self.producer_location.startswith("response_json:")
-                or not self.consumer_location.startswith("request_path_segment[")):
-            raise ValueError("interaction link must connect a response value to a path value")
+        producer_locations = self.producer_location.split(",")
+        consumer_locations = self.consumer_location.split(",")
+        consumer_is_supported = all(
+            re.fullmatch(r"request_path_segment\[\d+\]", location)
+            or re.fullmatch(r"request_query_parameter\[\d+\]", location)
+            for location in consumer_locations
+        )
+        if (not all(location.startswith("response_json:") for location in producer_locations)
+                or not consumer_is_supported):
+            raise ValueError("interaction link must connect a response value to a request value")
         if self.evidence_kind != "observed_value_flow":
             raise ValueError("interaction links can establish value flow only")
         if self.resource_identity_status != "not_established":
@@ -74,10 +81,10 @@ def derive_response_to_path_links(
     occurrences: tuple[InteractionValueOccurrence, ...]
     | list[InteractionValueOccurrence],
 ) -> InteractionLinkDerivation:
-    """Link a unique completed response value to a later request path value.
+    """Link a unique completed response value to a later request value.
 
     Exact value recurrence alone is insufficient. A link is emitted only when
-    one recorded response and one later path occurrence share an opaque value
+    one recorded response and one later request occurrence share an opaque value
     reference, belong to different operations on the same origin, and have
     non-overlapping request lifetimes. No route or field-name vocabulary is
     used to select the resource identifier.
@@ -110,6 +117,10 @@ def derive_response_to_path_links(
             r"request_path_segment\[\d+\]", item.location
         ):
             raise ValueError("path occurrence needs a request path segment location")
+        if item.source == "request_query_parameter" and not re.fullmatch(
+            r"request_query_parameter\[\d+\]", item.location
+        ):
+            raise ValueError("query occurrence needs a request query parameter location")
         observation = observations.get(item.observation_id)
         operation = operation_by_observation.get(item.observation_id)
         if (
@@ -151,7 +162,7 @@ def derive_response_to_path_links(
     unrelated_or_same_operation_pair_count = 0
     for value_ref, records in sorted(by_reference.items()):
         producers = [item for item in records if item.source == "response_json"]
-        consumers = [item for item in records if item.source == "request_path_segment"]
+        consumers = [item for item in records if item.source != "response_json"]
         if not producers or not consumers:
             continue
         candidates = []

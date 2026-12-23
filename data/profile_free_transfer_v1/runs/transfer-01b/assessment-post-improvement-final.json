@@ -1,0 +1,96 @@
+{
+  "candidate_count": 1,
+  "candidate_results": [
+    {
+      "candidate_id": "CP-a57e48475709e7c1",
+      "label_index": 0,
+      "result": "matched",
+      "signature": {
+        "family": "multi_session_idor_read",
+        "roles": {
+          "possible_object_create": [
+            "POST",
+            "/v4/parcel-registry"
+          ],
+          "possible_object_read": [
+            "GET",
+            "/v4/parcel-inspector"
+          ]
+        }
+      },
+      "status": "incomplete",
+      "validation_eligible": false
+    }
+  ],
+  "discovery_diagnostics": {
+    "ambiguous_authentication_response_count": 0,
+    "ambiguous_authorization_header_count": 0,
+    "ambiguous_repeated_value_count": 0,
+    "ambiguous_session_binding_count": 0,
+    "authenticated_session_context_count": 2,
+    "authentication_response_claim_count": 2,
+    "authorization_grant_inference_count": 0,
+    "consumer_response_echo_count": 1,
+    "cookie_context_unresolved_request_count": 0,
+    "correlation_occurrence_limit_count": 0,
+    "correlation_status_counts": {
+      "unique_temporal_recurrence": 1
+    },
+    "dependency_candidate_count": 1,
+    "dependency_count": 1,
+    "entries_skipped_for_origin": 0,
+    "har_entry_count": 6,
+    "incomplete_authentication_response_context_count": 0,
+    "inferred_resource_claim_count": 0,
+    "matched_opaque_reference_count": 1,
+    "matched_reference_values_retained": false,
+    "matched_value_correlation_count": 1,
+    "principal_context_observation_count": 2,
+    "request_json_reference_count": 0,
+    "request_path_reference_count": 0,
+    "request_query_reference_count": 1,
+    "resource_identity_inference_count": 0,
+    "response_json_reference_count": 4,
+    "same_origin_entries_imported": 6,
+    "unmatched_authorization_request_count": 0,
+    "unsupported_authorization_scheme_count": 0
+  },
+  "discovery_snapshot_sha256": "fb94a35c360ba6ef40163fc68faba78943c0571aceb7a83e4802b83dfa7c0c5c",
+  "earliest_failure_stage": null,
+  "expected_operation_count": 4,
+  "experiment": "profile_free_query_transfer_v1",
+  "false_positive_count": 0,
+  "ground_truth_dataset_id": "profile-free-transfer-query-v1",
+  "ground_truth_sha256": "739477f34d16906fe995862e19bf88ed0caccbd98c685537b1f64cba63bfeb48",
+  "interaction_link_count": 1,
+  "interaction_link_locations": [
+    {
+      "consumer": "request_query_parameter[0]",
+      "producer": "response_json:/manifest/ref"
+    }
+  ],
+  "interpretation": "A matched result is an incomplete, validation-ineligible relationship candidate. The observed cross-principal response does not establish entitlement or policy violation.",
+  "label_results": [
+    {
+      "label_index": 0,
+      "operation_pair_normalized": true,
+      "status": "matched"
+    }
+  ],
+  "matched_count": 1,
+  "missed_count": 0,
+  "model_calls": 0,
+  "normalized_expected_operation_count": 4,
+  "observed_read_status": 200,
+  "phase": "post_improvement",
+  "precision": 1.0,
+  "principal_context_observation_count": 2,
+  "principal_relation_for_labeled_pair": "distinct_references",
+  "profile_used": false,
+  "raw_capture_sha256": "93f87a46105776296f532829fe1ec2e384df1b61247a0879b75ff54abf545a3a",
+  "recall": 1.0,
+  "requests_dispatched": 6,
+  "schema_version": 1,
+  "source_fingerprint": "30bfe5b43f1172b1c0e4af9022c7c92ea6dc7a01a3bdd0c1eaf188f4d21c21d0",
+  "validation_requests_dispatched": 0
+}

@@ -2,7 +2,7 @@
 
 ## Decision
 
-An exact response-to-path recurrence establishes an observed value flow when
+An exact response-to-request recurrence establishes an observed value flow when
 the producer transaction completes before the consumer transaction begins.
 It does not by itself establish that the repeated value identifies the same
 application resource. A separate multi-signal rule can add an explicitly
@@ -43,8 +43,9 @@ bases.
 
 ## Normal passive evidence path
 
-`infer_passive_dependencies_from_har` now exposes typed response-to-path links
-on its ordinary `PassiveDependencyResult`. The library API
+`infer_passive_dependencies_from_har` exposes typed links from response JSON
+values to later path or query values on its ordinary `PassiveDependencyResult`.
+The library API
 `analyze_passive_candidates` consumes that result directly. It carries the
 links into the existing profile-independent candidate analyzer without
 benchmark-specific value extraction or conversion into resource claims.

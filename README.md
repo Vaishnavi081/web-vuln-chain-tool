@@ -87,8 +87,8 @@ as supported while omitting the reverse direction. Since its input already
 contained the locally extracted dependency, this is not evidence of
 independent AI relationship discovery. Existing retrieval coverage was empty,
 so no distinct RAG request was sent.
-The follow-up generic interaction-value extractor and replay now produce a
-typed response-to-path value-flow link. Value flow alone leaves resource
+The follow-up generic interaction-value extractor and replay now produce
+typed response-to-request value-flow links. Value flow alone leaves resource
 identity and authorization policy unresolved. The ordinary passive HAR
 normalizer now exposes these typed links to the profile-independent
 `analyze_passive_candidates` API, and a separate local export-ticket workflow
@@ -138,14 +138,41 @@ the analyzer emits one incomplete candidate for an unshared principal's
 successful read, while the enforced control emits none. The capture and result
 are described in
 [docs/authorization-grant-evidence-v1.md](docs/authorization-grant-evidence-v1.md).
+The profile-free query-transfer evaluation freezes a zero-candidate baseline,
+then replays the same raw capture after query-value correlation was added. It
+finds one incomplete create-to-read candidate with no false positives in that
+single controlled sample. The test uses a predeclared local interaction flow
+and does not demonstrate autonomous scanner-to-workflow discovery. Results are
+in [docs/profile-free-transfer-evaluation-v1.md](docs/profile-free-transfer-evaluation-v1.md).
+The follow-up six-case robustness evaluation keeps query correlation frozen
+while checking unrelated value reuse, echoed workflow tokens, sensitive
+parameters, missing values, and competing producers. It found the genuine
+relationship, abstained on sensitive, missing and ambiguous cases, and
+produced two incomplete IDOR candidates for unrelated or non-resource value
+flows. Results and evidence lineage are recorded in
+[docs/profile-free-transfer-robustness-evaluation-v1.md](docs/profile-free-transfer-robustness-evaluation-v1.md).
+The code-level boundary for workflow acquisition, including the current
+scanner, HAR, browser-observe, and fixture-capture paths, is recorded in
+[docs/autonomous-workflow-acquisition-boundary-v1.md](docs/autonomous-workflow-acquisition-boundary-v1.md).
+The product-owned browser transaction recorder now captures same-origin
+requests and responses from an operator-driven browser session, writes a
+sanitized HAR-compatible artifact with an integrity manifest, and keeps page
+route hints separate from dispatched requests. Its independent local browser
+evaluation recovered one create-to-read dependency through the unchanged
+analyzer, with no security candidate or validation request. See
+[docs/browser-transaction-recorder-v1.md](docs/browser-transaction-recorder-v1.md)
+and the saved
+[capture](data/browser_transaction_recorder_v1/runs/local-archive-01/capture.har),
+[manifest](data/browser_transaction_recorder_v1/runs/local-archive-01/capture.har.manifest.json),
+and [result](data/browser_transaction_recorder_v1/runs/local-archive-01/result.json).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 
 ## Current CLI wrapper
 
-The packet, browser, and report-review commands below are separate review
+The packet, browser, recorder, and report-review commands below are separate
 utilities. The main live target command described in section 3 does not pause
-for chain approval or final validation judgment; it still requires the
+for chain approval or final validation judgment. It still requires the
 operator's authorization acknowledgment (`-y` for non-interactive use).
 
 ### Cited packet assessment and human review
@@ -188,6 +215,20 @@ Run `exploit-chain observe "$APP_URL" -o review.json` and use the opened
 browser to exercise the workflow you want to review. Use a fresh output path.
 For unattended observation of initial page activity, add `--headless --seconds 10`.
 Use `exploit-chain observe --help` for capture options.
+
+### Browser transaction recording
+
+Run the recorder with an authorized starting page and an opaque principal
+label.
+
+    exploit-chain record "$APP_URL" --principal-ref operator-a -o capture.har
+
+The recorder keeps same-origin dispatched requests and observed responses,
+sanitizes request and response values, and writes `capture.har.manifest.json`
+with the artifact SHA-256. Links and forms found on a page appear as separate
+route hints and do not count as dispatched operations. Close the browser tab
+to finish early. Use `exploit-chain record --help` for duration and browser
+options.
 
 To combine a new marker-free browser capture with an existing detailed scanner
 report from this CLI, use one command:

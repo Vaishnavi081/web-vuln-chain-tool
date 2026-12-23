@@ -91,6 +91,9 @@ def main(argv=None):
     if argv[:1] == ["dependency-review"]:
         from web_chain_cli.dependency_review import main as dependency_main
         return dependency_main(argv[1:])
+    if argv[:1] == ["record"]:
+        from web_chain_cli.browser_recorder import main as recorder_main
+        return recorder_main(argv[1:])
     if argv[:1] == ["chain"]:
         from web_chain_cli.chain_cli import main as chain_main
         return chain_main(argv[1:])
@@ -123,7 +126,7 @@ def main(argv=None):
         return 0
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
                                      formatter_class=argparse.RawDescriptionHelpFormatter,
-                                     usage="%(prog)s (assess [URL] ... | review REPORT ... | retrieve INVENTORY ... | bundle REPORT ... | report RUN.json ... | scan URL ... | observe URL ... | --live ... | --health URL | --benchmark ...)",
+                                     usage="%(prog)s (assess [URL] ... | review REPORT ... | retrieve INVENTORY ... | bundle REPORT ... | report RUN.json ... | record URL ... | scan URL ... | observe URL ... | --live ... | --health URL | --benchmark ...)",
                                      epilog="""Modes (place the mode first):
   assess [URL]                Review passive browser privacy metadata with Groq
   review REPORT -o FILE       Review local case packets or saved model assessments
@@ -131,6 +134,7 @@ def main(argv=None):
   bundle REPORT ... -o FILE   Index saved reports for one origin
   dependency-review FILE      Review supplied incident excerpts
   report RUN.json -o FILE    Render a saved run as an analyst Markdown report
+  record URL --principal-ref LABEL -o FILE.har  Capture sanitized same-origin browser transactions
   scan URL -o FILE     Check live response headers and review browser evidence locally
   observe URL -o FILE  Capture browser evidence and record human review (alias: --evidence)
                        Add --scanner-report FILE to correlate previously recorded findings

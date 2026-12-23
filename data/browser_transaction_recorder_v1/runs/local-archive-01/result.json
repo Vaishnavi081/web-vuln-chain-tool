@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "experiment": "browser_transaction_recorder_v1",
+  "application": "independent local archive workflow fixture",
+  "workflow_ground_truth": [
+    "The browser submits a login form through an actual same-origin JSON request.",
+    "The browser creates an archive through an actual same-origin JSON request.",
+    "The page consumes the created archive reference in a later GET query request."
+  ],
+  "recorder_artifact": {
+    "name": "capture.har",
+    "sha256": "e4cfccfee38296d44cc97df0dfd80cefc00ad243be81f0728c013e4327a85159",
+    "browser_dispatched_request_count": 4,
+    "observed_response_count": 4,
+    "completed_request_count": 4,
+    "route_hint_count": 1
+  },
+  "frozen_discovery_source_fingerprint": "30bfe5b43f1172b1c0e4af9022c7c92ea6dc7a01a3bdd0c1eaf188f4d21c21d0",
+  "unchanged_analyzer_result": {
+    "profile_used": false,
+    "operations_normalized": 4,
+    "dependency_count": 1,
+    "interaction_link_count": 1,
+    "principal_context_count": 1,
+    "security_candidate_count": 0,
+    "validation_requests_dispatched": 0
+  },
+  "interpretation": "The browser recorder supplied a captured value-flow relationship to the frozen analyzer. The analyzer retained it as an interaction link and did not promote it to a security candidate.",
+  "result_sha256": "87e81cce3d17760bcf828a6970e7cb0c8ce427fe24f5415f63399380971a4741"
+}
