@@ -37,6 +37,10 @@ The Phase 11.4 evidence levels, local causal fixture, and fresh holdout are in
 [docs/ai-discovery-v1-4-causal-gate.md](docs/ai-discovery-v1-4-causal-gate.md).
 The Phase 11.5 provider failure diagnosis and offline evidence-gate replay are in
 [docs/ai-discovery-v1-5-reliability-diagnosis.md](docs/ai-discovery-v1-5-reliability-diagnosis.md).
+The Phase 12 live-product evaluation plan and F1–F7 exit criteria are in
+[docs/phase12-fixture-generalization-plan.md](docs/phase12-fixture-generalization-plan.md).
+The current evidence and incomplete F1–F7 status are in
+[docs/phase12-baseline.md](docs/phase12-baseline.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

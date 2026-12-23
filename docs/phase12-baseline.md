@@ -1,0 +1,39 @@
+# Phase 12 baseline and current gaps
+
+The [Phase 12 plan](phase12-fixture-generalization-plan.md) is now in the repository. Its object-read family ID was aligned with the existing `multi_session_idor_read` allowlist entry. This baseline does **not** mark Phase 12 complete.
+
+## Existing evidence
+
+- [Positive chain fixture tests](../tests/test_positive_chain_fixture.py) and [deterministic contract tests](../tests/test_deterministic_chain_contracts.py) cover successful and denied outcomes on the existing local servers. Those tests supply findings and profiles. They do not establish scanner discovery across independent applications.
+- The primary mass-assignment fixture and [alternate fixture](../fixtures/positive_chain/alternate_mass_assignment.py) differ in route names and privilege representation. The primary object-read fixture and [portable fixture](../fixtures/positive_chain/portable_idor.py) differ in routes and response nesting. An additional [nested-tenant server](../fixtures/positive_chain/nested_tenant_idor.py) exists, but no test currently exercises it.
+- [Scope accounting](../config/scope.py) has a shared request counter, per-component counts, and a hash-chained audit. [Metered proxy tests](../tests/test_metered_proxy.py) cover scanner and Python accounting together. The audit uses opaque path IDs, so existing reports cannot reconstruct declared-versus-observed route coverage from it.
+- Existing scanner coverage in [main.py](../main.py) records submitted targets and request counts. A submitted target is not proof that the scanner observed a particular operation.
+
+### Existing design axes, pending independent scoring
+
+| Existing design | Family | Authentication | Request and route shape | Security model | Scored as independent? |
+| --- | --- | --- | --- | --- | --- |
+| Primary local server | Both | Bearer session | Flat JSON routes | Role string; direct owner field | No; shared server and supplied findings |
+| Alternate privilege server | Mass assignment | Bearer session | Different JSON routes and property names | Distinct privilege string | No; missing complete scenario matrix |
+| Portable record server | Object read | Bearer session | Alternate routes and nested JSON | Nested owner reference | No; missing complete scenario matrix |
+| Nested tenant server | Object read | Bearer session | Tenant-prefixed creation and separate read path | Nested tenant document ownership | No; not exercised by current tests |
+
+This matrix records differences without equating changed names with independent application semantics.
+
+## Read-only assessment tool
+
+[phase12_operational_coverage.py](../benchmarking/phase12_operational_coverage.py) accepts recorded run summaries. It compares declared operations with supplied scanner and Python observations, checks that component request counts sum to the run total, validates supplied per-event ledger fields and totals, accepts only the two family IDs and stable `ABS_*`/`VAL_*` codes, counts failure stages, and hashes its input. It makes no network requests. If per-route observations are absent, it reports `unknown_no_route_observations` rather than falsely reporting zero missing routes. If per-event records are absent, it reports `unknown_no_event_ledger`. The companion [tests](../tests/test_phase12_operational_coverage.py) check those boundaries.
+
+## F1–F7 status
+
+| Criterion | Current status | Gap |
+| --- | --- | --- |
+| F1 Independent fixtures | Incomplete | Design-axis independence has not been demonstrated for two applications per family. |
+| F2 Scenario coverage | Incomplete | Positive and negative tests exist; each design lacks a full positive, negative, incomplete and ambiguous matrix. |
+| F3 Route coverage | Incomplete | Per-operation observations are not available in existing run reports. |
+| F4 Unified ledger | Partial | Shared counters are tested; the requested per-event run ledger and stop-before-dispatch evidence are not yet in a Phase 12 report pack. |
+| F5 Kill switch | Incomplete | No measured stop-latency distribution or in-flight note. |
+| F6 Outcomes | Incomplete | Codes and failure-stage vocabulary are defined for offline reports; live outcomes have not been classified across the fixture matrix. |
+| F7 Reproducibility | Partial | The offline analyzer hashes its input; a fixed multi-run fixture pack and versioned end-to-end results do not yet exist. |
+
+**Exit status: Phase 12 incomplete.** These gaps should be resolved before a generalization or discovery-rate claim. Existing candidate logic, unattended allowlist, and AI isolation remain unchanged.
