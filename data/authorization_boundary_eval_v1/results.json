@@ -1,0 +1,126 @@
+{
+  "evaluation": "resource_share_acl_authorization_boundary_v1",
+  "fixture": "resource_share_acl_v1",
+  "fixture_source_sha256": "4e04f0890f124e56c85167a14668225b3a3808c483411694a229df0f0f48f86a",
+  "ground_truth_sha256": "56943d018c094dd717aa399b1f019e2fb9e3850dee9312e87eb25b01c327e606",
+  "ground_truth_supplied_to_analyzer": false,
+  "interpretation": "Observed response statuses and inferred resource identity do not establish whether a successful reader was entitled to access the resource. Policy conclusions remain unresolved without independent authorization-boundary evidence.",
+  "metrics": {
+    "all_policy_assessments_unresolved_or_unassessed": true,
+    "cases": 4,
+    "cases_with_resource_identity_inference": 2,
+    "explicit_authorization_policy_conclusions": 0,
+    "observed_status_matches": 4
+  },
+  "profile_used": false,
+  "request_ledger": {
+    "ledger_status": "complete",
+    "request_limit": 11,
+    "requests_dispatched": 11
+  },
+  "scenarios": [
+    {
+      "authorization_policy_assessment": "not_assessed_no_candidate",
+      "candidate_count": 0,
+      "candidates": [],
+      "case_id": "creator_read",
+      "context": "creating_principal",
+      "expected_entitlement": "allow",
+      "expected_status": 200,
+      "observed_status": 200,
+      "principal_context_relation": "same_reference",
+      "resource_identity_inference_status": "inferred",
+      "status_match": true
+    },
+    {
+      "authorization_policy_assessment": "unresolved",
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "missing_prerequisites": [
+            "relationship.resource_identity_confirmation",
+            "relationship.authorization_boundary",
+            "effect.authorization_impact"
+          ],
+          "principal_context_relation": "distinct_references",
+          "reason_codes": [
+            "INFERRED_CROSS_PRINCIPAL_RESOURCE_RELATIONSHIP",
+            "FINAL_EFFECT_UNVERIFIED",
+            "SHARED_RESOURCE_REFERENCE_INFERRED"
+          ],
+          "resource_relationship_status": "inferred",
+          "semantic_assessment": "unknown",
+          "validation_eligible": false
+        }
+      ],
+      "case_id": "shared_member_read",
+      "context": "different_principal_with_explicit_share",
+      "expected_entitlement": "allow",
+      "expected_status": 200,
+      "observed_status": 200,
+      "principal_context_relation": "distinct_references",
+      "resource_identity_inference_status": "inferred",
+      "status_match": true
+    },
+    {
+      "authorization_policy_assessment": "unresolved",
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "missing_prerequisites": [
+            "relationship.resource_identity",
+            "relationship.authorization_boundary",
+            "effect.authorization_impact"
+          ],
+          "principal_context_relation": "unknown",
+          "reason_codes": [
+            "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship_status": "unknown",
+          "semantic_assessment": "unknown",
+          "validation_eligible": false
+        }
+      ],
+      "case_id": "unshared_account_read",
+      "context": "different_principal_without_share",
+      "expected_entitlement": "deny",
+      "expected_status": 403,
+      "observed_status": 403,
+      "principal_context_relation": "distinct_references",
+      "resource_identity_inference_status": "unknown",
+      "status_match": true
+    },
+    {
+      "authorization_policy_assessment": "unresolved",
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "missing_prerequisites": [
+            "relationship.resource_identity",
+            "relationship.distinct_principals",
+            "relationship.authorization_boundary",
+            "effect.authorization_impact"
+          ],
+          "principal_context_relation": "unknown",
+          "reason_codes": [
+            "OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship_status": "unknown",
+          "semantic_assessment": "unknown",
+          "validation_eligible": false
+        }
+      ],
+      "case_id": "anonymous_read",
+      "context": "no_authenticated_principal",
+      "expected_entitlement": "deny",
+      "expected_status": 401,
+      "observed_status": 401,
+      "principal_context_relation": "unknown",
+      "resource_identity_inference_status": "unknown",
+      "status_match": true
+    }
+  ],
+  "schema_version": 1
+}

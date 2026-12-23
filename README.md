@@ -124,6 +124,12 @@ create/read route structure, and transaction timing. Its result stays labelled
 confirmation, authorization-boundary evidence, and a demonstrated effect are
 missing. Details are in
 [docs/passive-har-resource-identity-inference-v1.md](docs/passive-har-resource-identity-inference-v1.md).
+The next evaluation uses a separate per-document sharing fixture to compare
+creator, explicitly shared, unshared, and unauthenticated reads. All four
+fixture outcomes match the predeclared matrix, while passive analysis keeps
+authorization entitlement unresolved and validation disabled. The evaluation
+and its limits are documented in
+[docs/authorization-boundary-evaluation-v1.md](docs/authorization-boundary-evaluation-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

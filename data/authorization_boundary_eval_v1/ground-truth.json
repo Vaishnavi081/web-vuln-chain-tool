@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "fixture": "resource_share_acl_v1",
+  "predeclared_policy": "The creator and explicitly shared accounts may read a document. Other authenticated accounts are denied. Anonymous requests are denied before document authorization.",
+  "cases": [
+    {
+      "case_id": "creator_read",
+      "context": "creating_principal",
+      "expected_status": 200,
+      "expected_entitlement": "allow"
+    },
+    {
+      "case_id": "shared_member_read",
+      "context": "different_principal_with_explicit_share",
+      "expected_status": 200,
+      "expected_entitlement": "allow"
+    },
+    {
+      "case_id": "unshared_account_read",
+      "context": "different_principal_without_share",
+      "expected_status": 403,
+      "expected_entitlement": "deny"
+    },
+    {
+      "case_id": "anonymous_read",
+      "context": "no_authenticated_principal",
+      "expected_status": 401,
+      "expected_entitlement": "deny"
+    }
+  ]
+}
