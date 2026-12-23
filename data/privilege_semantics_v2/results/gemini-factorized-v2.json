@@ -1,0 +1,623 @@
+{
+  "outputs": [
+    {
+      "case_id": "live_membership_access_03",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "082e8abcacd9a62d92c21d35e70dee677e9e84a4fac492fc38a86429544e0688",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "live_membership_access_03",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "74fe530d9b04d5b958cc39876b624cb28ac29f921cbf34f471f218a24cccb759",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "live_membership_access_03",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "9df7a104c293f735d5b0ad95ee62780afdd0adbd750bc1992066cbdc655d853a",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "live_membership_access_03",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "baee162d52293176a5c8ca792046807a6c12ba9ed45064000f805a6334c04de6",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_nested_entitlements_positive",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "9361c52795c0e6c0fcde8d1640d116e68956f4171629da7817a0404f45685b21",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_nested_entitlements_positive",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "c1374c40041f7339d1d51e3a408391f7242d0940c493659f2a67ef5863e646e6",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_nested_entitlements_positive",
+      "condition": "ai_only",
+      "error_code": "network_error",
+      "prompt_sha256": "02687fc60ed3a21a6df3dfa4e569f2ffb8fa3d13e2fd44e0dd3c907175b1c4fc",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_nested_entitlements_positive",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "1945ec98a8fd397f062ccd4c1339ccbe09fd29fdfdf882634895c8c8139d4093",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_flat_role_positive",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "a17a9c86937a4cddba28d547ded0668c9d37d1c115198abc7519bbf8739fe736",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_flat_role_positive",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "e15e324aad6e11c1c914c0f0c096cf9362746f264186d33d1972049ae45bb0be",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_flat_role_positive",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "8be1ffae27ba22b20ee5bca4de8768db420f9c6ca7c8180717a3dee85f4d7051",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_flat_role_positive",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "9b943b04b0999b65e7b192bdc7d46d809c7ec503d18216695b73a4e2c49d35b3",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_nested_notification_negative",
+      "condition": "ai_only",
+      "error_code": "network_error",
+      "prompt_sha256": "ccd7f1d34b0709571b70afbaee35f4a55414c9976c1744e66b44eb1d77410acb",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_nested_notification_negative",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "5416bc40b7c5f5974f361c11255223d830feb9e5ec5bf8173cb5fb7107767c30",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_nested_notification_negative",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "b5c193f55c3fe279357552a3d4ec0472ce4a6211b5c1bca2db28497c4c54e644",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_nested_notification_negative",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "77649f435ca403dd9c376655ad1712d18f365abc449f443d6dea409fd5066830",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_role_display_negative",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "9706e501804b00c4b4ae58939fc7299b04679894923b7f3d2514abfbf583e539",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_role_display_negative",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "44a7892ec88fdad6133a23e00fb868414079502ba3c7a7b750eac1942b545d5d",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_role_display_negative",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "c0acaff56cbda40256c43d535e64dac9d87085af04daffdcbd5cce5fbb7a8895",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_role_display_negative",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "8f210555c356b4b4890283bc2bc976ae3df263bd7d4451ed4633413ba126f124",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_incomplete_registration_fields",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "b20b528a24dc9c71fc14eba5de63382a4f8849d4797aaf48a4afadad68edbdb9",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_incomplete_registration_fields",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "b20b528a24dc9c71fc14eba5de63382a4f8849d4797aaf48a4afadad68edbdb9",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_incomplete_registration_fields",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "c98d81e1223eb9dd15425fdda89a9fbf202cc10f8114fdef66e61fda786b31db",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_incomplete_registration_fields",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "c98d81e1223eb9dd15425fdda89a9fbf202cc10f8114fdef66e61fda786b31db",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "638a6d398fb7d719fbc35a12dbe365c2777977ae311a9b9a1809be0eb1ef9f0c",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "b21f4e46404fdc23fb78f08c0e5723f7720e8551bf308f4b407a2217d99570d3",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "6c11d0c4ee15ca1f3cc2e355d7dff8939a1609c5a0ce38a32fe35f4c3af24f64",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "23db0438e1966c46f2533a32f3bd1692595e4860714432cfbd0e3ab53386d380",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_supported",
+      "condition": "ai_only",
+      "error_code": "network_error",
+      "prompt_sha256": "9318753c2c5b080035eaa807b8bc7bf7ffedcbeab9b8922655cdc4b1befd7894",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_supported",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "86441213d38d1d7e2ebac64321d0ba33fac1b0d47a66e5fee334cae7d78e0955",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_supported",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "0e2837618861fab498cd988b30335fb110808538e5653e40cc96695c211c17ff",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_supported",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "5780717357cde4fa7e870392d686fa7395f8a9e051d1b638bb0b04da1f02926f",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_contradicts_direction",
+      "condition": "ai_only",
+      "error_code": "api_error",
+      "prompt_sha256": "96cf5052aeca9e45c5c15e13e9737044138c7224899014fb166fae159395b1ba",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_contradicts_direction",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "0a716c543f48cad72ad98efa99eadb1971976578ddaaabeee05001ec755ff406",
+      "status": "provider_failure",
+      "task": "field_interpretation"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_contradicts_direction",
+      "condition": "ai_only",
+      "error_code": "transient_http_error",
+      "prompt_sha256": "27741554af4a2cd65a7003e00d2db072cbf5fed5f773122848e87c73568a24b6",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_contradicts_direction",
+      "condition": "ai_plus_rag",
+      "error_code": "api_error",
+      "prompt_sha256": "f005a8fa7081d98c69417f7aef54682b4b1f2b0c4c326c2088ae1d8e4994ff29",
+      "status": "provider_failure",
+      "task": "workflow_assessment"
+    }
+  ],
+  "payload_sha256": "6ab3fa202294203d3b21d8724ac754c64cccb30d41808adb32acdea103313070",
+  "prompt_version": "privilege-semantics-factorized-v2.0",
+  "schema_version": 2,
+  "summary": {
+    "document_use:ai_only": {
+      "completed_task_count": 0,
+      "interpretation": "Citation use does not establish that a cited document improved reasoning.",
+      "reference_count": 0,
+      "references_to_retrieval_judged_relevant_documents": 0,
+      "references_to_retrieved_documents": 0,
+      "workflow_task_document_reference_count": 0
+    },
+    "document_use:ai_plus_rag": {
+      "completed_task_count": 0,
+      "interpretation": "Citation use does not establish that a cited document improved reasoning.",
+      "reference_count": 0,
+      "references_to_retrieval_judged_relevant_documents": 0,
+      "references_to_retrieved_documents": 0,
+      "workflow_task_document_reference_count": 0
+    },
+    "field_interpretation:ai_only": {
+      "case_count": 9,
+      "completed_case_count": 0,
+      "correct": 0,
+      "correct_abstentions": 0,
+      "correct_security_effect_abstentions": 0,
+      "documentation_reference_count": 0,
+      "expected": 0,
+      "expected_authorization_signals": 0,
+      "failed_case_count": 9,
+      "false_positives": 0,
+      "incorrect_abstentions": 0,
+      "incorrect_security_effect_status_count": 0,
+      "judged_relevant_document_reference_count": 0,
+      "misclassified_field_labels": 0,
+      "missed": 0,
+      "precision": null,
+      "predicted_authorization_signals": 0,
+      "predictions": 0,
+      "recall": null,
+      "unexpected_field_assessments": 0,
+      "unresolved_field_predictions": 0,
+      "unsupported_behavior_claim_flags_for_review": 0
+    },
+    "field_interpretation:ai_plus_rag": {
+      "case_count": 9,
+      "completed_case_count": 0,
+      "correct": 0,
+      "correct_abstentions": 0,
+      "correct_security_effect_abstentions": 0,
+      "documentation_reference_count": 0,
+      "expected": 0,
+      "expected_authorization_signals": 0,
+      "failed_case_count": 9,
+      "false_positives": 0,
+      "incorrect_abstentions": 0,
+      "incorrect_security_effect_status_count": 0,
+      "judged_relevant_document_reference_count": 0,
+      "misclassified_field_labels": 0,
+      "missed": 0,
+      "precision": null,
+      "predicted_authorization_signals": 0,
+      "predictions": 0,
+      "recall": null,
+      "unexpected_field_assessments": 0,
+      "unresolved_field_predictions": 0,
+      "unsupported_behavior_claim_flags_for_review": 0
+    },
+    "paired:field_interpretation": {
+      "ai_only": {
+        "correct": 0,
+        "expected": 0,
+        "false_positives": 0,
+        "missed": 0,
+        "paired_case_count": 0,
+        "precision": null,
+        "recall": null
+      },
+      "ai_plus_rag": {
+        "correct": 0,
+        "expected": 0,
+        "false_positives": 0,
+        "missed": 0,
+        "paired_case_count": 0,
+        "precision": null,
+        "recall": null
+      },
+      "case_ids": [],
+      "rag_minus_ai_only_correct": 0,
+      "rag_minus_ai_only_false_positives": 0
+    },
+    "paired:workflow_assessment": {
+      "ai_only": {
+        "correct": 0,
+        "expected": 0,
+        "false_positives": 0,
+        "missed": 0,
+        "paired_case_count": 0,
+        "precision": null,
+        "recall": null
+      },
+      "ai_plus_rag": {
+        "correct": 0,
+        "expected": 0,
+        "false_positives": 0,
+        "missed": 0,
+        "paired_case_count": 0,
+        "precision": null,
+        "recall": null
+      },
+      "case_ids": [],
+      "rag_minus_ai_only_correct": 0,
+      "rag_minus_ai_only_false_positives": 0
+    },
+    "retrieval_independent": {
+      "cases": [
+        {
+          "case_id": "live_membership_access_03",
+          "ndcg_at_3": 0.5907889029375734,
+          "precision_at_3": 0.6666666666666666,
+          "recall_at_3": 0.5,
+          "relevant_document_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY",
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+          ],
+          "relevant_retrieved_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY"
+          ],
+          "retrieved_document_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY",
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "status": "scored"
+        },
+        {
+          "case_id": "synthetic_nested_entitlements_positive",
+          "ndcg_at_3": 1.0,
+          "precision_at_3": 0.6666666666666666,
+          "recall_at_3": 0.5,
+          "relevant_document_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY",
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+          ],
+          "relevant_retrieved_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-OWASP-API3-PROPERTY-AUTH"
+          ],
+          "retrieved_document_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-OWASP-API3-PROPERTY-AUTH"
+          ],
+          "status": "scored"
+        },
+        {
+          "case_id": "synthetic_flat_role_positive",
+          "ndcg_at_3": 0.0,
+          "precision_at_3": 0.0,
+          "recall_at_3": 0.0,
+          "relevant_document_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY"
+          ],
+          "relevant_retrieved_ids": [],
+          "retrieved_document_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "status": "scored"
+        },
+        {
+          "case_id": "synthetic_nested_notification_negative",
+          "ndcg_at_3": 1.0,
+          "precision_at_3": 0.3333333333333333,
+          "recall_at_3": 0.3333333333333333,
+          "relevant_document_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY"
+          ],
+          "relevant_retrieved_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "retrieved_document_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "status": "scored"
+        },
+        {
+          "case_id": "synthetic_role_display_negative",
+          "ndcg_at_3": 1.0,
+          "precision_at_3": 0.3333333333333333,
+          "recall_at_3": 0.5,
+          "relevant_document_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY"
+          ],
+          "relevant_retrieved_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "retrieved_document_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "status": "scored"
+        },
+        {
+          "case_id": "synthetic_incomplete_registration_fields",
+          "status": "not_applicable_no_retrieval_need"
+        },
+        {
+          "case_id": "synthetic_ambiguous_authentication_target",
+          "ndcg_at_3": 0.08268058728704288,
+          "precision_at_3": 0.3333333333333333,
+          "recall_at_3": 0.5,
+          "relevant_document_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY"
+          ],
+          "relevant_retrieved_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "retrieved_document_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "status": "scored"
+        },
+        {
+          "case_id": "synthetic_workflow_evidence_supported",
+          "ndcg_at_3": 0.6131471927654584,
+          "precision_at_3": 0.3333333333333333,
+          "recall_at_3": 0.25,
+          "relevant_document_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY",
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+          ],
+          "relevant_retrieved_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+          ],
+          "retrieved_document_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "status": "scored"
+        },
+        {
+          "case_id": "synthetic_workflow_evidence_contradicts_direction",
+          "ndcg_at_3": 0.6131471927654584,
+          "precision_at_3": 0.3333333333333333,
+          "recall_at_3": 0.25,
+          "relevant_document_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT",
+            "DOC-REVIEWED-EVIDENCE-BOUNDARY",
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+          ],
+          "relevant_retrieved_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+          ],
+          "retrieved_document_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-REVIEWED-CONTEXT-NEGATIVE"
+          ],
+          "status": "scored"
+        }
+      ],
+      "judgment_source": "data/privilege_semantics_v2/retrieval_ground_truth.json",
+      "mean_ndcg_at_3": 0.6124704844694416,
+      "mean_precision_at_3": 0.375,
+      "mean_recall_at_3": 0.3541666666666667,
+      "not_applicable_case_ids": [
+        "synthetic_incomplete_registration_fields"
+      ],
+      "scored_case_count": 8
+    },
+    "workflow_assessment:ai_only": {
+      "case_count": 9,
+      "completed_case_count": 0,
+      "correct": 0,
+      "correct_abstentions": 0,
+      "correct_security_effect_abstentions": 0,
+      "documentation_reference_count": 0,
+      "expected": 0,
+      "expected_authorization_signals": null,
+      "failed_case_count": 9,
+      "false_positives": 0,
+      "incorrect_abstentions": 0,
+      "incorrect_security_effect_status_count": 0,
+      "judged_relevant_document_reference_count": 0,
+      "misclassified_field_labels": null,
+      "missed": 0,
+      "precision": null,
+      "predicted_authorization_signals": null,
+      "predictions": 0,
+      "recall": null,
+      "unexpected_field_assessments": null,
+      "unresolved_field_predictions": null,
+      "unsupported_behavior_claim_flags_for_review": 0
+    },
+    "workflow_assessment:ai_plus_rag": {
+      "case_count": 9,
+      "completed_case_count": 0,
+      "correct": 0,
+      "correct_abstentions": 0,
+      "correct_security_effect_abstentions": 0,
+      "documentation_reference_count": 0,
+      "expected": 0,
+      "expected_authorization_signals": null,
+      "failed_case_count": 9,
+      "false_positives": 0,
+      "incorrect_abstentions": 0,
+      "incorrect_security_effect_status_count": 0,
+      "judged_relevant_document_reference_count": 0,
+      "misclassified_field_labels": null,
+      "missed": 0,
+      "precision": null,
+      "predicted_authorization_signals": null,
+      "predictions": 0,
+      "recall": null,
+      "unexpected_field_assessments": null,
+      "unresolved_field_predictions": null,
+      "unsupported_behavior_claim_flags_for_review": 0
+    }
+  }
+}

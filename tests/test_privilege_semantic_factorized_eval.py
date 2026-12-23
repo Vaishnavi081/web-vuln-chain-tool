@@ -3,6 +3,7 @@ import json
 import pytest
 
 from ai.config import AIConfig
+from ai.providers import ProviderError
 from benchmarking.privilege_semantic_factorized_eval import (
     _validate_model_output,
     _field_label_metrics,
@@ -22,11 +23,25 @@ class _FixtureProvider:
 
     def complete(self, *, system_prompt, user_prompt, max_tokens, response_schema):
         self.calls.append(user_prompt)
-        if "field_assessments" in response_schema["properties"]:
+        if "Task: field_interpretation" in user_prompt:
             return json.dumps({"field_assessments": []})
         return json.dumps({"workflow_assessments": [],
                            "security_effect_status": "unobserved",
                            "security_effect_refs": []})
+
+
+class _FailingProvider:
+    provider_name = "fixture"
+
+    def complete(self, **kwargs):
+        raise ProviderError("network_error", "fixture timeout")
+
+
+class _InvalidProvider:
+    provider_name = "fixture"
+
+    def complete(self, **kwargs):
+        return "not-json"
 
 
 def _bundle(case_id):
@@ -66,6 +81,17 @@ def test_bundle_separates_tasks_and_excludes_labels_and_target_origin():
                for item in bundle["requests"])
 
 
+def test_gemini_uses_json_mode_and_keeps_detailed_validation_local():
+    bundle = _bundle("live_membership_access_03")
+    assert all(item["response_schema"] is None for item in bundle["requests"])
+    assert all("Required JSON schema:" in item["user_prompt"]
+               for item in bundle["requests"])
+
+    groq_bundle = build_payload_bundle(provider="groq", model="fixture-model",
+                                       selected_case_ids={"live_membership_access_03"})
+    assert all(item["response_schema"] is not None for item in groq_bundle["requests"])
+
+
 def test_approval_hash_must_match_exact_prepared_prompts_before_provider_call():
     bundle = _bundle("live_membership_access_03")
     provider = _FixtureProvider()
@@ -86,6 +112,31 @@ def test_approval_hash_must_match_exact_prepared_prompts_before_provider_call():
     assert "workflow_assessment:ai_plus_rag" in summary
 
 
+def test_provider_failures_are_not_scored_as_abstentions():
+    bundle = _bundle("live_membership_access_03")
+    config = AIConfig(enabled=True, provider="gemini", model="fixture-model",
+                      api_key="fixture", max_tokens=bundle["max_tokens"])
+    results = run_approved_bundle(bundle, approved_sha256=bundle["payload_sha256"],
+                                  config=config, provider=_FailingProvider())
+    assert all(item["status"] == "provider_failure" for item in results)
+    assert all(item["error_message"] == "fixture timeout" for item in results)
+    summary = score_outputs(results)
+    assert summary["field_interpretation:ai_only"]["failed_case_count"] == 1
+    assert summary["field_interpretation:ai_only"]["correct_abstentions"] == 0
+    assert summary["paired:field_interpretation"]["case_ids"] == []
+
+
+def test_invalid_responses_are_recorded_separately_from_provider_failures():
+    bundle = _bundle("live_membership_access_03")
+    config = AIConfig(enabled=True, provider="gemini", model="fixture-model",
+                      api_key="fixture", max_tokens=bundle["max_tokens"])
+    results = run_approved_bundle(bundle, approved_sha256=bundle["payload_sha256"],
+                                  config=config, provider=_InvalidProvider())
+    assert all(item["status"] == "invalid_response" for item in results)
+    assert all(item["error_type"] == "ValueError" for item in results)
+    assert all(item["error_message"] == "invalid_json" for item in results)
+
+
 def test_bundle_tampering_invalidates_the_approved_hash():
     bundle = _bundle("synthetic_role_display_negative")
     bundle["requests"][0]["user_prompt"] += " altered"
@@ -96,7 +147,7 @@ def test_bundle_tampering_invalidates_the_approved_hash():
 def test_prepared_hash_covers_response_schema_and_model_settings():
     bundle = _bundle("synthetic_role_display_negative")
     changed_schema = json.loads(json.dumps(bundle))
-    changed_schema["requests"][0]["response_schema"]["title"] = "changed"
+    changed_schema["requests"][0]["response_schema"] = {"type": "object"}
     with pytest.raises(ValueError, match="hash"):
         verify_approval(changed_schema, bundle["payload_sha256"])
     changed_model = json.loads(json.dumps(bundle))

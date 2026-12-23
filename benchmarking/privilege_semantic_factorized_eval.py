@@ -22,7 +22,7 @@ from web_chain_cli.ranking import rank
 ROOT = Path(__file__).resolve().parents[1]
 DATASET_DIR = ROOT / "data/privilege_semantics_v2"
 BASE_DATASET_DIR = ROOT / "data/privilege_semantics_v1"
-PROMPT_VERSION = "privilege-semantics-factorized-v2.0"
+PROMPT_VERSION = "privilege-semantics-factorized-v2.1"
 FIELD_CLASSES = {"authorization_related_possible", "non_authorization", "unresolved"}
 WORKFLOW_ASSESSMENTS = {"possible", "evidence_supported", "insufficient", "contradicted", "ambiguous"}
 EFFECT_STATUSES = {"unobserved", "observed", "contradicted", "unknown"}
@@ -251,9 +251,14 @@ def build_payload_bundle(*, provider: str, model: str | None = None,
                     f"Required JSON schema: {json.dumps(schema, sort_keys=True)}\n"
                     f"Input: <evidence>{json.dumps(task_input, ensure_ascii=True, sort_keys=True)}</evidence>"
                 )
+                # Gemini rejected the first version's provider-side schema as
+                # exceeding its schema-state limit. Keep the detailed schema in
+                # the prompt and validate it locally after JSON-mode generation.
+                provider_schema = None if provider == "gemini" else schema
                 requests.append({
                     "case_id": case["case_id"], "task": task, "condition": condition,
-                    "system_prompt": system, "user_prompt": user, "response_schema": schema,
+                    "system_prompt": system, "user_prompt": user,
+                    "response_schema": provider_schema,
                     "prompt_sha256": _sha((system + "\n" + user).encode()),
                     "input_sha256": _sha(_canonical(task_input)),
                     "retrieved_document_ids": [item["document_id"] for item in docs],
@@ -411,11 +416,13 @@ def run_approved_bundle(bundle: dict[str, object], *, approved_sha256: str,
         except ProviderError as exc:
             outputs.append({"case_id": request["case_id"], "task": request["task"],
                             "condition": request["condition"], "status": "provider_failure",
-                            "error_code": exc.code, "prompt_sha256": request["prompt_sha256"]})
+                            "error_code": exc.code, "error_message": str(exc),
+                            "prompt_sha256": request["prompt_sha256"]})
         except Exception as exc:
             outputs.append({"case_id": request["case_id"], "task": request["task"],
                             "condition": request["condition"], "status": "invalid_response",
-                            "error_type": type(exc).__name__, "prompt_sha256": request["prompt_sha256"]})
+                            "error_type": type(exc).__name__, "error_message": str(exc),
+                            "prompt_sha256": request["prompt_sha256"]})
     return outputs
 
 
@@ -714,6 +721,9 @@ def main(argv=None) -> int:
         config = replace(config, model=str(bundle["model"]), max_tokens=int(bundle["max_tokens"]))
     outputs = run_approved_bundle(bundle, approved_sha256=args.approved_sha256, config=config)
     results = {"schema_version": 2, "prompt_version": PROMPT_VERSION,
+               "provider": config.provider, "model": config.model,
+               "max_tokens": config.max_tokens, "timeout_seconds": config.timeout_seconds,
+               "retries": config.retries,
                "payload_sha256": bundle["payload_sha256"], "outputs": outputs,
                "summary": score_outputs(outputs)}
     args.output.parent.mkdir(parents=True, exist_ok=True)
