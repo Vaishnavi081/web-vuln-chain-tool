@@ -28,13 +28,14 @@
               "consumer_finding_id": "HAR-0001",
               "consumer_location": "request_json:/opaque_input",
               "correlation_kind": "response_to_json_body",
-              "dependency_id": "DC-2dbce499c8a5373a",
+              "dependency_id": "DC-bc7c2f5d23aa2bcf",
               "interpretation": "producer_consumer_dependency_candidate",
               "producer_finding_id": "HAR-0000",
               "producer_location": "response_json:/envelope",
               "resource_identity_status": "not_established",
               "temporal_basis": "producer_response_completed_before_consumer_request",
-              "value_correlation_id": "VC-auto-0001"
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-0dab8e2b971740ca"
             }
           ],
           "expected_correlation_status": "unique_temporal_recurrence",
@@ -69,13 +70,14 @@
               "consumer_finding_id": "HAR-0001",
               "consumer_location": "request_path_segment[3]",
               "correlation_kind": "response_to_path",
-              "dependency_id": "DC-61cfcf2f252ff92a",
+              "dependency_id": "DC-bf1064470658b804",
               "interpretation": "resource_reference_candidate",
               "producer_finding_id": "HAR-0000",
               "producer_location": "response_json:/envelope",
               "resource_identity_status": "not_established",
               "temporal_basis": "producer_response_completed_before_consumer_request",
-              "value_correlation_id": "VC-auto-0001"
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-ca57b80760245c23"
             }
           ],
           "expected_correlation_status": "unique_temporal_recurrence",
@@ -154,13 +156,14 @@
               "consumer_finding_id": "HAR-0001",
               "consumer_location": "request_path_segment[3]",
               "correlation_kind": "response_to_path",
-              "dependency_id": "DC-61cfcf2f252ff92a",
+              "dependency_id": "DC-bf1064470658b804",
               "interpretation": "resource_reference_candidate",
               "producer_finding_id": "HAR-0000",
               "producer_location": "response_json:/envelope",
               "resource_identity_status": "not_established",
               "temporal_basis": "producer_response_completed_before_consumer_request",
-              "value_correlation_id": "VC-auto-0001"
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-ca57b80760245c23"
             }
           ],
           "expected_correlation_status": "unique_temporal_recurrence",
@@ -195,13 +198,14 @@
               "consumer_finding_id": "HAR-0001",
               "consumer_location": "request_json:/payload",
               "correlation_kind": "response_to_json_body",
-              "dependency_id": "DC-97b1b1a785afa7e1",
+              "dependency_id": "DC-c1c76d89b6539f04",
               "interpretation": "producer_consumer_dependency_candidate",
               "producer_finding_id": "HAR-0000",
               "producer_location": "response_json:/label",
               "resource_identity_status": "not_established",
               "temporal_basis": "producer_response_completed_before_consumer_request",
-              "value_correlation_id": "VC-auto-0001"
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-6618f32e3195c65d"
             }
           ],
           "expected_correlation_status": "unique_temporal_recurrence",
@@ -367,13 +371,14 @@
               "consumer_finding_id": "HAR-0000",
               "consumer_location": "request_path_segment[3]",
               "correlation_kind": "response_to_path",
-              "dependency_id": "DC-d5f7cd7d89e46a7d",
+              "dependency_id": "DC-f02918ea9d4c5285",
               "interpretation": "resource_reference_candidate",
               "producer_finding_id": "HAR-0001",
               "producer_location": "response_json:/receipt",
               "resource_identity_status": "not_established",
               "temporal_basis": "producer_response_completed_before_consumer_request",
-              "value_correlation_id": "VC-auto-0001"
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-5921cd8a79d233fa"
             }
           ],
           "expected_correlation_status": "timestamp_supported_array_order_conflict",
@@ -403,5 +408,6 @@
       "predicted_dependency_candidate_count": 3,
       "recall": 1.0
     }
-  }
+  },
+  "timing_trust_boundary": "StartedDateTime and time are trusted as recorded by the HAR capture tool. Their clock accuracy and cross-capture comparability are not independently verified."
 }

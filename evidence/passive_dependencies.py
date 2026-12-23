@@ -73,6 +73,7 @@ class OperationDependencyCandidate:
     resource_identity_status: str = "not_established"
     temporal_basis: str = "producer_response_completed_before_consumer_request"
     capture_order_relation: str = "producer_before_consumer"
+    timing_source: str = "har_startedDateTime_plus_time"
     evidence_basis: str = "passive_exact_value_recurrence"
 
 
@@ -270,6 +271,23 @@ def _append_limited(target: dict[str, list[_Occurrence]], occurrence: _Occurrenc
         values.append(occurrence)
 
 
+def _value_correlation_id(producers: list[_Occurrence],
+                          consumers: list[_Occurrence]) -> str:
+    """Identify the participant relationship without using the matched value."""
+    participants = sorted(
+        {(item.finding_id, item.location, "producer_response") for item in producers}
+        | {(item.finding_id, item.location, "consumer_request") for item in consumers}
+    )
+    correlation_kinds = sorted({
+        "response_to_path" if item.kind == "path" else "response_to_json_body"
+        for item in consumers
+    })
+    identity = json.dumps(
+        [participants, correlation_kinds], separators=(",", ":")
+    )
+    return "VC-" + sha256(identity.encode()).hexdigest()[:16]
+
+
 def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> PassiveDependencyResult:
     """Extract exact response-value recurrences from a local HAR.
 
@@ -368,7 +386,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
     correlation_work = []
     overflow_count = 0
     ambiguous_value_count = 0
-    for value_index, value in enumerate(ordered_values, start=1):
+    for value in ordered_values:
         producers = sorted(response_by_value[value],
                            key=lambda item: (item.entry_index, item.location, item.finding_id))
         consumers = sorted(request_by_value[value],
@@ -402,7 +420,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         if status.startswith("ambiguous_"):
             ambiguous_value_count += 1
         correlation_work.append({
-            "correlation_id": f"VC-auto-{value_index:04d}",
+            "correlation_id": _value_correlation_id(producers, consumers),
             "value": value,
             "producers": producers,
             "consumers": consumers,

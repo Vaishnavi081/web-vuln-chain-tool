@@ -23,7 +23,7 @@ def test_unique_response_to_path_is_a_candidate_without_resource_identity_claim(
 
     assert len(result.correlations) == 1
     correlation = result.correlations[0]
-    assert correlation.value_correlation_id.startswith("VC-auto-")
+    assert correlation.value_correlation_id.startswith("VC-")
     assert correlation.status == "unique_temporal_recurrence"
     assert {item.role for item in correlation.participants} == {
         "producer_response", "consumer_request",
@@ -37,6 +37,7 @@ def test_unique_response_to_path_is_a_candidate_without_resource_identity_claim(
     assert edge.interpretation == "resource_reference_candidate"
     assert edge.resource_identity_status == "not_established"
     assert edge.capture_order_relation == "producer_before_consumer"
+    assert edge.timing_source == "har_startedDateTime_plus_time"
     assert result.resource_claims == ()
     assert result.inventory.operations[1].route_template == "/v2/inspect/{opaque}"
     assert result.diagnostics["matched_reference_values_retained"] is False
@@ -201,3 +202,50 @@ def test_repeated_run_is_deterministic():
     case = _V21 / "holdout/timestamp_supported_reordered_entries.har"
 
     assert _run(case) == _run(case)
+
+
+def test_correlation_and_dependency_ids_survive_an_unrelated_earlier_correlation(tmp_path):
+    existing = "main-A71D"
+    additional = "other-B82E"
+
+    def write_case(path, include_additional):
+        response = {"zeta": existing}
+        request = {"zeta": existing}
+        if include_additional:
+            response["alpha"] = additional
+            request["alpha"] = additional
+        path.write_text(json.dumps({"log": {"entries": [
+            {
+                "startedDateTime": "2026-02-01T00:00:00Z", "time": 1,
+                "request": {"method": "POST", "url": f"{_TARGET}/work/start"},
+                "response": {"content": {"mimeType": "application/json",
+                                          "text": json.dumps(response)}},
+            },
+            {
+                "startedDateTime": "2026-02-01T00:00:01Z", "time": 1,
+                "request": {"method": "POST", "url": f"{_TARGET}/work/continue",
+                            "postData": {"mimeType": "application/json",
+                                         "text": json.dumps(request)}},
+                "response": {"status": 200},
+            },
+        ]}}))
+
+    base_path = tmp_path / "base.har"
+    expanded_path = tmp_path / "expanded.har"
+    write_case(base_path, False)
+    write_case(expanded_path, True)
+    base = _run(base_path)
+    expanded = _run(expanded_path)
+
+    base_correlation = base.correlations[0]
+    existing_correlation = next(
+        item for item in expanded.correlations
+        if any(part.location.endswith("/zeta") for part in item.participants)
+    )
+    base_candidate = base.dependency_candidates[0]
+    existing_candidate = next(
+        item for item in expanded.dependency_candidates
+        if item.consumer_location.endswith("/zeta")
+    )
+    assert base_correlation.value_correlation_id == existing_correlation.value_correlation_id
+    assert base_candidate.dependency_id == existing_candidate.dependency_id

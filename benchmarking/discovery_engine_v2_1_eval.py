@@ -116,6 +116,7 @@ def _case_result(path: Path, label: dict) -> dict:
             "resource_identity_status": edge.resource_identity_status,
             "temporal_basis": edge.temporal_basis,
             "capture_order_relation": edge.capture_order_relation,
+            "timing_source": edge.timing_source,
             "producer_location": edge.producer_location,
             "consumer_location": edge.consumer_location,
         }
@@ -256,6 +257,10 @@ def evaluate() -> dict:
             "Synthetic correlation-reliability results only. Exact value reuse can support "
             "a generic operation dependency candidate when unique and temporally supported. "
             "No result establishes resource identity, exploitability, or authorization impact."
+        ),
+        "timing_trust_boundary": (
+            "StartedDateTime and time are trusted as recorded by the HAR capture tool. "
+            "Their clock accuracy and cross-capture comparability are not independently verified."
         ),
         "matched_reference_values_retained": False,
         "splits": results,

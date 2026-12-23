@@ -17,6 +17,7 @@ The traces contain synthetic values and make no network requests. Holdout labels
 - Matched values must be absent from returned evidence and reports.
 - Route templating changes only a path segment participating in a value correlation. Existing privacy redaction remains separate.
 - Default ports and trailing-dot hostnames normalize for origin comparison. The observed origin is retained separately without user information.
+- Correlation IDs derive from participant finding IDs, structural locations, roles, and correlation kind. They do not use the matched value and do not depend on the ordering of other correlations.
 
 ## Correlation status meanings
 
@@ -34,6 +35,12 @@ The traces contain synthetic values and make no network requests. Holdout labels
 | `ambiguous_occurrence_limit` | The bounded occurrence cap was exceeded | No |
 
 Correlations list their participant finding, observation, operation, entry index, structural location, and role. Dependency candidates cite a correlation and keep `resource_identity_status` set to `not_established`. Matched path values are replaced in returned route evidence, including the observed route field, while nonparticipating path segments remain unchanged except for the importer's independent privacy redactions.
+
+## Timestamp trust boundary
+
+`startedDateTime` is treated as the capture tool's recorded request start. HAR `time` is treated as the elapsed request duration, so response completion is estimated as `startedDateTime + time`. A dependency candidate's `timing_source` is `har_startedDateTime_plus_time`. HAR array order is not causal evidence.
+
+The extractor can reject missing completion times, malformed times, reversed start times, and request/response overlap. It cannot authenticate the capture tool's clock, verify that `time` was measured consistently, or determine whether multiple captures share a clock. A timestamp-supported array-order conflict is therefore conditional on the originating capture tool having trustworthy timestamps. Capture-level timing quality remains an explicit unverified assumption.
 
 ## Measures
 
