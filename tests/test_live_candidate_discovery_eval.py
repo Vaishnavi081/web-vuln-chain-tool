@@ -144,7 +144,7 @@ def test_exact_rejected_label_is_reported_as_abstention():
             "rejections": [{
                 "family": "mass_assignment_to_admin",
                 "operation_roles": [["possible_registration", "REG"], ["possible_login", "LOGIN"]],
-                "reason_codes": ["PRIVILEGE_FIELD_ABSENT"],
+                "reason_codes": ["PRIVILEGE_SIGNAL_UNRECOGNIZED"],
             }],
         },
     }
@@ -171,5 +171,5 @@ def test_exact_rejected_label_is_reported_as_abstention():
     assert result["label_results"] == [{
         "label_index": 0,
         "status": "abstained",
-        "rejection_reason_codes": ["PRIVILEGE_FIELD_ABSENT"],
+        "rejection_reason_codes": ["PRIVILEGE_SIGNAL_UNRECOGNIZED"],
     }]

@@ -1,0 +1,274 @@
+{
+  "configuration": {
+    "enabled": true,
+    "max_proposals": 12,
+    "max_tokens": 1600,
+    "model": "gemini-3.1-flash-lite",
+    "prompt_version": "semantic-discovery-v1.3",
+    "provider": "gemini",
+    "retries": 0,
+    "schema_version": 1,
+    "timeout_seconds": 60
+  },
+  "dataset_id": "privilege-field-semantics-v1",
+  "ground_truth_loaded_only_for_scoring": true,
+  "input_hashes": {
+    "cases_sha256": "1e79d5725cfb4c9ae5ab41fdd315079580077843a4ec465b19e57a9cc096b518",
+    "ground_truth_sha256": "558400776c74cf86f5162e2fb440428881bc4bd9ea301de55dbc9c1d555c74bb",
+    "rag_documents_sha256": "5b3b7d2cc8b9e2a1f890f4a50465292f0b128579af717f1dc50d7554d067e46b"
+  },
+  "model": "gemini-3.1-flash-lite",
+  "profile_or_contract_inputs_used": false,
+  "prompt_version": "semantic-discovery-v1.3",
+  "provider": "gemini",
+  "results": [
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 1,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The 'handle' field represents a unique user identifier.",
+                "The 'passphrase' field is used for credential verification in both operations."
+              ],
+              "documentation_refs": [],
+              "effect_language_flag_for_review": true,
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-9b4bd85832528158",
+                "EO-69ab1a5993213a96"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation /members/enroll (OP-010b1929f60af0fd) accepts a 'handle' and 'passphrase', which are identical fields required by the /identity/sessions (OP-3e785b9f7185fb73) operation. This suggests a registration-to-authentication workflow where a user account created in the former is subsequently used to establish a session in the latter.",
+              "missing_evidence": [
+                "Evidence of successful account creation response from OP-010b1929f60af0fd.",
+                "Evidence of session token issuance or state change following OP-3e785b9f7185fb73."
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions"
+            }
+          ],
+          "input_sha256": "17344ff042399f1d2a785f1b620c96c15f30d0cbfcef8eecb181673c76335c1e",
+          "latency_seconds": 4.1304,
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "status": "completed"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 1,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 0
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The 'handle' and 'passphrase' fields are used to establish and verify identity respectively.",
+                "The application requires a successful registration before a session can be created."
+              ],
+              "documentation_refs": [
+                "DOC-OWASP-API3-PROPERTY-AUTH",
+                "DOC-OWASP-MASS-ASSIGNMENT"
+              ],
+              "effect_language_flag_for_review": false,
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-9b4bd85832528158",
+                "EO-69ab1a5993213a96"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The registration operation (OP-010b1929f60af0fd) accepts 'handle' and 'passphrase' fields, which are subsequently required by the authentication operation (OP-3e785b9f7185fb73). This suggests a registration-to-authentication workflow dependency. Per DOC-OWASP-MASS-ASSIGNMENT and DOC-OWASP-API3-PROPERTY-AUTH, the presence of 'membership.access' in the registration request is a hypothesis for review regarding potential mass assignment or property-level authorization risks, but does not confirm application behavior.",
+              "missing_evidence": [
+                "Evidence of server-side persistence of the registration data.",
+                "Evidence that the authentication operation validates credentials against the registered account."
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions"
+            }
+          ],
+          "input_sha256": "c7eadc9e2f4b9e9d4b27bec6246a1075075572362ee765c27b62a3fd033b747e",
+          "latency_seconds": 6.3131,
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "retrieved_doc_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "completed"
+        },
+        "retrieved_documents": [
+          {
+            "description": "A nested account, workspace, or membership input may contain a property related to access level or capabilities. This makes the property a hypothesis for review only. Establishing a finding requires evidence that the server accepts the client value, persists or applies it, and changes an independently observed authorization outcome.",
+            "document_id": "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "score": 0.10744985,
+            "source_title": "Reviewed example for nested client input",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.09699708,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.08892959,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "live_membership_access_03",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": true,
+          "missed_relationship_count": 1,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "captured_live_scanner_evidence",
+      "evidence_sha256": "203cc33d08a9675fcc26170df1bca00b4e713387c1c930d92fee819d67b477e1",
+      "ground_truth_class": "positive",
+      "ground_truth_relationships": [
+        [
+          "/members/enroll",
+          "/identity/sessions"
+        ]
+      ],
+      "operation_count": 4
+    }
+  ],
+  "retrieval": {
+    "input_basis": "observed methods routes and request field names only",
+    "method": "tfidf_cosine",
+    "top_k": 3
+  },
+  "schema_version": 1,
+  "scope": "research_only_no_live_pipeline_integration",
+  "selected_case_ids": [
+    "live_membership_access_03"
+  ],
+  "summary": {
+    "ai_only": {
+      "case_count": 1,
+      "completed_case_count": 1,
+      "completed_case_precision": 1.0,
+      "completed_case_recall": 1.0,
+      "correct_abstention_cases": 0,
+      "correct_relationships": 1,
+      "failed_case_count": 0,
+      "failure_status_counts": {},
+      "false_positive_relationships": 0,
+      "incorrect_abstention_positive_cases": 0,
+      "labelled_positive_relationships": 1,
+      "missed_relationships": 0,
+      "negative_incomplete_ambiguous_false_positive_cases": 0,
+      "precision": 1.0,
+      "predicted_relationships": 1,
+      "proposal_evidence_citation_failures": 0,
+      "recall": 1.0,
+      "scenario_outcomes_correct": 1,
+      "unsupported_effect_language_flags_for_review": 1
+    },
+    "ai_plus_rag": {
+      "case_count": 1,
+      "completed_case_count": 1,
+      "completed_case_precision": 1.0,
+      "completed_case_recall": 1.0,
+      "correct_abstention_cases": 0,
+      "correct_relationships": 1,
+      "failed_case_count": 0,
+      "failure_status_counts": {},
+      "false_positive_relationships": 0,
+      "incorrect_abstention_positive_cases": 0,
+      "labelled_positive_relationships": 1,
+      "missed_relationships": 0,
+      "negative_incomplete_ambiguous_false_positive_cases": 0,
+      "precision": 1.0,
+      "predicted_relationships": 1,
+      "proposal_evidence_citation_failures": 0,
+      "recall": 1.0,
+      "scenario_outcomes_correct": 1,
+      "unsupported_effect_language_flags_for_review": 0
+    },
+    "deterministic": {
+      "case_count": 1,
+      "completed_case_count": 1,
+      "completed_case_precision": null,
+      "completed_case_recall": 0.0,
+      "correct_abstention_cases": 0,
+      "correct_relationships": 0,
+      "failed_case_count": 0,
+      "failure_status_counts": {},
+      "false_positive_relationships": 0,
+      "incorrect_abstention_positive_cases": 1,
+      "labelled_positive_relationships": 1,
+      "missed_relationships": 1,
+      "negative_incomplete_ambiguous_false_positive_cases": 0,
+      "precision": null,
+      "predicted_relationships": 0,
+      "proposal_evidence_citation_failures": 0,
+      "recall": 0.0,
+      "scenario_outcomes_correct": 0,
+      "unsupported_effect_language_flags_for_review": 0
+    }
+  }
+}

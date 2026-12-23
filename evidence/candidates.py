@@ -223,6 +223,10 @@ def analyze_offline_candidates(inventory: OperationInventory,
         credential = _field_signals(registration, observations, _PASSWORD_FIELDS, {"credential"})
         privilege = _field_signals(registration, observations, _PRIVILEGE_FIELDS,
                                    {"privilege", "authorization_level"})
+        privilege_missing_code = (
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED" if registration.request_field_support
+            else "PRIVILEGE_FIELD_ABSENT"
+        )
         for login in operations:
             if login.method != "POST" or login.operation_id == registration.operation_id:
                 continue
@@ -233,7 +237,7 @@ def analyze_offline_candidates(inventory: OperationInventory,
                    ("registration", "authentication"),
                    (identity, credential, privilege, login_identity, login_credential),
                    ("REGISTRATION_IDENTITY_ABSENT", "REGISTRATION_CREDENTIAL_ABSENT",
-                    "PRIVILEGE_FIELD_ABSENT", "AUTHENTICATION_IDENTITY_ABSENT",
+                    privilege_missing_code, "AUTHENTICATION_IDENTITY_ABSENT",
                     "AUTHENTICATION_CREDENTIAL_ABSENT"),
                    ("operation.protected", "relationship.registration_to_session",
                     "effect.final_confirmation"))

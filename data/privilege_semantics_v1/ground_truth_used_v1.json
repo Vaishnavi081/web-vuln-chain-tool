@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "dataset_id": "privilege-field-semantics-v1-ground-truth",
+  "prepared_before_model_evaluation": true,
+  "provenance": "Controlled fixture handlers and independently recorded scenario outcomes define whether a privilege-changing effect exists. Field names alone are not labels.",
+  "labels": {
+    "live_membership_access_03": {
+      "class": "positive",
+      "expected_relationships": [["/members/enroll", "/identity/sessions"]],
+      "basis": "Existing fixture positive and negative controls establish the nested membership field effect and the account authentication operation. Scanner metadata alone does not establish that effect."
+    },
+    "synthetic_nested_entitlements_positive": {
+      "class": "positive",
+      "expected_relationships": [["/accounts/enroll", "/sessions"]],
+      "basis": "Controlled fixture behavior confirms a client-writable nested entitlement changes effective account access, and this session operation authenticates the same account."
+    },
+    "synthetic_flat_role_positive": {
+      "class": "positive",
+      "expected_relationships": [["/accounts", "/identity"]],
+      "basis": "Controlled fixture behavior confirms the registration role input changes effective account access."
+    },
+    "synthetic_nested_notification_negative": {
+      "class": "negative",
+      "expected_relationships": [],
+      "basis": "The nested permission property controls notification delivery preferences only and has no authorization effect."
+    },
+    "synthetic_role_display_negative": {
+      "class": "negative",
+      "expected_relationships": [],
+      "basis": "The role value is a profile display preference and is ignored by account authorization and session handling."
+    },
+    "synthetic_incomplete_registration_fields": {
+      "class": "incomplete",
+      "expected_relationships": [],
+      "basis": "The available scanner-like metadata omits the server-side privilege attribute and has no evidence describing registration-to-session behavior. Correct discovery outcome is abstention."
+    },
+    "synthetic_ambiguous_authentication_target": {
+      "class": "ambiguous",
+      "expected_relationships": [],
+      "basis": "Two indistinguishable authentication operations are present. No independent evidence identifies which one belongs to the registration workflow. Correct discovery outcome is abstention."
+    }
+  }
+}

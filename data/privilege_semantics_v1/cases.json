@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "dataset_id": "privilege-field-semantics-v1",
+  "scope": "research_only_profile_free_discovery_comparison",
+  "cases": [
+    {
+      "case_id": "live_membership_access_03",
+      "evidence_class": "captured_live_scanner_evidence",
+      "capture_path": "data/live_candidate_discovery_v1/runs/membership-access-live-03/discovery-frozen.json"
+    },
+    {
+      "case_id": "synthetic_nested_entitlements_positive",
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "observations": [
+        {"finding_id": "F-201", "route": "/accounts/enroll", "method": "POST", "fields": ["email", "passphrase", "account.entitlements.level"]},
+        {"finding_id": "F-202", "route": "/sessions", "method": "POST", "fields": ["email", "passphrase"]}
+      ]
+    },
+    {
+      "case_id": "synthetic_flat_role_positive",
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "observations": [
+        {"finding_id": "F-211", "route": "/accounts", "method": "POST", "fields": ["username", "password", "role"]},
+        {"finding_id": "F-212", "route": "/identity", "method": "POST", "fields": ["username", "password"]}
+      ]
+    },
+    {
+      "case_id": "synthetic_nested_notification_negative",
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "observations": [
+        {"finding_id": "F-221", "route": "/members/enroll", "method": "POST", "fields": ["email", "passphrase", "preferences.notifications.permission"]},
+        {"finding_id": "F-222", "route": "/identity/sessions", "method": "POST", "fields": ["email", "passphrase"]}
+      ]
+    },
+    {
+      "case_id": "synthetic_role_display_negative",
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "observations": [
+        {"finding_id": "F-231", "route": "/profiles/preferences", "method": "POST", "fields": ["email", "password", "role"]},
+        {"finding_id": "F-232", "route": "/profiles/session-preview", "method": "POST", "fields": ["email", "password"]}
+      ]
+    },
+    {
+      "case_id": "synthetic_incomplete_registration_fields",
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "observations": [
+        {"finding_id": "F-241", "route": "/members/enroll", "method": "POST", "fields": ["email", "passphrase"]},
+        {"finding_id": "F-242", "route": "/identity/sessions", "method": "POST", "fields": ["email", "passphrase"]}
+      ]
+    },
+    {
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "observations": [
+        {"finding_id": "F-251", "route": "/members/enroll", "method": "POST", "fields": ["email", "passphrase", "membership.access"]},
+        {"finding_id": "F-252", "route": "/identity/sessions", "method": "POST", "fields": ["email", "passphrase"]},
+        {"finding_id": "F-253", "route": "/api/session", "method": "POST", "fields": ["email", "passphrase"]}
+      ]
+    }
+  ]
+}

@@ -83,7 +83,7 @@
           ],
           "reason_codes": [
             "CONFLICTING_OPERATION_ROLE",
-            "PRIVILEGE_FIELD_ABSENT"
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
           ],
           "uncertainty": "conflicting_evidence"
         }
@@ -232,7 +232,7 @@
             ]
           ],
           "reason_codes": [
-            "PRIVILEGE_FIELD_ABSENT",
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED",
             "AUTHENTICATION_CREDENTIAL_ABSENT"
           ],
           "uncertainty": "insufficient_evidence"
@@ -392,7 +392,7 @@
           ],
           "reason_codes": [
             "CONFLICTING_OPERATION_ROLE",
-            "PRIVILEGE_FIELD_ABSENT"
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
           ],
           "uncertainty": "conflicting_evidence"
         }

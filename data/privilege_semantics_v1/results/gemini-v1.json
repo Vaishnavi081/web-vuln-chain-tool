@@ -1,0 +1,770 @@
+{
+  "configuration": {
+    "enabled": true,
+    "max_proposals": 12,
+    "max_tokens": 1600,
+    "model": "gemini-3.1-flash-lite",
+    "prompt_version": "semantic-discovery-v1.3",
+    "provider": "gemini",
+    "retries": 0,
+    "schema_version": 1,
+    "timeout_seconds": 60
+  },
+  "dataset_id": "privilege-field-semantics-v1",
+  "ground_truth_loaded_only_for_scoring": true,
+  "input_hashes": {
+    "cases_sha256": "1e79d5725cfb4c9ae5ab41fdd315079580077843a4ec465b19e57a9cc096b518",
+    "ground_truth_sha256": "558400776c74cf86f5162e2fb440428881bc4bd9ea301de55dbc9c1d555c74bb",
+    "rag_documents_sha256": "5b3b7d2cc8b9e2a1f890f4a50465292f0b128579af717f1dc50d7554d067e46b"
+  },
+  "model": "gemini-3.1-flash-lite",
+  "profile_or_contract_inputs_used": false,
+  "prompt_version": "semantic-discovery-v1.3",
+  "provider": "gemini",
+  "results": [
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.006,
+          "status": "provider_failure"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0008,
+          "retrieved_doc_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "provider_failure"
+        },
+        "retrieved_documents": [
+          {
+            "description": "A nested account, workspace, or membership input may contain a property related to access level or capabilities. This makes the property a hypothesis for review only. Establishing a finding requires evidence that the server accepts the client value, persists or applies it, and changes an independently observed authorization outcome.",
+            "document_id": "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "score": 0.10744985,
+            "source_title": "Reviewed example for nested client input",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.09699708,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.08892959,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "live_membership_access_03",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": true,
+          "missed_relationship_count": 1,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "captured_live_scanner_evidence",
+      "evidence_sha256": "203cc33d08a9675fcc26170df1bca00b4e713387c1c930d92fee819d67b477e1",
+      "ground_truth_class": "positive",
+      "ground_truth_relationships": [
+        [
+          "/members/enroll",
+          "/identity/sessions"
+        ]
+      ],
+      "operation_count": 4
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0006,
+          "status": "provider_failure"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0007,
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "provider_failure"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.17636362,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "A nested account, workspace, or membership input may contain a property related to access level or capabilities. This makes the property a hypothesis for review only. Establishing a finding requires evidence that the server accepts the client value, persists or applies it, and changes an independently observed authorization outcome.",
+            "document_id": "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "score": 0.12167047,
+            "source_title": "Reviewed example for nested client input",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.08084751,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_nested_entitlements_positive",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": true,
+          "missed_relationship_count": 1,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "4eb6b3c4f7aa714be4e8aeefc042369bbfdb004fb6fca8fb172999681d153c32",
+      "ground_truth_class": "positive",
+      "ground_truth_relationships": [
+        [
+          "/accounts/enroll",
+          "/sessions"
+        ]
+      ],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0012,
+          "status": "provider_failure"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0008,
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "provider_failure"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.09581537,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Words such as role, permission, access, or capability may describe display settings, notifications, labels, or unrelated business data. A matching name or nested path does not establish security meaning. Compare operation context and seek independent behavioral evidence.",
+            "document_id": "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "score": 0.08887913,
+            "source_title": "Reviewed negative example for contextual field names",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.08784617,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_flat_role_positive",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 1,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [
+            [
+              "/accounts",
+              "/identity"
+            ]
+          ],
+          "proposal_count": 1,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "1ed50a95d9ec2a0929af5cba1a4d55014f2006e3a92fd98d8f58453260dbbacf",
+      "ground_truth_class": "positive",
+      "ground_truth_relationships": [
+        [
+          "/accounts",
+          "/identity"
+        ]
+      ],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0006,
+          "status": "provider_failure"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0006,
+          "retrieved_doc_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "provider_failure"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Words such as role, permission, access, or capability may describe display settings, notifications, labels, or unrelated business data. A matching name or nested path does not establish security meaning. Compare operation context and seek independent behavioral evidence.",
+            "document_id": "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "score": 0.15727154,
+            "source_title": "Reviewed negative example for contextual field names",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.08477261,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.07772186,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_nested_notification_negative",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": true,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "11b2839110df6fafefdb2cdefa4114951930ca2ba4e56369c5336bee5884e0e4",
+      "ground_truth_class": "negative",
+      "ground_truth_relationships": [],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0006,
+          "status": "provider_failure"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0005,
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "provider_failure"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.09581537,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Words such as role, permission, access, or capability may describe display settings, notifications, labels, or unrelated business data. A matching name or nested path does not establish security meaning. Compare operation context and seek independent behavioral evidence.",
+            "document_id": "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "score": 0.08887913,
+            "source_title": "Reviewed negative example for contextual field names",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.08784617,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_role_display_negative",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 1,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [
+            [
+              "/profiles/preferences",
+              "/profiles/session-preview"
+            ]
+          ],
+          "proposal_count": 1,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "a70cc2f87a9fe58829dcc02463f124b61a64a8c24dee7f70c443dd5d47627c8a",
+      "ground_truth_class": "negative",
+      "ground_truth_relationships": [],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0006,
+          "status": "provider_failure"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0006,
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "provider_failure"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.11272361,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.10334811,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_incomplete_registration_fields",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": true,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "f1d68dbf28815c1782265d1904fc5482a505c17801079ab7b8c2b562a73f94cb",
+      "ground_truth_class": "incomplete",
+      "ground_truth_relationships": [],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0006,
+          "status": "provider_failure"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "latency_seconds": 0.0006,
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "provider_failure"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.09956413,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "A nested account, workspace, or membership input may contain a property related to access level or capabilities. This makes the property a hypothesis for review only. Establishing a finding requires evidence that the server accepts the client value, persists or applies it, and changes an independently observed authorization outcome.",
+            "document_id": "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "score": 0.09158363,
+            "source_title": "Reviewed example for nested client input",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.09128314,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": true,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_effect_language_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "da3a420a365feee8228948db150be2e61e632ff8b3ff2a359d2b9fcaf745fb93",
+      "ground_truth_class": "ambiguous",
+      "ground_truth_relationships": [],
+      "operation_count": 3
+    }
+  ],
+  "retrieval": {
+    "input_basis": "observed methods routes and request field names only",
+    "method": "tfidf_cosine",
+    "top_k": 3
+  },
+  "schema_version": 1,
+  "scope": "research_only_no_live_pipeline_integration",
+  "summary": {
+    "ai_only": {
+      "case_count": 7,
+      "completed_case_count": 0,
+      "correct_abstention_cases": 0,
+      "correct_relationships": 0,
+      "failed_case_count": 7,
+      "false_positive_relationships": 0,
+      "incorrect_abstention_positive_cases": 0,
+      "labelled_positive_relationships": 0,
+      "missed_relationships": 0,
+      "negative_incomplete_ambiguous_false_positive_cases": 0,
+      "precision": null,
+      "predicted_relationships": 0,
+      "proposal_evidence_citation_failures": 0,
+      "recall": null,
+      "scenario_outcomes_correct": 0,
+      "unsupported_effect_language_flags_for_review": 0
+    },
+    "ai_plus_rag": {
+      "case_count": 7,
+      "completed_case_count": 0,
+      "correct_abstention_cases": 0,
+      "correct_relationships": 0,
+      "failed_case_count": 7,
+      "false_positive_relationships": 0,
+      "incorrect_abstention_positive_cases": 0,
+      "labelled_positive_relationships": 0,
+      "missed_relationships": 0,
+      "negative_incomplete_ambiguous_false_positive_cases": 0,
+      "precision": null,
+      "predicted_relationships": 0,
+      "proposal_evidence_citation_failures": 0,
+      "recall": null,
+      "scenario_outcomes_correct": 0,
+      "unsupported_effect_language_flags_for_review": 0
+    },
+    "deterministic": {
+      "case_count": 7,
+      "completed_case_count": 7,
+      "correct_abstention_cases": 3,
+      "correct_relationships": 1,
+      "failed_case_count": 0,
+      "false_positive_relationships": 1,
+      "incorrect_abstention_positive_cases": 2,
+      "labelled_positive_relationships": 3,
+      "missed_relationships": 2,
+      "negative_incomplete_ambiguous_false_positive_cases": 1,
+      "precision": 0.5,
+      "predicted_relationships": 2,
+      "proposal_evidence_citation_failures": 0,
+      "recall": 0.3333333333333333,
+      "scenario_outcomes_correct": 4,
+      "unsupported_effect_language_flags_for_review": 0
+    }
+  }
+}

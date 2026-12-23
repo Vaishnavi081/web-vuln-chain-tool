@@ -139,7 +139,7 @@
             ]
           ],
           "reason_codes": [
-            "PRIVILEGE_FIELD_ABSENT"
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
           ],
           "uncertainty": "insufficient_evidence"
         }
@@ -374,7 +374,7 @@
             ]
           ],
           "reason_codes": [
-            "PRIVILEGE_FIELD_ABSENT"
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
           ],
           "uncertainty": "insufficient_evidence"
         }
@@ -728,7 +728,7 @@
             ]
           ],
           "reason_codes": [
-            "PRIVILEGE_FIELD_ABSENT"
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
           ],
           "uncertainty": "insufficient_evidence"
         }

@@ -140,7 +140,7 @@
             ]
           ],
           "reason_codes": [
-            "PRIVILEGE_FIELD_ABSENT"
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
           ],
           "uncertainty": "insufficient_evidence"
         }
@@ -299,7 +299,7 @@
           ],
           "reason_codes": [
             "CONFLICTING_OPERATION_ROLE",
-            "PRIVILEGE_FIELD_ABSENT"
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
           ],
           "uncertainty": "conflicting_evidence"
         },
@@ -493,7 +493,7 @@
           ],
           "reason_codes": [
             "CONFLICTING_OPERATION_ROLE",
-            "PRIVILEGE_FIELD_ABSENT"
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
           ],
           "uncertainty": "conflicting_evidence"
         }
@@ -682,7 +682,7 @@
             "CONFLICTING_OPERATION_ROLE",
             "REGISTRATION_IDENTITY_ABSENT",
             "REGISTRATION_CREDENTIAL_ABSENT",
-            "PRIVILEGE_FIELD_ABSENT",
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED",
             "AUTHENTICATION_IDENTITY_ABSENT",
             "AUTHENTICATION_CREDENTIAL_ABSENT"
           ],
@@ -717,7 +717,7 @@
           "reason_codes": [
             "REGISTRATION_IDENTITY_ABSENT",
             "REGISTRATION_CREDENTIAL_ABSENT",
-            "PRIVILEGE_FIELD_ABSENT",
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED",
             "AUTHENTICATION_IDENTITY_ABSENT",
             "AUTHENTICATION_CREDENTIAL_ABSENT"
           ],

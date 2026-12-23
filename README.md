@@ -62,6 +62,9 @@ deterministic contracts, and validation is assessed in
 The profile-free scanner-to-candidate runner, ground truth, raw capture, frozen
 discovery output, and first live result are documented in
 [docs/live-candidate-discovery-evaluation-v1.md](docs/live-candidate-discovery-evaluation-v1.md).
+The profile-free privilege-field comparison across deterministic discovery,
+AI-only proposals, and local retrieval is documented in
+[docs/privilege-semantic-comparison-v1.md](docs/privilege-semantic-comparison-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

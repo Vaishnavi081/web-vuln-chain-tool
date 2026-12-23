@@ -71,6 +71,29 @@ def test_unrelated_origins_and_weak_field_signals_do_not_form_candidates():
                                    request=("email", "password"))]) == ()
 
 
+def test_privilege_abstention_distinguishes_absent_metadata_from_unrecognized_fields():
+    nested_register = _observation(
+        "F-020", "/members/enroll", "POST",
+        request=("handle", "passphrase", "membership.access"),
+    )
+    login = _observation("F-021", "/identity/sessions", "POST",
+                         request=("handle", "passphrase"))
+    nested_analysis = _analyze([nested_register, login])
+
+    assert nested_analysis.proposals == ()
+    assert any("PRIVILEGE_SIGNAL_UNRECOGNIZED" in item.reason_codes
+               for item in nested_analysis.rejections)
+    assert all("PRIVILEGE_FIELD_ABSENT" not in item.reason_codes
+               for item in nested_analysis.rejections)
+
+    empty_register = _observation("F-022", "/members/enroll", "POST")
+    absent_analysis = _analyze([empty_register, login])
+
+    assert absent_analysis.proposals == ()
+    assert any("PRIVILEGE_FIELD_ABSENT" in item.reason_codes
+               for item in absent_analysis.rejections)
+
+
 def test_candidates_are_stable_offline_and_reject_mismatched_readiness(monkeypatch):
     observations = [
         _observation("F-001", "/accounts", "POST", request=("email", "password", "role")),

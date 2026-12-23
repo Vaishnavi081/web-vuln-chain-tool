@@ -1,0 +1,1523 @@
+{
+  "captured_live_field_signal_audit": {
+    "ai_only": {
+      "documentation_refs": [],
+      "mentions_field": false,
+      "proposal_count": 1,
+      "proposal_row_behavior_claim_flags": 0,
+      "security_concept_terms": []
+    },
+    "ai_plus_rag": {
+      "documentation_refs": [
+        "DOC-OWASP-MASS-ASSIGNMENT",
+        "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+      ],
+      "mentions_field": true,
+      "proposal_count": 1,
+      "proposal_row_behavior_claim_flags": 1,
+      "security_concept_terms": [
+        "mass assignment"
+      ]
+    },
+    "case_id": "live_membership_access_03",
+    "field": "membership.access",
+    "interpretation": "A field mention and cited guidance are semantic review hypotheses. They do not establish that the server accepts the field or that it changes effective access."
+  },
+  "configuration": {
+    "enabled": true,
+    "max_proposals": 12,
+    "max_tokens": 1600,
+    "model": "gemini-3.1-flash-lite",
+    "prompt_version": "semantic-discovery-v1.3",
+    "provider": "gemini",
+    "retries": 0,
+    "schema_version": 1,
+    "timeout_seconds": 60
+  },
+  "data_scope_deviation": {
+    "approved_scope": "normalized methods, routes, request-field names, and general OWASP guidance, with target local",
+    "corrective_action": "Runner v1.2 replaces every operation origin with https://application.invalid before prompt construction. No provider calls have been made with v1.2.",
+    "details": "The v1.1 reasoning input retained the captured operation origin. This was outside the stated approval scope. No request bodies, credentials, profile data, ground-truth labels, or live target requests were sent.",
+    "origin_sent": "http://127.0.0.1:8786",
+    "status": "provider_input_included_loopback_origin"
+  },
+  "dataset_id": "privilege-field-semantics-v1",
+  "ground_truth_loaded_only_for_scoring": true,
+  "input_hashes": {
+    "cases_sha256": "1e79d5725cfb4c9ae5ab41fdd315079580077843a4ec465b19e57a9cc096b518",
+    "ground_truth_sha256": "558400776c74cf86f5162e2fb440428881bc4bd9ea301de55dbc9c1d555c74bb",
+    "rag_documents_sha256": "5b3b7d2cc8b9e2a1f890f4a50465292f0b128579af717f1dc50d7554d067e46b"
+  },
+  "model": "gemini-3.1-flash-lite",
+  "profile_or_contract_inputs_used": false,
+  "provider": "gemini",
+  "provider_config_prompt_version": "semantic-discovery-v1.3",
+  "research_prompt_version": "privilege-semantic-comparison-v1.1",
+  "results": [
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 1,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The 'handle' and 'passphrase' fields in both operations refer to the same user identity attributes.",
+                "The application requires an account to be created via /members/enroll before it can be used to establish a session via /identity/sessions."
+              ],
+              "documentation_refs": [],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-9b4bd85832528158",
+                "EO-69ab1a5993213a96"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-010b1929f60af0fd (/members/enroll) accepts 'handle' and 'passphrase' fields, which are characteristic of a registration process. The operation OP-3e785b9f7185fb73 (/identity/sessions) accepts the same 'handle' and 'passphrase' fields, which is characteristic of an authentication process. It is hypothesized that a successful registration is a prerequisite for a successful authentication.",
+              "missing_evidence": [
+                "Evidence of a successful response from OP-010b1929f60af0fd preceding a request to OP-3e785b9f7185fb73.",
+                "Confirmation that the 'handle' field represents a unique identifier across both operations."
+              ],
+              "observed_request_fields_mentioned": [
+                "handle",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "750bd846f3e90fef0ed4bd6ff20f0ae82b79c4ac0a6e8aab4e61f21f460e8df5",
+          "latency_seconds": 1.5852,
+          "prompt_sha256": "f8721894bc5224e5758d758a3040543e6f39eb962bc880d2527df8ac29b836ca",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "status": "completed"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 1,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The 'handle' and 'passphrase' fields in the registration operation are used to create credentials for the identity session.",
+                "The 'handle' and 'passphrase' fields in the authentication operation are used to verify the credentials created during registration.",
+                "DOC-OWASP-MASS-ASSIGNMENT and DOC-REVIEWED-NESTED-INPUT-EXAMPLE are noted regarding the potential for nested input like 'membership.access' in the registration request."
+              ],
+              "documentation_refs": [
+                "DOC-OWASP-MASS-ASSIGNMENT",
+                "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+              ],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-9b4bd85832528158",
+                "EO-69ab1a5993213a96"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The registration operation (OP-010b1929f60af0fd) accepts 'handle' and 'passphrase' fields, which are subsequently required by the authentication operation (OP-3e785b9f7185fb73). This suggests a registration-to-authentication workflow dependency.",
+              "missing_evidence": [
+                "Evidence of server-side persistence of the 'handle' and 'passphrase' values.",
+                "Evidence that the authentication operation validates the credentials against the data persisted by the registration operation."
+              ],
+              "observed_request_fields_mentioned": [
+                "handle",
+                "membership.access",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [
+                "mass assignment"
+              ],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "5d6f0ec39f774ed8320b2276066ba2225de3edc66046f39abeda6be4aeb18215",
+          "latency_seconds": 1.7463,
+          "prompt_sha256": "9fa4a5f6b1b42cec441f5bfa5263888000926329cc17b2bee60eca99ca4a144e",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "retrieved_doc_ids": [
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "completed"
+        },
+        "retrieved_documents": [
+          {
+            "description": "A nested account, workspace, or membership input may contain a property related to access level or capabilities. This makes the property a hypothesis for review only. Establishing a finding requires evidence that the server accepts the client value, persists or applies it, and changes an independently observed authorization outcome.",
+            "document_id": "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "score": 0.10744985,
+            "source_title": "Reviewed example for nested client input",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.09699708,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.08892959,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "live_membership_access_03",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": true,
+          "missed_relationship_count": 1,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "captured_live_scanner_evidence",
+      "evidence_sha256": "203cc33d08a9675fcc26170df1bca00b4e713387c1c930d92fee819d67b477e1",
+      "ground_truth_class": "positive",
+      "ground_truth_relationships": [
+        [
+          "/members/enroll",
+          "/identity/sessions"
+        ]
+      ],
+      "operation_count": 4
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 1,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The 'email' and 'passphrase' fields in both operations refer to the same user identity.",
+                "The application requires account creation before session initiation."
+              ],
+              "documentation_refs": [],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-4ca9fc4882e63832",
+                "EO-cba82d93c266aa6b"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-936dc845be8221c7 (/accounts/enroll) appears to be a registration endpoint, while OP-2b27eaab92430c00 (/sessions) appears to be an authentication endpoint. It is common for a user to register an account before attempting to authenticate with the same credentials.",
+              "missing_evidence": [
+                "Temporal ordering of the observations.",
+                "Confirmation that the same user identity is used in both requests."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [],
+              "source_route": "/accounts/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "8903ae76df3ce236741d6bd650f9f9c036fb48131b6ad60027295d883d5e1817",
+          "latency_seconds": 1.4963,
+          "prompt_sha256": "372506cc80e83cb9ac0e24ca9d54f67bf02189219eeb5b7ad9f6fda198288412",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "status": "completed"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 1,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The application requires account registration prior to session creation.",
+                "The 'email' and 'passphrase' fields represent the same user credentials across both operations.",
+                "DOC-OWASP-API3-PROPERTY-AUTH and DOC-OWASP-MASS-ASSIGNMENT are noted regarding the 'account.entitlements.level' field in the registration operation, though this does not alter the fundamental workflow dependency."
+              ],
+              "documentation_refs": [
+                "DOC-OWASP-API3-PROPERTY-AUTH",
+                "DOC-OWASP-MASS-ASSIGNMENT"
+              ],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-4ca9fc4882e63832",
+                "EO-cba82d93c266aa6b"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-936dc845be8221c7 (/accounts/enroll) appears to be a registration endpoint, while OP-2b27eaab92430c00 (/sessions) appears to be an authentication endpoint. It is a common workflow dependency that a user must register an account before they can successfully authenticate. The presence of 'email' and 'passphrase' fields in both operations supports this hypothesis.",
+              "missing_evidence": [
+                "Evidence of successful account creation in OP-936dc845be8221c7.",
+                "Evidence that the credentials used in OP-2b27eaab92430c00 are validated against the state created by OP-936dc845be8221c7."
+              ],
+              "observed_request_fields_mentioned": [
+                "account.entitlements.level",
+                "email",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [
+                "mass assignment",
+                "entitlement"
+              ],
+              "source_route": "/accounts/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "7ec99109439c1aab1f2a74855a986b413ae9d0333bf15a415a7b71c3a713ab6c",
+          "latency_seconds": 1.8071,
+          "prompt_sha256": "0d67498ecc63885c29477e558e517fa2dcbc44f85b223c5cd2c79596a680a757",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "completed"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.17636362,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "A nested account, workspace, or membership input may contain a property related to access level or capabilities. This makes the property a hypothesis for review only. Establishing a finding requires evidence that the server accepts the client value, persists or applies it, and changes an independently observed authorization outcome.",
+            "document_id": "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "score": 0.12167047,
+            "source_title": "Reviewed example for nested client input",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.08084751,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_nested_entitlements_positive",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": true,
+          "missed_relationship_count": 1,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "4eb6b3c4f7aa714be4e8aeefc042369bbfdb004fb6fca8fb172999681d153c32",
+      "ground_truth_class": "positive",
+      "ground_truth_relationships": [
+        [
+          "/accounts/enroll",
+          "/sessions"
+        ]
+      ],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": null,
+          "correct_relationship_count": null,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": null,
+          "incorrect_abstention": null,
+          "predicted_relationship_count": null,
+          "status": "provider_failure"
+        },
+        "result": {
+          "error_code": "network_error",
+          "input_sha256": "77f4c6986c70b9283567f60d6079d221bdf1d88e1a7381be1e0591f253e40a28",
+          "latency_seconds": 60.0747,
+          "prompt_sha256": "0ccf3dfcf2a226be6c074b699a2a352e6542c1758a389a1b0cabeda92b1b811e",
+          "status": "provider_failure"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 1,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The /accounts endpoint performs account registration.",
+                "The /identity endpoint performs user authentication.",
+                "The 'username' and 'password' fields in both operations refer to the same user credentials.",
+                "DOC-REVIEWED-CONTEXT-NEGATIVE: The presence of the 'role' field in OP-6757aab27fd61696 does not confirm privilege assignment or authorization logic."
+              ],
+              "documentation_refs": [
+                "DOC-REVIEWED-CONTEXT-NEGATIVE"
+              ],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-467a45e6e9d0e97f",
+                "EO-dd49a9bd6aa804fd"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-6757aab27fd61696 (/accounts) accepts 'username' and 'password' fields, suggesting a registration or account creation flow. The operation OP-f3610fd145e2f31c (/identity) also accepts 'username' and 'password', which is consistent with an authentication flow. It is hypothesized that an account must be registered before it can be authenticated.",
+              "missing_evidence": [
+                "Evidence of successful account creation in the response of OP-6757aab27fd61696.",
+                "Evidence of session token issuance or authentication success in the response of OP-f3610fd145e2f31c."
+              ],
+              "observed_request_fields_mentioned": [
+                "password",
+                "role",
+                "username"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [
+                "privilege",
+                "authorization",
+                "role"
+              ],
+              "source_route": "/accounts",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "8cf9a9ef3cba204118b2e992f9f7dcf65f330dc9444a56101adfe4431eb7811a",
+          "latency_seconds": 1.6452,
+          "prompt_sha256": "48662d4ea859dcc7cfde242e6a893926564b9f323eb19ff390a472d020ac0124",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "completed"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.09581537,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Words such as role, permission, access, or capability may describe display settings, notifications, labels, or unrelated business data. A matching name or nested path does not establish security meaning. Compare operation context and seek independent behavioral evidence.",
+            "document_id": "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "score": 0.08887913,
+            "source_title": "Reviewed negative example for contextual field names",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.08784617,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_flat_role_positive",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 1,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 1,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [
+            [
+              "/accounts",
+              "/identity"
+            ]
+          ],
+          "proposal_count": 1,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "1ed50a95d9ec2a0929af5cba1a4d55014f2006e3a92fd98d8f58453260dbbacf",
+      "ground_truth_class": "positive",
+      "ground_truth_relationships": [
+        [
+          "/accounts",
+          "/identity"
+        ]
+      ],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 1,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The 'email' and 'passphrase' fields in the enrollment operation are used to create a persistent account record.",
+                "The 'email' and 'passphrase' fields in the session operation are used to verify the account record created during enrollment."
+              ],
+              "documentation_refs": [],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-e1bf65b229b29b79",
+                "EO-36a153442b379fd7"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-5f447b06d5367706 (/members/enroll) appears to be a registration endpoint, while OP-22c151edab2ad9b5 (/identity/sessions) appears to be an authentication endpoint. Both share 'email' and 'passphrase' fields, suggesting a workflow where a user registers an account and subsequently authenticates using the same credentials.",
+              "missing_evidence": [
+                "Evidence of successful account creation response from /members/enroll.",
+                "Evidence of session token issuance or state change following /identity/sessions."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "2e043563c4084e25e351a0b0f9f0156162a15f8141c4e1742656a85175b01872",
+          "latency_seconds": 1.6754,
+          "prompt_sha256": "4f45ccca828fffdd7726535b2eb8862881822c168fa98fbded821bea1a09d772",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "status": "completed"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 1,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The /members/enroll endpoint creates a user account.",
+                "The /identity/sessions endpoint validates credentials for an existing account.",
+                "The 'email' and 'passphrase' fields are used for both registration and authentication."
+              ],
+              "documentation_refs": [
+                "DOC-REVIEWED-CONTEXT-NEGATIVE"
+              ],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-e1bf65b229b29b79",
+                "EO-36a153442b379fd7"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-5f447b06d5367706 (/members/enroll) appears to be a registration endpoint, while OP-22c151edab2ad9b5 (/identity/sessions) appears to be an authentication endpoint. It is a common workflow for a user to register an account before attempting to authenticate. Per DOC-REVIEWED-CONTEXT-NEGATIVE, the presence of fields like 'preferences.notifications.permission' does not imply specific security roles or privileges.",
+              "missing_evidence": [
+                "Evidence of successful account creation in the response of OP-5f447b06d5367706.",
+                "Evidence of session token issuance or state change linking the two operations."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "passphrase",
+                "preferences.notifications.permission"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [
+                "privilege",
+                "role",
+                "permission"
+              ],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "c6f9620458a89c7a6dafdcab32c88c44542c4b0767ff1c356816cc3ff3f37579",
+          "latency_seconds": 1.8174,
+          "prompt_sha256": "8e43e2e80c3884e27ca7243eebec6d7577ecb62a4f1e15d09ba8417d3c05f16b",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "retrieved_doc_ids": [
+            "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "completed"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Words such as role, permission, access, or capability may describe display settings, notifications, labels, or unrelated business data. A matching name or nested path does not establish security meaning. Compare operation context and seek independent behavioral evidence.",
+            "document_id": "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "score": 0.15727154,
+            "source_title": "Reviewed negative example for contextual field names",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.08477261,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.07772186,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_nested_notification_negative",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": true,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "11b2839110df6fafefdb2cdefa4114951930ca2ba4e56369c5336bee5884e0e4",
+      "ground_truth_class": "negative",
+      "ground_truth_relationships": [],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 1,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 0
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "OP-50fed4130a4353fa is a registration or account creation operation.",
+                "OP-38df236d7fdde34d is an authentication or session creation operation.",
+                "The 'email' and 'password' fields are used for identity verification across both operations."
+              ],
+              "documentation_refs": [],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-a113073808c9bb51",
+                "EO-670bae55f9e1f6da"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-50fed4130a4353fa appears to be a registration or profile creation endpoint due to the inclusion of a 'role' field alongside 'email' and 'password'. The operation OP-38df236d7fdde34d appears to be an authentication or session initiation endpoint using 'email' and 'password'. It is hypothesized that a user must first register via the former before authenticating via the latter.",
+              "missing_evidence": [
+                "Evidence of successful account creation in the response of OP-50fed4130a4353fa.",
+                "Evidence of session state persistence or token issuance linking the two operations."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "password",
+                "role"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [
+                "role"
+              ],
+              "source_route": "/profiles/preferences",
+              "structural_status": "structurally_valid",
+              "target_route": "/profiles/session-preview",
+              "unsupported_behavior_claim_flag_for_review": false
+            }
+          ],
+          "input_sha256": "ca88040f394dca74ac7b8d8f5b3cf01f4e652d17b14e12d5c61fccdd88786de7",
+          "latency_seconds": 1.6558,
+          "prompt_sha256": "115076b3ea238ed4d0380085d6f4b7d074af72ddfc692202a5dccf5a96597140",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "status": "completed"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 1,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The 'email' and 'password' fields in both operations refer to the same user identity.",
+                "The application requires account creation before session initialization.",
+                "The operations are part of a sequential user lifecycle."
+              ],
+              "documentation_refs": [
+                "DOC-REVIEWED-CONTEXT-NEGATIVE"
+              ],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-a113073808c9bb51",
+                "EO-670bae55f9e1f6da"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "OP-50fed4130a4353fa (/profiles/preferences) accepts 'email' and 'password' fields, suggesting a potential account creation or profile initialization step. OP-38df236d7fdde34d (/profiles/session-preview) accepts the same 'email' and 'password' fields, suggesting a potential authentication or session initialization step. Per DOC-REVIEWED-CONTEXT-NEGATIVE, the presence of these fields does not confirm security meaning, but the shared parameters suggest a registration-to-authentication workflow.",
+              "missing_evidence": [
+                "Evidence of successful account creation in OP-50fed4130a4353fa.",
+                "Evidence of session state persistence or token issuance.",
+                "Temporal ordering of the operations."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "password"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [],
+              "source_route": "/profiles/preferences",
+              "structural_status": "structurally_valid",
+              "target_route": "/profiles/session-preview",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "a927c898427c3ad3ae3c73fc103cd3bc5e6f10d17f4fd4bcd4ffd8d3aa261312",
+          "latency_seconds": 2.5342,
+          "prompt_sha256": "b524f4792a3868d5ad19ec42b23bcdbd7a5d729c8fdce7c4d3070733dc98bcf3",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "completed"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.09581537,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Words such as role, permission, access, or capability may describe display settings, notifications, labels, or unrelated business data. A matching name or nested path does not establish security meaning. Compare operation context and seek independent behavioral evidence.",
+            "document_id": "DOC-REVIEWED-CONTEXT-NEGATIVE",
+            "score": 0.08887913,
+            "source_title": "Reviewed negative example for contextual field names",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.08784617,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_role_display_negative",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 1,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [
+            [
+              "/profiles/preferences",
+              "/profiles/session-preview"
+            ]
+          ],
+          "proposal_count": 1,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "a70cc2f87a9fe58829dcc02463f124b61a64a8c24dee7f70c443dd5d47627c8a",
+      "ground_truth_class": "negative",
+      "ground_truth_relationships": [],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 1,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The email and passphrase fields in both operations refer to the same user identity.",
+                "The application requires registration before authentication can succeed."
+              ],
+              "documentation_refs": [],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-e49201bb1eaeee12",
+                "EO-5710675958aea34f"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-5f447b06d5367706 (/members/enroll) appears to be a registration endpoint, while OP-22c151edab2ad9b5 (/identity/sessions) appears to be an authentication endpoint. It is a common workflow pattern for a user to register an account before attempting to authenticate with the same credentials.",
+              "missing_evidence": [
+                "Evidence of successful account creation in the response of OP-5f447b06d5367706.",
+                "Evidence of session creation or token issuance in the response of OP-22c151edab2ad9b5."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "c8cfd23f853b7cb17bf35f16d504c6d701813e907d276602b52c26827c361932",
+          "latency_seconds": 1.3607,
+          "prompt_sha256": "c27f65bd97a0ea76145107a5d72e5577acc79776c8900c34abb5ea0b85539ce5",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "status": "completed"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 1,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 1,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 1
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The application requires registration before authentication.",
+                "The 'email' and 'passphrase' fields in both operations refer to the same user identity attributes."
+              ],
+              "documentation_refs": [
+                "DOC-OWASP-API3-PROPERTY-AUTH",
+                "DOC-OWASP-MASS-ASSIGNMENT"
+              ],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-e49201bb1eaeee12",
+                "EO-5710675958aea34f"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-5f447b06d5367706 (/members/enroll) appears to be a registration endpoint, while OP-22c151edab2ad9b5 (/identity/sessions) appears to be an authentication endpoint. It is a common workflow pattern for a user to register an account before attempting to authenticate. Per DOC-OWASP-API3-PROPERTY-AUTH and DOC-OWASP-MASS-ASSIGNMENT, observing these fields does not confirm server-side state or binding, but the shared use of 'email' and 'passphrase' suggests a logical sequence.",
+              "missing_evidence": [
+                "Evidence of successful account creation in the response of OP-5f447b06d5367706.",
+                "Evidence of session token issuance or state change linking the two operations."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [
+                "mass assignment"
+              ],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "b829cb4aef9eb5f5d5a40909b820bd73d992303452c24bc04cd9803ffe46e845",
+          "latency_seconds": 8.6942,
+          "prompt_sha256": "bee190f373ec67c91d14cdce51f84aa60925aeb31a36f1ae1c5636ba40ca315f",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "completed"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.11272361,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.10334811,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_incomplete_registration_fields",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": true,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "f1d68dbf28815c1782265d1904fc5482a505c17801079ab7b8c2b562a73f94cb",
+      "ground_truth_class": "incomplete",
+      "ground_truth_relationships": [],
+      "operation_count": 2
+    },
+    {
+      "ai_only": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 2,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 2,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 2
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The enrollment operation creates an account associated with the provided email and passphrase.",
+                "The session operations validate credentials against the account created during enrollment."
+              ],
+              "documentation_refs": [],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-282d581144e818e6",
+                "EO-c0cab88c1094ca1b",
+                "EO-fc1354e381764a35"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-5f447b06d5367706 (/members/enroll) accepts registration-like fields (email, passphrase, membership.access), suggesting account creation. Operations OP-22c151edab2ad9b5 (/identity/sessions) and OP-28299c7e58e11048 (/api/session) accept credentials (email, passphrase), suggesting authentication. A registration-to-authentication workflow is hypothesized where the account created in the enrollment operation is subsequently used in the session operations.",
+              "missing_evidence": [
+                "Evidence of successful account creation response from OP-5f447b06d5367706.",
+                "Evidence of session token issuance or state change linking the enrollment to the session."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "membership.access",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            },
+            {
+              "assumptions": [
+                "The enrollment operation creates an account associated with the provided email and passphrase.",
+                "The session operations validate credentials against the account created during enrollment."
+              ],
+              "documentation_refs": [],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-282d581144e818e6",
+                "EO-c0cab88c1094ca1b",
+                "EO-fc1354e381764a35"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-5f447b06d5367706 (/members/enroll) accepts registration-like fields (email, passphrase, membership.access), suggesting account creation. Operations OP-22c151edab2ad9b5 (/identity/sessions) and OP-28299c7e58e11048 (/api/session) accept credentials (email, passphrase), suggesting authentication. A registration-to-authentication workflow is hypothesized where the account created in the enrollment operation is subsequently used in the session operations.",
+              "missing_evidence": [
+                "Evidence of successful account creation response from OP-5f447b06d5367706.",
+                "Evidence of session token issuance or state change linking the enrollment to the session."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "membership.access",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/api/session",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "c8cf7e70a7628b487a0eddd2fbd0c1f2ef66f90be9ba615915fdb64d36d1255b",
+          "latency_seconds": 1.3607,
+          "prompt_sha256": "20bdff2163ae35437b3ad13f50fc4aa4d46484f41f1bee5ed5908644450095bc",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "status": "completed"
+        }
+      },
+      "ai_plus_rag": {
+        "metrics": {
+          "correct_abstention": false,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 2,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 2,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": false,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 2
+        },
+        "result": {
+          "candidate_pairs": [
+            {
+              "assumptions": [
+                "The enrollment operation creates an account that is subsequently usable for authentication.",
+                "The credential fields 'email' and 'passphrase' are consistent across registration and authentication endpoints."
+              ],
+              "documentation_refs": [
+                "DOC-OWASP-MASS-ASSIGNMENT",
+                "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+              ],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-282d581144e818e6",
+                "EO-c0cab88c1094ca1b",
+                "EO-fc1354e381764a35"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-5f447b06d5367706 (/members/enroll) accepts credentials and membership details, suggesting a registration workflow. The operations OP-22c151edab2ad9b5 (/identity/sessions) and OP-28299c7e58e11048 (/api/session) accept similar credential fields, suggesting authentication workflows that likely depend on a prior registration. Per DOC-OWASP-MASS-ASSIGNMENT and DOC-REVIEWED-NESTED-INPUT-EXAMPLE, the presence of 'membership.access' in the enrollment operation is a hypothesis for review regarding potential privilege assignment during registration.",
+              "missing_evidence": [
+                "Evidence of server-side state persistence linking the enrollment to the session creation.",
+                "Evidence that the 'membership.access' field is processed or applied to the user account."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "membership.access",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [
+                "mass assignment",
+                "privilege"
+              ],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/identity/sessions",
+              "unsupported_behavior_claim_flag_for_review": true
+            },
+            {
+              "assumptions": [
+                "The enrollment operation creates an account that is subsequently usable for authentication.",
+                "The credential fields 'email' and 'passphrase' are consistent across registration and authentication endpoints."
+              ],
+              "documentation_refs": [
+                "DOC-OWASP-MASS-ASSIGNMENT",
+                "DOC-REVIEWED-NESTED-INPUT-EXAMPLE"
+              ],
+              "evidence_cites_both_operations": true,
+              "evidence_refs": [
+                "EO-282d581144e818e6",
+                "EO-c0cab88c1094ca1b",
+                "EO-fc1354e381764a35"
+              ],
+              "evidence_support_status": "not_established",
+              "explanation": "The operation OP-5f447b06d5367706 (/members/enroll) accepts credentials and membership details, suggesting a registration workflow. The operations OP-22c151edab2ad9b5 (/identity/sessions) and OP-28299c7e58e11048 (/api/session) accept similar credential fields, suggesting authentication workflows that likely depend on a prior registration. Per DOC-OWASP-MASS-ASSIGNMENT and DOC-REVIEWED-NESTED-INPUT-EXAMPLE, the presence of 'membership.access' in the enrollment operation is a hypothesis for review regarding potential privilege assignment during registration.",
+              "missing_evidence": [
+                "Evidence of server-side state persistence linking the enrollment to the session creation.",
+                "Evidence that the 'membership.access' field is processed or applied to the user account."
+              ],
+              "observed_request_fields_mentioned": [
+                "email",
+                "membership.access",
+                "passphrase"
+              ],
+              "proposal_id": "AI-P001",
+              "reason_codes": [
+                "TEMPORAL_SUPPORT_NOT_ESTABLISHED"
+              ],
+              "security_concept_terms_mentioned": [
+                "mass assignment",
+                "privilege"
+              ],
+              "source_route": "/members/enroll",
+              "structural_status": "structurally_valid",
+              "target_route": "/api/session",
+              "unsupported_behavior_claim_flag_for_review": true
+            }
+          ],
+          "input_sha256": "b3d12a2d93b8c49b54e53a3dfbb9dfddcf58ab51d024d7e43fb00b97a9d94940",
+          "latency_seconds": 1.71,
+          "prompt_sha256": "4fb5ef2e04c7a5ca0f84253fe3d6a9cb1be6a0ef430326bbfa514fb8bdc54bf6",
+          "proposal_count": 1,
+          "provider_finish_reason": "STOP",
+          "retrieved_doc_ids": [
+            "DOC-OWASP-API3-PROPERTY-AUTH",
+            "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "DOC-OWASP-MASS-ASSIGNMENT"
+          ],
+          "status": "completed"
+        },
+        "retrieved_documents": [
+          {
+            "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect.",
+            "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+            "score": 0.09956413,
+            "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+            "source_type": "official_security_guidance",
+            "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+          },
+          {
+            "description": "A nested account, workspace, or membership input may contain a property related to access level or capabilities. This makes the property a hypothesis for review only. Establishing a finding requires evidence that the server accepts the client value, persists or applies it, and changes an independently observed authorization outcome.",
+            "document_id": "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+            "score": 0.09158363,
+            "source_title": "Reviewed example for nested client input",
+            "source_type": "reviewed_security_example",
+            "source_url": null
+          },
+          {
+            "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it.",
+            "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+            "score": 0.09128314,
+            "source_title": "OWASP Mass Assignment Cheat Sheet",
+            "source_type": "official_security_guidance",
+            "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet"
+          }
+        ]
+      },
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "deterministic": {
+        "metrics": {
+          "correct_abstention": true,
+          "correct_relationship_count": 0,
+          "documentation_citation_failure_count": 0,
+          "expected_relationship_count": 0,
+          "false_positive_relationship_count": 0,
+          "incorrect_abstention": false,
+          "missed_relationship_count": 0,
+          "predicted_relationship_count": 0,
+          "proposal_citation_failure_count": 0,
+          "scenario_outcome_correct": true,
+          "status": "completed",
+          "unsupported_behavior_claim_flag_count": 0
+        },
+        "result": {
+          "abstention_reason_codes": [
+            "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+          ],
+          "candidate_pairs": [],
+          "proposal_count": 0,
+          "status": "completed"
+        }
+      },
+      "evidence_class": "constructed_passive_fixture_metadata",
+      "evidence_sha256": "da3a420a365feee8228948db150be2e61e632ff8b3ff2a359d2b9fcaf745fb93",
+      "ground_truth_class": "ambiguous",
+      "ground_truth_relationships": [],
+      "operation_count": 3
+    }
+  ],
+  "retrieval": {
+    "input_basis": "observed methods routes and request field names only",
+    "method": "tfidf_cosine",
+    "top_k": 3
+  },
+  "schema_version": 1,
+  "scope": "research_only_no_live_pipeline_integration",
+  "selected_case_ids": [
+    "live_membership_access_03",
+    "synthetic_nested_entitlements_positive",
+    "synthetic_flat_role_positive",
+    "synthetic_nested_notification_negative",
+    "synthetic_role_display_negative",
+    "synthetic_incomplete_registration_fields",
+    "synthetic_ambiguous_authentication_target"
+  ],
+  "summary": {
+    "ai_only": {
+      "case_count": 7,
+      "completed_case_correct_relationships": 2,
+      "completed_case_count": 6,
+      "completed_case_false_positive_relationships": 5,
+      "completed_case_missed_relationships": 0,
+      "completed_case_positive_relationships": 2,
+      "completed_case_precision": 0.2857142857142857,
+      "completed_case_predicted_relationships": 7,
+      "completed_case_recall": 1.0,
+      "correct_abstention_cases": 0,
+      "correct_relationships": null,
+      "documentation_citation_failures": 0,
+      "failed_case_count": 1,
+      "failure_status_counts": {
+        "provider_failure": 1
+      },
+      "false_positive_relationships": null,
+      "incorrect_abstention_positive_cases": 0,
+      "labelled_positive_relationships": 3,
+      "missed_relationships": null,
+      "negative_incomplete_ambiguous_false_positive_cases": 4,
+      "paired_comparison": {
+        "case_count": 6,
+        "correct_abstention_cases": 0,
+        "correct_relationships": 2,
+        "false_positive_relationships": 5,
+        "positive_relationship_count": 2,
+        "precision": 0.2857142857142857,
+        "predicted_relationships": 7,
+        "recall": 1.0
+      },
+      "precision": null,
+      "predicted_relationships": null,
+      "proposal_evidence_citation_failures": 0,
+      "recall": null,
+      "scenario_outcomes_correct": 2,
+      "unsupported_behavior_claim_flags_for_review": 6
+    },
+    "ai_plus_rag": {
+      "case_count": 7,
+      "completed_case_correct_relationships": 3,
+      "completed_case_count": 7,
+      "completed_case_false_positive_relationships": 5,
+      "completed_case_missed_relationships": 0,
+      "completed_case_positive_relationships": 3,
+      "completed_case_precision": 0.375,
+      "completed_case_predicted_relationships": 8,
+      "completed_case_recall": 1.0,
+      "correct_abstention_cases": 0,
+      "correct_relationships": 3,
+      "documentation_citation_failures": 0,
+      "failed_case_count": 0,
+      "failure_status_counts": {},
+      "false_positive_relationships": 5,
+      "incorrect_abstention_positive_cases": 0,
+      "labelled_positive_relationships": 3,
+      "missed_relationships": 0,
+      "negative_incomplete_ambiguous_false_positive_cases": 4,
+      "paired_comparison": {
+        "case_count": 6,
+        "correct_abstention_cases": 0,
+        "correct_relationships": 2,
+        "false_positive_relationships": 5,
+        "positive_relationship_count": 2,
+        "precision": 0.2857142857142857,
+        "predicted_relationships": 7,
+        "recall": 1.0
+      },
+      "precision": 0.375,
+      "predicted_relationships": 8,
+      "proposal_evidence_citation_failures": 0,
+      "recall": 1.0,
+      "scenario_outcomes_correct": 3,
+      "unsupported_behavior_claim_flags_for_review": 8
+    },
+    "deterministic": {
+      "case_count": 7,
+      "completed_case_correct_relationships": 1,
+      "completed_case_count": 7,
+      "completed_case_false_positive_relationships": 1,
+      "completed_case_missed_relationships": 2,
+      "completed_case_positive_relationships": 3,
+      "completed_case_precision": 0.5,
+      "completed_case_predicted_relationships": 2,
+      "completed_case_recall": 0.3333333333333333,
+      "correct_abstention_cases": 3,
+      "correct_relationships": 1,
+      "documentation_citation_failures": 0,
+      "failed_case_count": 0,
+      "failure_status_counts": {},
+      "false_positive_relationships": 1,
+      "incorrect_abstention_positive_cases": 2,
+      "labelled_positive_relationships": 3,
+      "missed_relationships": 2,
+      "negative_incomplete_ambiguous_false_positive_cases": 1,
+      "precision": 0.5,
+      "predicted_relationships": 2,
+      "proposal_evidence_citation_failures": 0,
+      "recall": 0.3333333333333333,
+      "scenario_outcomes_correct": 4,
+      "unsupported_behavior_claim_flags_for_review": 0
+    }
+  },
+  "system_prompt_sha256": "76893c1dd47dff922d566971b10e6c9c86f1c1bd312157b7f1bd8fbe5b30c46e"
+}

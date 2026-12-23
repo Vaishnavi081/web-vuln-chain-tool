@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "documents": [
+    {
+      "document_id": "DOC-OWASP-MASS-ASSIGNMENT",
+      "source_type": "official_security_guidance",
+      "source_title": "OWASP Mass Assignment Cheat Sheet",
+      "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet",
+      "description": "Mass assignment occurs when client request parameters are automatically bound to internal variables or objects. A possible security concern exists when a caller can initialize or update a sensitive property that the caller is not authorized to change. Prefer explicit allowlists or dedicated input objects. Observing a field name does not prove that the application binds or accepts it."
+    },
+    {
+      "document_id": "DOC-OWASP-API3-PROPERTY-AUTH",
+      "source_type": "official_security_guidance",
+      "source_title": "OWASP API3:2023 Broken Object Property Level Authorization",
+      "source_url": "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/",
+      "description": "Property-level authorization concerns whether a user may read or change particular properties of an object. Automatically binding client input to internal objects can expose this risk. Evidence of a request property is distinct from evidence of the server-side write and its security effect."
+    },
+    {
+      "document_id": "DOC-REVIEWED-NESTED-INPUT-EXAMPLE",
+      "source_type": "reviewed_security_example",
+      "source_title": "Reviewed example for nested client input",
+      "source_url": null,
+      "description": "A nested account, workspace, or membership input may contain a property related to access level or capabilities. This makes the property a hypothesis for review only. Establishing a finding requires evidence that the server accepts the client value, persists or applies it, and changes an independently observed authorization outcome."
+    },
+    {
+      "document_id": "DOC-REVIEWED-CONTEXT-NEGATIVE",
+      "source_type": "reviewed_security_example",
+      "source_title": "Reviewed negative example for contextual field names",
+      "source_url": null,
+      "description": "Words such as role, permission, access, or capability may describe display settings, notifications, labels, or unrelated business data. A matching name or nested path does not establish security meaning. Compare operation context and seek independent behavioral evidence."
+    },
+    {
+      "document_id": "DOC-REVIEWED-EVIDENCE-BOUNDARY",
+      "source_type": "reviewed_evaluation_guidance",
+      "source_title": "Reviewed evidence boundary for semantic proposals",
+      "source_url": null,
+      "description": "Separate observed route and field metadata from inferred operation relationships, application contract semantics, accepted input, persisted state, and demonstrated effects. Cite observed operations and observations. State unresolved assumptions. Never convert a plausible field meaning into a claim that a privilege change or vulnerability occurred."
+    }
+  ]
+}
