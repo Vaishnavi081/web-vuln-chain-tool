@@ -170,6 +170,12 @@ def test_in_flight_kill_switch_discards_response(tmp_path, monkeypatch):
     mock_response.close.assert_called_once()
     events = [json.loads(line) for line in audit_file.read_text().splitlines()]
     assert [event["event"] for event in events].count("request_finished") == 1
+    ledger = contract.summary()
+    assert ledger["request_ledger_status"] == "complete"
+    completion = next(event for event in ledger["request_ledger_events"]
+                      if event["event"] == "request_completed")
+    assert completion["outcome"] == "cancelled"
+    assert completion["error"] == "in_flight_kill_switch"
 
 
 def test_scanner_spawn_failure_is_recorded(tmp_path, monkeypatch):

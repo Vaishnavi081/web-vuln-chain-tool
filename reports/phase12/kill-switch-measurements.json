@@ -1,0 +1,52 @@
+{
+  "in_flight_python_request": {
+    "kill_to_return_seconds": 0.357587,
+    "result": "Scope kill switch activated during in-flight request",
+    "semantics": "The kill switch blocks new dispatch immediately. It does not interrupt an already-dispatched transport. If the switch is active before response headers arrive, the adapter closes and rejects that response; if headers arrived first, the current caller may continue consuming it.",
+    "server_hold_seconds": 0.35
+  },
+  "measured_at": "2026-12-23T04:54:13.038037+00:00",
+  "method": "local HTTP server; request held for 350 ms; local sleeping scanner children",
+  "new_python_request_block_latency": {
+    "max_seconds": 0.002066,
+    "median_seconds": 0.000912,
+    "min_seconds": 0.00078,
+    "samples": 10,
+    "samples_seconds": [
+      0.002066,
+      0.001575,
+      0.001601,
+      0.00097,
+      0.000933,
+      0.000861,
+      0.000835,
+      0.00078,
+      0.000781,
+      0.00089
+    ]
+  },
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "request_ledger_event_count": 13,
+  "request_ledger_status": "complete",
+  "scanner_child_outcomes": [
+    "terminated_by_kill_switch",
+    "terminated_by_kill_switch",
+    "terminated_by_kill_switch",
+    "terminated_by_kill_switch",
+    "terminated_by_kill_switch"
+  ],
+  "scanner_child_termination_latency": {
+    "max_seconds": 0.21191,
+    "median_seconds": 0.209232,
+    "min_seconds": 0.208759,
+    "samples": 5,
+    "samples_seconds": [
+      0.208846,
+      0.210448,
+      0.208759,
+      0.209232,
+      0.21191
+    ]
+  },
+  "schema_version": 1
+}

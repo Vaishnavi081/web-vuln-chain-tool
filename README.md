@@ -53,6 +53,12 @@ The next IDOR evaluation uses a distinct workspace-membership authorization mode
 That evaluation now includes focused positive, negative, incomplete, and ambiguous scenario coverage; only the first two are full CLI runs.
 The independent mass-assignment evaluation uses a nested workspace-membership model and records full CLI positive and negative controls in
 [docs/phase12-mass-assignment-membership-evaluation.md](docs/phase12-mass-assignment-membership-evaluation.md).
+The request lifecycle ledger and measured kill-switch behavior are documented in
+[docs/phase12-operational-closure.md](docs/phase12-operational-closure.md), with raw local measurements in
+[reports/phase12/kill-switch-measurements.json](reports/phase12/kill-switch-measurements.json).
+The product-level boundary between scanner observations, operator profiles,
+deterministic contracts, and validation is assessed in
+[docs/full-pipeline-capability-assessment.md](docs/full-pipeline-capability-assessment.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

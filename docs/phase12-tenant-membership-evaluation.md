@@ -51,4 +51,4 @@ This is evidence that the frozen IDOR contract works on one distinct tenant-memb
 
 The separate [run input, assessment, and evidence summary](../reports/phase12/tenant-membership-generalization-evidence.json) preserve hashes and outcomes for all four live runs. The focused tests additionally cover the incomplete and ambiguous cases described above.
 
-Phase 12 remains incomplete. This fixture's four scenario classes are now covered, but the incomplete and ambiguous cases are focused tests rather than full CLI evaluations. Mass-assignment generalization, the family-wide scenario matrix, complete lifecycle accounting, kill-switch measurements, and the fixed multi-family fixture pack remain outstanding.
+Phase 12 remains incomplete. This fixture's four scenario classes are covered, but the incomplete and ambiguous cases are focused tests rather than full CLI evaluations. The later [operational closure](phase12-operational-closure.md) meets F4 and F5 for new runs; the historical reports here still lack per-request lifecycle events. Full CLI abstention cases and the fixed multi-family outcome pack remain outstanding.

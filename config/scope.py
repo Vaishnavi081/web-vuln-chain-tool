@@ -20,6 +20,7 @@ import subprocess
 import threading
 import time
 from urllib.parse import unquote, urlsplit
+from uuid import uuid4
 
 import yaml
 from requests.adapters import HTTPAdapter
@@ -104,10 +105,14 @@ class ScopeContract:
     kill_switch_file: Path | None = None
     audit_log_file: Path | None = None
     target_ca_bundle: Path | None = None
+    run_id: str = field(default_factory=lambda: str(uuid4()))
+    target_fingerprint: str | None = None
     _request_count: int = 0
     _response_bytes: int = 0
     _run_started_at: float = field(default_factory=time.monotonic, repr=False)
     _request_counts_by_component: dict[str, int] = field(default_factory=dict, repr=False)
+    _request_ledger: list[dict] = field(default_factory=list, repr=False)
+    _scanner_child_pids: dict[str, int] = field(default_factory=dict, repr=False)
     _next_request_at: float = 0.0
     _scanner_runs: list[dict] = field(default_factory=list, repr=False)
     _previous_hash: str = "0" * 64
@@ -118,6 +123,9 @@ class ScopeContract:
     _scanner_budget_exhausted: bool = False
 
     def __post_init__(self):
+        if self.target_fingerprint is None:
+            scope_identity = "\n".join(sorted(self.allowed_origins))
+            self.target_fingerprint = hashlib.sha256(scope_identity.encode()).hexdigest()[:16]
         if self.max_total_http_requests is None:
             self.max_total_http_requests = self.max_python_http_requests
         if self.max_python_http_requests is None:
@@ -141,6 +149,12 @@ class ScopeContract:
         if (type(self.max_total_response_bytes) is not int
                 or self.max_total_response_bytes < self.max_response_bytes):
             raise ValueError("max_total_response_bytes must be at least max_response_bytes")
+
+    def bind_run(self, run_id: str, target: str) -> None:
+        """Bind reports and request events to the concrete scoped target."""
+        self.check_url(target)
+        self.run_id = str(run_id)
+        self.target_fingerprint = hashlib.sha256(_origin(target).encode()).hexdigest()[:16]
 
     @classmethod
     def for_target(cls, target: str) -> "ScopeContract":
@@ -532,6 +546,9 @@ class ScopeContract:
             self.close_scanner_proxy(scanner)
             raise
 
+        with self._lock:
+            self._scanner_child_pids[scanner] = process.pid
+
         def stop_process():
             try:
                 if os.name == "posix":
@@ -599,6 +616,8 @@ class ScopeContract:
             return_code = process.poll()
             if return_code is None:
                 stop_process()
+            with self._lock:
+                self._scanner_child_pids.pop(scanner, None)
             self.close_scanner_proxy(scanner)
 
         elapsed = round(time.monotonic() - started, 3)
@@ -638,7 +657,86 @@ class ScopeContract:
                 return
             time.sleep(min(0.2, remaining))
 
-    def _before_request(self, method: str, url: str, component: str):
+    @staticmethod
+    def _request_failure_outcome(exc: Exception) -> str:
+        if isinstance(exc, RequestBudgetExhausted):
+            return "budget_stop"
+        if isinstance(exc, ScopeViolation):
+            message = str(exc).casefold()
+            if "outside" in message or "denied" in message:
+                return "scope_denied"
+            return "cancelled"
+        if isinstance(exc, ScopeDeadlineExceeded):
+            return "cancelled"
+        return "error"
+
+    def _request_event(self, request_id: str, event: str, method: str, url: str,
+                       component: str, *, outcome: str, bytes_in: int = 0,
+                       bytes_out: int = 0, status_code: int | None = None,
+                       error: str | None = None):
+        actor = component if component.startswith("scanner:") else "python"
+        fields = {
+            "run_id": self.run_id,
+            "target_fingerprint": self.target_fingerprint,
+            "request_id": request_id,
+            "event": event,
+            "lifecycle": {
+                "request_attempted": "attempted",
+                "request_dispatched": "dispatched",
+                "request_completed": "completed",
+            }.get(event),
+            "actor": actor,
+            "component": component,
+            "method": method.upper(),
+            "url_or_route": f"{_origin(url)}{_path(url)}",
+            "outcome": outcome,
+            "bytes_in": bytes_in,
+            "bytes_out": bytes_out,
+            "counts_toward_budget": event == "request_dispatched",
+            "ts": datetime.now(timezone.utc).isoformat(),
+        }
+        if component.startswith("scanner:"):
+            child_pid = self._scanner_child_pids.get(component.split(":", 1)[1])
+            if child_pid is not None:
+                fields["scanner_child_pid"] = child_pid
+        if status_code is not None:
+            fields["status_code"] = status_code
+        if error is not None:
+            fields["error"] = error
+        with self._lock:
+            if event == "request_blocked":
+                for previous in reversed(self._request_ledger):
+                    if (previous["request_id"] == request_id
+                            and previous["lifecycle"] == "attempted"):
+                        previous["outcome"] = outcome
+                        previous["error"] = error or "request_blocked"
+                        previous["blocked_ts"] = fields["ts"]
+                        break
+            else:
+                self._request_ledger.append(fields)
+        self._audit(event, request_id=request_id, actor=actor, component=component,
+                    method=method.upper(), origin=_origin(url),
+                    path_id=self._path_id(url, self._audit_salt), outcome=outcome,
+                    bytes_in=bytes_in, bytes_out=bytes_out,
+                    **({"status_code": status_code} if status_code is not None else {}),
+                    **({"error": error} if error is not None else {}))
+
+    def _before_request(self, method: str, url: str, component: str,
+                        request_bytes: int = 0) -> str:
+        request_id = str(uuid4())
+        self._request_event(request_id, "request_attempted", method, url, component,
+                            outcome="ok", bytes_out=request_bytes)
+        try:
+            self._admit_request(method, url, component, request_id, request_bytes)
+        except Exception as exc:
+            self._request_event(request_id, "request_blocked", method, url, component,
+                                outcome=self._request_failure_outcome(exc),
+                                bytes_out=request_bytes, error=type(exc).__name__)
+            raise
+        return request_id
+
+    def _admit_request(self, method: str, url: str, component: str,
+                       request_id: str, request_bytes: int):
         self.check_url(url)
         with self._lock:
             if self.kill_switch_active:
@@ -708,17 +806,27 @@ class ScopeContract:
         origin = _origin(url)
         self._audit("request_started", component=component, method=method.upper(),
                     origin=origin, path_id=self._path_id(url, self._audit_salt),
-                    request_number=request_number)
+                    request_number=request_number, request_id=request_id)
+        self._request_event(request_id, "request_dispatched", method, url, component,
+                            outcome="ok", bytes_out=request_bytes)
 
-    def _after_request(self, component: str, url: str, status_code: int | None = None,
-                       error: str | None = None):
+    def _after_request(self, request_id: str, component: str, url: str, method: str,
+                       status_code: int | None = None, error: str | None = None,
+                       bytes_in: int = 0, bytes_out: int = 0,
+                       outcome: str | None = None):
         fields = {"component": component, "origin": _origin(url),
                   "path_id": self._path_id(url, self._audit_salt)}
         if status_code is not None:
             fields["status_code"] = status_code
         if error is not None:
             fields["error"] = error
+        fields["request_id"] = request_id
         self._audit("request_finished", **fields)
+        if outcome is None:
+            outcome = "ok" if error is None else "error"
+        self._request_event(request_id, "request_completed", method, url, component,
+                            outcome=outcome, bytes_in=bytes_in, bytes_out=bytes_out,
+                            status_code=status_code, error=error)
 
     def scanner_event(self, event: str, scanner: str, target: str, outcome: str | None = None):
         self.check_url(target)
@@ -731,6 +839,24 @@ class ScopeContract:
         self._audit(event, **fields)
 
     def summary(self) -> dict:
+        with self._lock:
+            ledger_events = [dict(event) for event in self._request_ledger]
+        request_phases: dict[str, set[str]] = {}
+        for event in ledger_events:
+            request_phases.setdefault(event["request_id"], set()).add(event["event"])
+        event_by_request = {
+            event["request_id"]: event for event in ledger_events
+            if event["lifecycle"] == "attempted"
+        }
+        terminal_attempt_outcomes = {"scope_denied", "budget_stop", "rate_limited",
+                                     "error", "cancelled"}
+        ledger_complete = all(
+            "request_attempted" in phases
+            and (("request_dispatched" in phases and "request_completed" in phases)
+                 or event_by_request.get(request_id, {}).get("outcome")
+                 in terminal_attempt_outcomes)
+            for request_id, phases in request_phases.items()
+        )
         return {
             "allowed_origin_count": len(self.allowed_origins),
             "denied_path_count": len(self.denied_paths),
@@ -747,6 +873,11 @@ class ScopeContract:
             "max_total_response_bytes": self.max_total_response_bytes,
             "total_response_bytes": self._response_bytes,
             "request_counts_by_component": dict(sorted(self._request_counts_by_component.items())),
+            "run_id": self.run_id,
+            "target_fingerprint": self.target_fingerprint,
+            "request_ledger_schema_version": 1,
+            "request_ledger_status": "complete" if ledger_complete else "incomplete",
+            "request_ledger_events": ledger_events,
             # Legacy report keys remain for consumers of version 1 reports.
             "python_http_requests": sum(
                 count for component, count in self._request_counts_by_component.items()
@@ -768,23 +899,57 @@ class ScopeContract:
 class _BoundedResponseRaw:
     """Transparent raw-response adapter that accounts bytes as callers read."""
 
-    def __init__(self, raw, policy: ScopeContract, component: str):
+    def __init__(self, raw, policy: ScopeContract, component: str,
+                 request_id: str, method: str, url: str, status_code: int,
+                 bytes_out: int):
         self._raw = raw
         self._policy = policy
         self._component = component
+        self._request_id = request_id
+        self._method = method
+        self._url = url
+        self._status_code = status_code
+        self._bytes_out = bytes_out
         self._response_bytes = 0
+        self._completed = False
+
+    def _finish(self, *, error: str | None = None, outcome: str | None = None):
+        if self._completed:
+            return
+        self._completed = True
+        self._policy._after_request(
+            self._request_id, self._component, self._url, self._method,
+            status_code=self._status_code, error=error,
+            bytes_in=self._response_bytes, bytes_out=self._bytes_out,
+            outcome=outcome,
+        )
 
     def __getattr__(self, name):
         return getattr(self._raw, name)
 
     def stream(self, amt=65536, decode_content=None, **kwargs):
-        for chunk in self._raw.stream(
-                amt=amt, decode_content=decode_content, **kwargs):
-            self._response_bytes += len(chunk)
-            self._policy.record_response_bytes(
-                len(chunk), self._response_bytes, self._component,
-            )
-            yield chunk
+        try:
+            for chunk in self._raw.stream(
+                    amt=amt, decode_content=decode_content, **kwargs):
+                self._response_bytes += len(chunk)
+                self._policy.record_response_bytes(
+                    len(chunk), self._response_bytes, self._component,
+                )
+                yield chunk
+        except BaseException as exc:
+            error = type(exc).__name__
+            outcome = "cancelled" if isinstance(exc, GeneratorExit) else "error"
+            self._finish(error=error, outcome=outcome)
+            raise
+        else:
+            self._finish()
+
+    def close(self):
+        try:
+            self._raw.close()
+        finally:
+            if not self._completed:
+                self._finish(error="ResponseBodyNotFullyConsumed", outcome="cancelled")
 
 
 class _ScopedAdapter(HTTPAdapter):
@@ -794,21 +959,36 @@ class _ScopedAdapter(HTTPAdapter):
         self.component = component
 
     def send(self, request, **kwargs):
-        self.policy._before_request(request.method, request.url, self.component)
+        body = request.body
+        if isinstance(body, str):
+            request_bytes = len(body.encode("utf-8"))
+        elif isinstance(body, (bytes, bytearray, memoryview)):
+            request_bytes = len(body)
+        else:
+            request_bytes = 0
+        request_id = self.policy._before_request(
+            request.method, request.url, self.component, request_bytes=request_bytes,
+        )
         try:
             response = super().send(request, **kwargs)
         except RequestException as exc:
-            self.policy._after_request(self.component, request.url, error=type(exc).__name__)
+            self.policy._after_request(
+                request_id, self.component, request.url, request.method,
+                error=type(exc).__name__, bytes_out=request_bytes,
+            )
             raise
-        response.raw = _BoundedResponseRaw(response.raw, self.policy, self.component)
+        bounded_raw = _BoundedResponseRaw(
+            response.raw, self.policy, self.component, request_id, request.method,
+            request.url, response.status_code, request_bytes,
+        )
+        response.raw = bounded_raw
         if self.policy.kill_switch_active:
-            response.close()
             self.policy._audit("kill_switch", component=self.component)
-            self.policy._after_request(self.component, request.url,
-                                       status_code=response.status_code,
-                                       error="in_flight_kill_switch")
+            bounded_raw._finish(error="in_flight_kill_switch", outcome="cancelled")
+            response.close()
             raise ScopeViolation("Scope kill switch activated during in-flight request")
-        self.policy._after_request(self.component, request.url, status_code=response.status_code)
+        if request.method.upper() == "HEAD" or response.status_code in {204, 304}:
+            bounded_raw._finish()
         return response
 
 

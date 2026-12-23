@@ -67,9 +67,12 @@ def test_run_recon_uses_run_scoped_outputs_without_removing_old_files(monkeypatc
 
     monkeypatch.setattr(recon_pipeline, "run_nuclei", fake_nuclei)
 
-    result = recon_pipeline.run_recon("http://example.com", enabled_scanners=["nuclei"], headers={})
+    result = recon_pipeline.run_recon(
+        "http://example.com", enabled_scanners=["nuclei"], headers={}, run_id="shared-run-id",
+    )
 
     assert result["effective_url"] == "http://example.com"
+    assert result["run_id"] == "shared-run-id"
     assert result["nuclei"].startswith(result["run_dir"])
     assert result["scanner_status"]["nuclei"] == "completed"
     assert stale_path.exists()

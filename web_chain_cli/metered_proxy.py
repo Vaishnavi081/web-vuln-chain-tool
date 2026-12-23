@@ -186,7 +186,6 @@ class _MeterHandler(BaseHTTPRequestHandler):
     def _forward(self):
         try:
             target_url = self._target_url()
-            self.server.meter.scope.check_url(target_url)
             if str(self.headers.get("Expect", "")).casefold() == "100-continue":
                 self.send_response_only(100)
                 self.end_headers()

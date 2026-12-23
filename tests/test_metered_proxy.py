@@ -17,6 +17,7 @@ from config.scope import (
     ScopeContract,
     scoped_session,
 )
+from benchmarking.phase12_operational_coverage import assess
 
 
 class _CountServer(ThreadingHTTPServer):
@@ -157,7 +158,7 @@ def test_python_validator_and_scanner_share_budget(servers):
     try:
         proxy = scope.scanner_proxy_url("ffuf")
         response = requests.get(
-            f"http://127.0.0.1:{http_server.server_port}/scanner",
+            f"http://127.0.0.1:{http_server.server_port}/scanner?secret=redact-me",
             proxies={"http": proxy}, timeout=3,
         )
         assert response.status_code == 200
@@ -171,6 +172,47 @@ def test_python_validator_and_scanner_share_budget(servers):
 
         assert http_server.request_count == 1
         assert scope.summary()["total_http_requests"] == 1
+        summary = scope.summary()
+        assert summary["request_ledger_status"] == "complete"
+        ledger = summary["request_ledger_events"]
+        request_ids = {event["request_id"] for event in ledger}
+        assert len(request_ids) == 2
+        assert {event["actor"] for event in ledger} == {"scanner:ffuf", "python"}
+        assert any(event["event"] == "request_completed" and event["bytes_in"] > 0
+                   for event in ledger)
+        assert all("secret=redact-me" not in event["url_or_route"] for event in ledger)
+        for request_id in request_ids:
+            phases = {event["event"] for event in ledger if event["request_id"] == request_id}
+            assert "request_attempted" in phases
+            if "request_dispatched" in phases:
+                assert {"request_dispatched", "request_completed"}.issubset(phases)
+            else:
+                attempted = next(event for event in ledger
+                                 if event["request_id"] == request_id
+                                 and event["event"] == "request_attempted")
+                assert attempted["outcome"] == "budget_stop"
+    finally:
+        scope.close_scanner_proxies()
+
+
+def test_scanner_scope_denial_is_ledgered_before_dispatch(servers):
+    http_server, https_server, target_ca = servers
+    scope = _scope(
+        http_server, https_server, target_ca, denied_paths=("/blocked",),
+    )
+    try:
+        proxy = scope.scanner_proxy_url("katana")
+        response = requests.get(
+            f"http://127.0.0.1:{http_server.server_port}/blocked",
+            proxies={"http": proxy}, timeout=3,
+        )
+        assert response.status_code == 403
+        assert http_server.request_count == 0
+        summary = scope.summary()
+        assert summary["total_http_requests"] == 0
+        assert summary["request_ledger_status"] == "complete"
+        assert [event["lifecycle"] for event in summary["request_ledger_events"]] == ["attempted"]
+        assert summary["request_ledger_events"][0]["outcome"] == "scope_denied"
     finally:
         scope.close_scanner_proxies()
 
@@ -209,6 +251,22 @@ def test_scanner_subprocess_inherits_meter_and_is_stopped_at_budget(servers):
         assert http_server.request_count == 1
         assert scope.summary()["scanner_request_counts"]["katana"] == 1
         assert scope.summary()["total_http_requests"] == 1
+        summary = scope.summary()
+        assert summary["request_ledger_status"] == "complete"
+        assert any(event.get("scanner_child_pid")
+                   for event in summary["request_ledger_events"])
+        assessment = assess({
+            "run_id": summary["run_id"],
+            "target_fingerprint": summary["target_fingerprint"],
+            "family": "mass_assignment_to_admin",
+            "scope_summary": summary,
+            "ledger_events": summary["request_ledger_events"],
+            "outcome": {"reason_code": "ABS_BUDGET", "primary_stage": "validation"},
+        })
+        assert assessment["event_ledger_status"] == "reconciled_reported_dispatches"
+        assert assessment["event_lifecycle_counts"] == {
+            "attempted": 2, "dispatched": 1, "completed": 1, "in_flight": 0,
+        }
     finally:
         scope.close_scanner_proxies()
 

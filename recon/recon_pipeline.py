@@ -294,7 +294,8 @@ def ensure_reachable_url(target_url: str, headers: list[str] | dict | None = Non
 
 def run_recon(target_url: str, enabled_scanners: list[str] | None = None,
               headers: list[str] | dict | None = None,
-              scope: ScopeContract | None = None) -> dict:
+              scope: ScopeContract | None = None,
+              run_id: str | None = None) -> dict:
     """Runs all enabled reconnaissance tools against target_url.
 
     Returns a dict mapping tool names to their raw output file paths
@@ -310,7 +311,7 @@ def run_recon(target_url: str, enabled_scanners: list[str] | None = None,
     os.makedirs(RAW_DIR, exist_ok=True)
     target_url = ensure_reachable_url(target_url, headers=headers, scope=scope)
 
-    run_id = uuid.uuid4().hex
+    run_id = str(run_id or uuid.uuid4().hex)
     run_dir = tempfile.mkdtemp(prefix=f"run-{run_id}-", dir=RAW_DIR)
     output_paths = {
         "nuclei": os.path.join(run_dir, os.path.basename(NUCLEI_OUTPUT)),

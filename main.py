@@ -510,6 +510,7 @@ def main(argv=None):
         target = "http://" + target
     try:
         scope = ScopeContract.load(args.scope) if args.scope else ScopeContract.for_target(target)
+        scope.bind_run(run_id, target)
         scope.check_url(target)
         scope.check_active()
     except (OSError, ValueError, ScopeViolation) as exc:
@@ -654,7 +655,7 @@ def main(argv=None):
     print("[1/6] Running reconnaissance against target …")
     try:
         recon_paths = run_recon(target, enabled_scanners=enabled_scanners,
-                                headers=recon_headers, scope=scope)
+                                headers=recon_headers, scope=scope, run_id=run_id)
         if lab_oracle is not None:
             lab_oracle.bind_run(recon_paths.get("run_id", run_id))
         target_url = recon_paths.get("effective_url", target)
