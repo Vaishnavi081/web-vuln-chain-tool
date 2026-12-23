@@ -6,6 +6,8 @@ This suite contains four development and sixteen holdout HAR traces. The traces 
 
 Labels were prepared with the traces before the v2.2 evaluator and report were added. No network requests are issued.
 
+During the first development run, the `nested_json_chain_with_background` development fixture was found to omit the producer value required by its already-frozen label. The development HAR response was corrected to match that label. No holdout HAR file or label was changed.
+
 ## Evaluation dimensions
 
 The suite covers longer captures with background traffic, multi-operation workflows, nested JSON, multiple users and resources, pagination cursors, retries, repeated polling, branching workflows, UUID and numeric identifier forms, and JSON, text, XML, and URL-encoded content.
@@ -24,4 +26,4 @@ Positive dependencies use HAR `startedDateTime` and `time` under the trust bound
 
 The report is an exploratory result on synthetic cases. It must not be described as independently collected application performance, vulnerability accuracy, or proof that a workflow is security-relevant.
 
-The syntax probes are a separate frozen inventory in `data/discovery_engine_v2_2/identifier_format_probes.json`. They measure acceptance by the existing value-shape filter without adding accepted formats. Trace-level outcomes separately show when an accepted shape is ambiguous or occurs in a location the extractor does not inspect.
+The syntax probes are a separate frozen inventory in `data/discovery_engine_v2_2/identifier_format_probes.json`. They measure acceptance by the existing value-shape filter without adding accepted formats. Their expected classifications include five-digit numeric strings so the evaluation can check consistency with the filter's five-digit numeric-integer behavior. Trace-level outcomes separately show when an accepted shape is ambiguous or occurs in a location the extractor does not inspect.
