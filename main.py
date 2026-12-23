@@ -1214,6 +1214,9 @@ def main(argv=None):
 
     # Optional export to JSON
     if args.output:
+        # The startup snapshot only describes configured limits. Export the
+        # final counter state so top-level scope agrees with metrics.scope.
+        scope_summary = scope.summary()
         report_data = {
             "mode": "automated_live_pipeline",
             "schema_version": 3,

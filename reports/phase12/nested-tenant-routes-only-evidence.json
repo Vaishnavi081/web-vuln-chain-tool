@@ -1,0 +1,38 @@
+{
+  "audit_started_count": 2,
+  "chain_status": null,
+  "confirmed_count": 0,
+  "event_ledger_status": "unknown; complete lifecycle events unavailable",
+  "evidence_grade": "NA",
+  "experiment": "routes-only",
+  "final_scope_total": 2,
+  "fixture_source_sha256": "573f864aceef9c365f6589bff4c926a5c28ab87800f524bbeb5ef92bf4d1978e",
+  "hypothesis_count": 0,
+  "idor_contract_diagnostic": {
+    "family": "multi_session_idor_read",
+    "missing": [
+      "profile.idor_workflow"
+    ],
+    "reason": "Required evidence or profile details are missing.",
+    "state": "abstained"
+  },
+  "imported_openapi_route_count": 4,
+  "input_sha256": "ccd0e0580e4bb8183fccbf72b9de77a6138c0c64970120e403dc74e5a9b21f54",
+  "observed_operations": [
+    {
+      "actor": "scanner:katana",
+      "method": "GET",
+      "route": "/"
+    }
+  ],
+  "private_audit_sha256": "21a4e389d4aaab4d8f6af9d5ee82823def7a0540ee05dc4eeaffd325871bcea2",
+  "private_report_sha256": "0e6c96d1f44de182cc28bf06cbbcfb4ff518c6976de3e0076ee1e1b07b2f57dd",
+  "profile": "generic",
+  "profile_sha256": null,
+  "route_artifact_sha256": "873b1a362dbfe7edf7dbcc7fd84146335c97a2ce7361dd5652cb40e7e9cefae2",
+  "route_observation_basis": "saved findings from live pipeline; OpenAPI observations are separately identified as imported hints",
+  "route_queue_count": 1,
+  "scanner": "katana",
+  "schema_version": 1,
+  "top_scope_total": 2
+}

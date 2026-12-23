@@ -1,0 +1,39 @@
+{
+  "audit_started_count": 2,
+  "chain_status": null,
+  "confirmed_count": 0,
+  "event_ledger_status": "unknown; complete lifecycle events unavailable",
+  "evidence_grade": "NA",
+  "experiment": "profile-only",
+  "final_scope_total": 2,
+  "fixture_source_sha256": "573f864aceef9c365f6589bff4c926a5c28ab87800f524bbeb5ef92bf4d1978e",
+  "hypothesis_count": 0,
+  "idor_contract_diagnostic": {
+    "family": "multi_session_idor_read",
+    "missing": [
+      "observed operation POST /identity/enroll",
+      "observed operation POST /security/sessions"
+    ],
+    "reason": "Required evidence or profile details are missing.",
+    "state": "abstained"
+  },
+  "imported_openapi_route_count": 0,
+  "input_sha256": "de2c410c36dbc4c3b15602d607a2fd6908d016c27c1d7310cfc51f1399564171",
+  "observed_operations": [
+    {
+      "actor": "scanner:katana",
+      "method": "GET",
+      "route": "/"
+    }
+  ],
+  "private_audit_sha256": "58ca0fea19915b3e55e4b6e429ef4e5b6c52c08d92804c7cd6d280cd54f53009",
+  "private_report_sha256": "1bde4502a2f1625faa7eb4522bfb0e74aaa421d7f789ccb0cca7f71734c67a18",
+  "profile": "/Users/vaishnavikomanduri/Desktop/web-chain-tool/fixtures/phase12/nested-tenant-profile.yaml",
+  "profile_sha256": "76547022de6cc94c166808697ae18a29a49446acc38497f823ee0ab57f42eb36",
+  "route_artifact_sha256": null,
+  "route_observation_basis": "saved findings from live pipeline; OpenAPI observations are separately identified as imported hints",
+  "route_queue_count": 1,
+  "scanner": "katana",
+  "schema_version": 1,
+  "top_scope_total": 2
+}

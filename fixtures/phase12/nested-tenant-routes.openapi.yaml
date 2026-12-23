@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info:
+  title: Nested tenant fixture route diagnostic
+  version: 1.0.0
+paths:
+  /identity/enroll:
+    post:
+      responses:
+        '201': {description: Account created}
+  /security/sessions:
+    post:
+      responses:
+        '200': {description: Session created}
+  /tenants/alpha/documents:
+    post:
+      responses:
+        '201': {description: Document created}
+  /vault/documents/{document_id}:
+    get:
+      parameters:
+        - {name: document_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Document returned}

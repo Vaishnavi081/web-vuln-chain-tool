@@ -1,0 +1,23 @@
+adapter: nested-tenant-diagnostic
+registration_domain: example.test
+registration_repeat_field: null
+idor_workflow:
+  register_path: /identity/enroll
+  login_path: /security/sessions
+  create_mode: request
+  create_path: /tenants/alpha/documents
+  object_path: /vault/documents/{document_id}
+  identity_field: mail
+  password_field: secret
+  identity_template: phase12-{run}-{principal}@example.test
+  auth_header: Authorization
+  auth_prefix: 'Bearer '
+  token_path: authentication.access.token
+  registration_id_path: principal.id
+  principal_id_source: login
+  principal_id_path: authentication.principal.id
+  principal_role_path: authentication.principal.category
+  object_id_path: payload.identity.document
+  owner_id_path: payload.ownership.principal.id
+  marker_path: payload.data.caption
+  marker_field: caption

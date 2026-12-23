@@ -1,0 +1,96 @@
+{
+  "event_ledger_statuses": {
+    "unknown_no_event_ledger": 1
+  },
+  "failure_stages": {
+    "route_discovery": 1
+  },
+  "reason_codes": {
+    "ABS_NO_ROUTE": 1
+  },
+  "request_accounting_statuses": {
+    "reconciled": 1
+  },
+  "route_coverage_statuses": {
+    "measured": 1
+  },
+  "run_count": 1,
+  "runs": [
+    {
+      "accounting_claim": "supplied_records_consistent_only",
+      "ambiguous_observed": [],
+      "covered_declared": [],
+      "declared_operations": [
+        [
+          "GET",
+          "/vault/documents/{document_id}"
+        ],
+        [
+          "POST",
+          "/identity/enroll"
+        ],
+        [
+          "POST",
+          "/security/sessions"
+        ],
+        [
+          "POST",
+          "/tenants/alpha/documents"
+        ]
+      ],
+      "event_ledger_status": "unknown_no_event_ledger",
+      "event_lifecycle_counts": {
+        "attempted": null,
+        "completed": null,
+        "dispatched": null,
+        "in_flight": null
+      },
+      "evidence_grade": "NA",
+      "extra_observed": [
+        [
+          "GET",
+          "/"
+        ]
+      ],
+      "family": "multi_session_idor_read",
+      "missing_declared": [
+        [
+          "GET",
+          "/vault/documents/{document_id}"
+        ],
+        [
+          "POST",
+          "/identity/enroll"
+        ],
+        [
+          "POST",
+          "/security/sessions"
+        ],
+        [
+          "POST",
+          "/tenants/alpha/documents"
+        ]
+      ],
+      "observed_python": [],
+      "observed_scanner": [
+        [
+          "GET",
+          "/"
+        ]
+      ],
+      "primary_stage": "route_discovery",
+      "reason_code": "ABS_NO_ROUTE",
+      "request_accounting_status": "reconciled",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 1
+      },
+      "route_coverage_status": "measured",
+      "run_id": "9d2d7139cd7543f7ae9ef7e50aaa2154",
+      "schema_version": 1,
+      "total_http_requests": 2
+    }
+  ],
+  "schema_version": 1,
+  "source_sha256": "de2c410c36dbc4c3b15602d607a2fd6908d016c27c1d7310cfc51f1399564171"
+}
