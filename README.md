@@ -41,6 +41,8 @@ The Phase 12 live-product evaluation plan and F1–F7 exit criteria are in
 [docs/phase12-fixture-generalization-plan.md](docs/phase12-fixture-generalization-plan.md).
 The current evidence and incomplete F1–F7 status are in
 [docs/phase12-baseline.md](docs/phase12-baseline.md).
+The first unchanged nested-tenant live run and its route-discovery failure are in
+[docs/phase12-nested-tenant-first-run.md](docs/phase12-nested-tenant-first-run.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

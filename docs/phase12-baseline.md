@@ -37,3 +37,5 @@ This matrix records differences without equating changed names with independent 
 | F7 Reproducibility | Partial | The offline analyzer hashes its input; a fixed multi-run fixture pack and versioned end-to-end results do not yet exist. |
 
 **Exit status: Phase 12 incomplete.** These gaps should be resolved before a generalization or discovery-rate claim. Existing candidate logic, unattended allowlist, and AI isolation remain unchanged.
+
+The first live [nested-tenant run](phase12-nested-tenant-first-run.md) found only the root route and produced no hypothesis. Its earliest failure was route discovery; default profile binding was also incomplete. This run preserves the failure before any fixture or profile adjustment.

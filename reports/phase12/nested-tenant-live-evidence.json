@@ -1,0 +1,45 @@
+{
+  "audit_started_components": [
+    "preflight",
+    "scanner:katana"
+  ],
+  "audit_started_count": 2,
+  "confirmed_count": 0,
+  "contract_diagnostics": [
+    {
+      "family": "mass_assignment_to_admin",
+      "missing": [
+        "profile.admin_confirmation",
+        "profile.login_path",
+        "profile.privilege_values",
+        "profile.protected_path",
+        "profile.register_path",
+        "profile.registration_assertion"
+      ],
+      "reason": "Required evidence or profile details are missing.",
+      "state": "abstained"
+    },
+    {
+      "family": "multi_session_idor_read",
+      "missing": [
+        "profile.idor_workflow"
+      ],
+      "reason": "Required evidence or profile details are missing.",
+      "state": "abstained"
+    }
+  ],
+  "final_scope_request_count": 2,
+  "fixture_source_sha256": "573f864aceef9c365f6589bff4c926a5c28ab87800f524bbeb5ef92bf4d1978e",
+  "hypothesis_count": 0,
+  "input_sha256": "dd31bee53a15309ca8108bb7818c710c295b84d332770a7f78116e2c84665e3e",
+  "katana_finding_count": 1,
+  "ledger_status": "no complete lifecycle event ledger in saved audit",
+  "private_audit_sha256": "3621b59f2111ef37c0d9f8f2eec2501a5129cf8021ef3960fb49d15b14d30b4f",
+  "private_report_sha256": "0036a35f0c4e6d2305cb4095624e7602108510eca2bb67af67ca794dea13defe",
+  "profile": "generic",
+  "route_observation_basis": "saved scanner findings only; Python per-route observations unavailable",
+  "route_queue_count": 1,
+  "scanner": "katana",
+  "schema_version": 1,
+  "top_level_scope_request_count": 0
+}
