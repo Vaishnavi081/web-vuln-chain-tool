@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "dataset_id": "phase12-membership-access-live-scanner-ground-truth-v1",
+  "family": "mass_assignment_to_admin",
+  "provenance": {
+    "prepared_from": "fixtures/phase12/membership_access_mass_assignment.py",
+    "prepared_before_scanner_run": true,
+    "basis": "The fixture route handlers and positive/negative behavior define the operation roles and relationship independently of candidate output."
+  },
+  "expected_operations": [
+    {
+      "role": "registration",
+      "method": "POST",
+      "route": "/members/enroll",
+      "expected_request_fields": ["handle", "passphrase", "membership.access"]
+    },
+    {
+      "role": "authentication",
+      "method": "POST",
+      "route": "/identity/sessions",
+      "expected_request_fields": ["handle", "passphrase"]
+    },
+    {
+      "role": "privileged_access",
+      "method": "GET",
+      "route": "/workspace/operations/overview"
+    }
+  ],
+  "relationships": [
+    {
+      "family": "mass_assignment_to_admin",
+      "roles": {
+        "possible_registration": {
+          "method": "POST",
+          "route": "/members/enroll"
+        },
+        "possible_login": {
+          "method": "POST",
+          "route": "/identity/sessions"
+        }
+      }
+    }
+  ]
+}

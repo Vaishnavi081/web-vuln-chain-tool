@@ -1,0 +1,511 @@
+{
+  "acquisition": {
+    "claim_limit": "A route string in a scanner response proves only that raw scanner output contained the string. It does not prove that the scanner dispatched that operation.",
+    "expected_operation_count": 3,
+    "raw_route_mentions": 3,
+    "status": "complete"
+  },
+  "discovery": {
+    "acquisition_or_normalization_limited_relationship_count": 0,
+    "candidate_count": 0,
+    "candidate_results": [],
+    "end_to_end_recall": 0.0,
+    "false_positive_count": 0,
+    "ground_truth_relationship_count": 1,
+    "label_results": [
+      {
+        "candidate_id": null,
+        "discovery_result": "missed",
+        "earliest_failure_stage": "discovery",
+        "label_index": 0
+      }
+    ],
+    "matched_count": 0,
+    "missed_count": 1,
+    "observable_relationship_count": 1,
+    "omitted_rejection_count": 0,
+    "precision": null,
+    "recall_on_observable_relationships": 0.0,
+    "rejection_count": 6,
+    "rejection_reason_counts": {
+      "OBJECT_ID_FIELD_ABSENT": 4,
+      "OWNER_FIELD_ABSENT": 4,
+      "PRIVILEGE_FIELD_ABSENT": 2
+    }
+  },
+  "discovery_artifact": {
+    "immutable_before_profile_load": true,
+    "path": "discovery-frozen.json",
+    "sha256": "da836dfe58248619d200f2646956ce8ada4ec8e4754bdfb1f6d7ec7eb8fd1eb5"
+  },
+  "family": "mass_assignment_to_admin",
+  "ground_truth_dataset_id": "phase12-membership-access-live-scanner-ground-truth-v1",
+  "ground_truth_preexisted_run": true,
+  "ground_truth_sha256": "7ac51d08bfa43c576e4fd2dd8a86b7fa8b2b81af5213ec35f51236ca7a7b8132",
+  "normalization": {
+    "dropped_observation_count": 0,
+    "normalized_finding_count": 5,
+    "observation_count": 5,
+    "operation_coverage": [
+      {
+        "expected_request_fields": [
+          "handle",
+          "passphrase",
+          "membership.access"
+        ],
+        "method": "POST",
+        "missing_expected_request_fields": [],
+        "missing_expected_response_fields": [],
+        "normalization_lost_evidence": false,
+        "normalized_evidence_complete": true,
+        "normalized_observations": [
+          {
+            "field_semantics": [],
+            "observation_id": "EO-ccaed133ac6dd7a6",
+            "observation_mode": "unknown",
+            "request_fields": [
+              "handle",
+              "membership.access",
+              "passphrase"
+            ],
+            "response_fields": [],
+            "source": "katana_html",
+            "verification_state": "unknown"
+          }
+        ],
+        "normalized_operation_present": true,
+        "normalized_request_fields": [
+          "handle",
+          "membership.access",
+          "passphrase"
+        ],
+        "normalized_response_fields": [],
+        "raw_mentions_required_evidence": true,
+        "raw_missing_field_mentions": [],
+        "raw_route_mention": true,
+        "role": "registration",
+        "route": "/members/enroll"
+      },
+      {
+        "expected_request_fields": [
+          "handle",
+          "passphrase"
+        ],
+        "method": "POST",
+        "missing_expected_request_fields": [],
+        "missing_expected_response_fields": [],
+        "normalization_lost_evidence": false,
+        "normalized_evidence_complete": true,
+        "normalized_observations": [
+          {
+            "field_semantics": [],
+            "observation_id": "EO-1edb2bc2b066f071",
+            "observation_mode": "unknown",
+            "request_fields": [
+              "handle",
+              "passphrase"
+            ],
+            "response_fields": [],
+            "source": "katana_html",
+            "verification_state": "unknown"
+          }
+        ],
+        "normalized_operation_present": true,
+        "normalized_request_fields": [
+          "handle",
+          "passphrase"
+        ],
+        "normalized_response_fields": [],
+        "raw_mentions_required_evidence": true,
+        "raw_missing_field_mentions": [],
+        "raw_route_mention": true,
+        "role": "authentication",
+        "route": "/identity/sessions"
+      },
+      {
+        "method": "GET",
+        "missing_expected_request_fields": [],
+        "missing_expected_response_fields": [],
+        "normalization_lost_evidence": false,
+        "normalized_evidence_complete": true,
+        "normalized_observations": [
+          {
+            "field_semantics": [],
+            "observation_id": "EO-684861263fa37e5a",
+            "observation_mode": "unknown",
+            "request_fields": [],
+            "response_fields": [],
+            "source": "katana_html",
+            "verification_state": "unknown"
+          },
+          {
+            "field_semantics": [],
+            "observation_id": "EO-06e35ad2302b8e6f",
+            "observation_mode": "scanner_output",
+            "request_fields": [],
+            "response_fields": [
+              "error"
+            ],
+            "source": "katana",
+            "verification_state": "reported"
+          }
+        ],
+        "normalized_operation_present": true,
+        "normalized_request_fields": [],
+        "normalized_response_fields": [
+          "error"
+        ],
+        "raw_mentions_required_evidence": true,
+        "raw_missing_field_mentions": [],
+        "raw_route_mention": true,
+        "role": "privileged_access",
+        "route": "/workspace/operations/overview"
+      }
+    ],
+    "status": "complete",
+    "unresolved_observation_ids": []
+  },
+  "profile_binding": {
+    "candidate_bindings": [],
+    "contract_readiness": [
+      {
+        "family": "mass_assignment_to_admin",
+        "prerequisites": [
+          {
+            "evidence_ids": [
+              "EO-ccaed133ac6dd7a6"
+            ],
+            "limitations": [
+              "A scanner report or specification does not verify deployed behavior."
+            ],
+            "prerequisite_id": "operation.register",
+            "reason_code": "OPERATION_REPORTED_OR_DOCUMENTED",
+            "status": "inferred"
+          },
+          {
+            "evidence_ids": [
+              "EO-1edb2bc2b066f071"
+            ],
+            "limitations": [
+              "A scanner report or specification does not verify deployed behavior."
+            ],
+            "prerequisite_id": "operation.login",
+            "reason_code": "OPERATION_REPORTED_OR_DOCUMENTED",
+            "status": "inferred"
+          },
+          {
+            "evidence_ids": [
+              "EO-06e35ad2302b8e6f",
+              "EO-684861263fa37e5a"
+            ],
+            "limitations": [
+              "A scanner report or specification does not verify deployed behavior."
+            ],
+            "prerequisite_id": "operation.protected",
+            "reason_code": "OPERATION_REPORTED_OR_DOCUMENTED",
+            "status": "inferred"
+          },
+          {
+            "evidence_ids": [],
+            "limitations": [
+              "The profile names a privilege field; acceptance is unverified."
+            ],
+            "prerequisite_id": "convention.privilege_field",
+            "reason_code": "PROFILE_CONVENTION_ONLY",
+            "status": "inferred"
+          },
+          {
+            "evidence_ids": [
+              "EO-ccaed133ac6dd7a6"
+            ],
+            "limitations": [
+              "A reported or documented field may differ from deployed behavior."
+            ],
+            "prerequisite_id": "field.request.privilege",
+            "reason_code": "FIELD_REPORTED_OR_DOCUMENTED",
+            "status": "inferred"
+          },
+          {
+            "evidence_ids": [],
+            "limitations": [
+              "A configured final assertion is not a verified final effect."
+            ],
+            "prerequisite_id": "effect.final_confirmation",
+            "reason_code": "PROFILE_ASSERTION_ONLY",
+            "status": "inferred"
+          }
+        ]
+      },
+      {
+        "family": "multi_session_idor_read",
+        "prerequisites": [
+          {
+            "evidence_ids": [],
+            "limitations": [
+              "No route convention was supplied for this role."
+            ],
+            "prerequisite_id": "operation.register",
+            "reason_code": "PROFILE_ROUTE_UNAVAILABLE",
+            "status": "not_assessable"
+          },
+          {
+            "evidence_ids": [],
+            "limitations": [
+              "No route convention was supplied for this role."
+            ],
+            "prerequisite_id": "operation.login",
+            "reason_code": "PROFILE_ROUTE_UNAVAILABLE",
+            "status": "not_assessable"
+          },
+          {
+            "evidence_ids": [],
+            "limitations": [
+              "No route convention was supplied for this role."
+            ],
+            "prerequisite_id": "operation.create",
+            "reason_code": "PROFILE_ROUTE_UNAVAILABLE",
+            "status": "not_assessable"
+          },
+          {
+            "evidence_ids": [],
+            "limitations": [
+              "No route convention was supplied for this role."
+            ],
+            "prerequisite_id": "operation.object",
+            "reason_code": "PROFILE_ROUTE_UNAVAILABLE",
+            "status": "not_assessable"
+          },
+          {
+            "evidence_ids": [],
+            "limitations": [],
+            "prerequisite_id": "field.response.owner",
+            "reason_code": "PROFILE_FIELD_UNAVAILABLE",
+            "status": "not_assessable"
+          },
+          {
+            "evidence_ids": [],
+            "limitations": [
+              "Context references alone do not prove two ordinary principals."
+            ],
+            "prerequisite_id": "relationship.distinct_principals",
+            "reason_code": "PRINCIPAL_RELATIONSHIP_UNVERIFIED",
+            "status": "not_assessable"
+          },
+          {
+            "evidence_ids": [],
+            "limitations": [],
+            "prerequisite_id": "effect.final_confirmation",
+            "reason_code": "FINAL_ASSERTION_UNAVAILABLE",
+            "status": "not_assessable"
+          }
+        ]
+      }
+    ],
+    "expected_profile_routes": [
+      {
+        "method": "POST",
+        "role": "register",
+        "route": "/members/enroll"
+      },
+      {
+        "method": "POST",
+        "role": "login",
+        "route": "/identity/sessions"
+      },
+      {
+        "method": "GET",
+        "role": "protected",
+        "route": "/workspace/operations/overview"
+      }
+    ],
+    "status": "no_candidates"
+  },
+  "profile_load_started_at": "2026-12-23T05:54:46.887679+00:00",
+  "profile_name": "fixtures/phase12/membership-access-mass-assignment-profile.yaml",
+  "raw_scanner_artifact": {
+    "path": "katana.jsonl",
+    "record_count": 2,
+    "sha256": "8640cb28ccb85ad579291e715d9907ceb126ad9b58d7e393eb31a88bf0971cca"
+  },
+  "run_id": "1001f0c4-3c96-4590-88e5-b8a4528cef0e",
+  "schema_version": 1,
+  "scope_summary": {
+    "allowed_origin_count": 1,
+    "allowed_scanners": "all selected",
+    "audit_log_enabled": false,
+    "budget_exhausted": false,
+    "denied_path_count": 0,
+    "kill_switch_active": false,
+    "kill_switch_enabled": true,
+    "max_response_bytes": 8388608,
+    "max_run_seconds": 1800,
+    "max_total_response_bytes": 67108864,
+    "python_http_request_budget": 300,
+    "python_http_requests": 0,
+    "python_requests_per_second": 5.0,
+    "request_counts_by_component": {
+      "scanner:katana": 2
+    },
+    "request_ledger_events": [
+      {
+        "actor": "scanner:katana",
+        "blocked_ts": "2026-12-23T05:54:35.351174+00:00",
+        "bytes_in": 0,
+        "bytes_out": 0,
+        "component": "scanner:katana",
+        "counts_toward_budget": false,
+        "error": "ScopeViolation",
+        "event": "request_attempted",
+        "lifecycle": "attempted",
+        "method": "GET",
+        "outcome": "scope_denied",
+        "request_id": "92686f7d-5a30-4691-ba37-11207e04785a",
+        "run_id": "1001f0c4-3c96-4590-88e5-b8a4528cef0e",
+        "scanner_child_pid": 35547,
+        "target_fingerprint": "bf7e453680d4c370",
+        "ts": "2026-12-23T05:54:35.351097+00:00",
+        "url_or_route": "http://burpsuite:80/"
+      },
+      {
+        "actor": "scanner:katana",
+        "bytes_in": 0,
+        "bytes_out": 0,
+        "component": "scanner:katana",
+        "counts_toward_budget": false,
+        "event": "request_attempted",
+        "lifecycle": "attempted",
+        "method": "GET",
+        "outcome": "ok",
+        "request_id": "1db6dab5-a2d1-435a-bbd8-0baf9b17db34",
+        "run_id": "1001f0c4-3c96-4590-88e5-b8a4528cef0e",
+        "scanner_child_pid": 35547,
+        "target_fingerprint": "bf7e453680d4c370",
+        "ts": "2026-12-23T05:54:35.352677+00:00",
+        "url_or_route": "http://127.0.0.1:8784/"
+      },
+      {
+        "actor": "scanner:katana",
+        "bytes_in": 0,
+        "bytes_out": 0,
+        "component": "scanner:katana",
+        "counts_toward_budget": true,
+        "event": "request_dispatched",
+        "lifecycle": "dispatched",
+        "method": "GET",
+        "outcome": "ok",
+        "request_id": "1db6dab5-a2d1-435a-bbd8-0baf9b17db34",
+        "run_id": "1001f0c4-3c96-4590-88e5-b8a4528cef0e",
+        "scanner_child_pid": 35547,
+        "target_fingerprint": "bf7e453680d4c370",
+        "ts": "2026-12-23T05:54:35.352761+00:00",
+        "url_or_route": "http://127.0.0.1:8784/"
+      },
+      {
+        "actor": "scanner:katana",
+        "bytes_in": 421,
+        "bytes_out": 0,
+        "component": "scanner:katana",
+        "counts_toward_budget": false,
+        "event": "request_completed",
+        "lifecycle": "completed",
+        "method": "GET",
+        "outcome": "ok",
+        "request_id": "1db6dab5-a2d1-435a-bbd8-0baf9b17db34",
+        "run_id": "1001f0c4-3c96-4590-88e5-b8a4528cef0e",
+        "scanner_child_pid": 35547,
+        "status_code": 200,
+        "target_fingerprint": "bf7e453680d4c370",
+        "ts": "2026-12-23T05:54:35.354293+00:00",
+        "url_or_route": "http://127.0.0.1:8784/"
+      },
+      {
+        "actor": "scanner:katana",
+        "bytes_in": 0,
+        "bytes_out": 0,
+        "component": "scanner:katana",
+        "counts_toward_budget": false,
+        "event": "request_attempted",
+        "lifecycle": "attempted",
+        "method": "GET",
+        "outcome": "ok",
+        "request_id": "24b5ba6c-466a-4312-9301-54daec4fbc2e",
+        "run_id": "1001f0c4-3c96-4590-88e5-b8a4528cef0e",
+        "scanner_child_pid": 35547,
+        "target_fingerprint": "bf7e453680d4c370",
+        "ts": "2026-12-23T05:54:36.353848+00:00",
+        "url_or_route": "http://127.0.0.1:8784/workspace/operations/overview"
+      },
+      {
+        "actor": "scanner:katana",
+        "bytes_in": 0,
+        "bytes_out": 0,
+        "component": "scanner:katana",
+        "counts_toward_budget": true,
+        "event": "request_dispatched",
+        "lifecycle": "dispatched",
+        "method": "GET",
+        "outcome": "ok",
+        "request_id": "24b5ba6c-466a-4312-9301-54daec4fbc2e",
+        "run_id": "1001f0c4-3c96-4590-88e5-b8a4528cef0e",
+        "scanner_child_pid": 35547,
+        "target_fingerprint": "bf7e453680d4c370",
+        "ts": "2026-12-23T05:54:36.354244+00:00",
+        "url_or_route": "http://127.0.0.1:8784/workspace/operations/overview"
+      },
+      {
+        "actor": "scanner:katana",
+        "bytes_in": 28,
+        "bytes_out": 0,
+        "component": "scanner:katana",
+        "counts_toward_budget": false,
+        "event": "request_completed",
+        "lifecycle": "completed",
+        "method": "GET",
+        "outcome": "ok",
+        "request_id": "24b5ba6c-466a-4312-9301-54daec4fbc2e",
+        "run_id": "1001f0c4-3c96-4590-88e5-b8a4528cef0e",
+        "scanner_child_pid": 35547,
+        "status_code": 401,
+        "target_fingerprint": "bf7e453680d4c370",
+        "ts": "2026-12-23T05:54:36.358207+00:00",
+        "url_or_route": "http://127.0.0.1:8784/workspace/operations/overview"
+      }
+    ],
+    "request_ledger_schema_version": 1,
+    "request_ledger_status": "complete",
+    "requests_per_second": 5.0,
+    "run_id": "1001f0c4-3c96-4590-88e5-b8a4528cef0e",
+    "scanner_budget_exhausted": false,
+    "scanner_request_counts": {
+      "arjun": 0,
+      "ffuf": 0,
+      "katana": 2,
+      "nuclei": 0
+    },
+    "scanner_requests_per_second": {
+      "arjun": 5,
+      "ffuf": 5,
+      "katana": 5,
+      "nuclei": 20
+    },
+    "scanner_runs": [
+      {
+        "elapsed_seconds": 11.724,
+        "outcome": "completed",
+        "return_code": 0,
+        "scanner": "katana"
+      }
+    ],
+    "target_fingerprint": "bf7e453680d4c370",
+    "total_http_request_budget": 300,
+    "total_http_requests": 2,
+    "total_response_bytes": 449,
+    "validation_request_reserve": 0
+  },
+  "target_fingerprint": "bf7e453680d4c370",
+  "validation": {
+    "reason": "Every passive proposal is validation-ineligible until a reviewed recipe, scope review, intent review, and per-step approval exist.",
+    "requests_dispatched_after_discovery": 0,
+    "status": "not_run_no_candidates"
+  }
+}

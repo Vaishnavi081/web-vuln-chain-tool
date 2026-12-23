@@ -1,0 +1,474 @@
+{
+  "acquisition_started_at": "2026-12-23T05:57:35.643132+00:00",
+  "analysis": {
+    "omitted_rejections": 0,
+    "proposals": [],
+    "rejections": [
+      {
+        "family": "mass_assignment_to_admin",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-b931257810fb025a",
+          "EO-d7647c2334b7b03e"
+        ],
+        "operation_roles": [
+          [
+            "possible_registration",
+            "OP-cb1fe33517f7c145"
+          ],
+          [
+            "possible_login",
+            "OP-09f381cbfe431e9f"
+          ]
+        ],
+        "reason_codes": [
+          "PRIVILEGE_FIELD_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "mass_assignment_to_admin",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-b931257810fb025a",
+          "EO-d7647c2334b7b03e"
+        ],
+        "operation_roles": [
+          [
+            "possible_registration",
+            "OP-09f381cbfe431e9f"
+          ],
+          [
+            "possible_login",
+            "OP-cb1fe33517f7c145"
+          ]
+        ],
+        "reason_codes": [
+          "PRIVILEGE_FIELD_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "multi_session_idor_read",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-b931257810fb025a",
+          "EO-dff959937eff5b7d"
+        ],
+        "operation_roles": [
+          [
+            "possible_object_create",
+            "OP-cb1fe33517f7c145"
+          ],
+          [
+            "possible_object_read",
+            "OP-c723353a676f995c"
+          ]
+        ],
+        "reason_codes": [
+          "OBJECT_ID_FIELD_ABSENT",
+          "OWNER_FIELD_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "multi_session_idor_read",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-308f80b21a6703e4",
+          "EO-58c267449418d768",
+          "EO-b931257810fb025a"
+        ],
+        "operation_roles": [
+          [
+            "possible_object_create",
+            "OP-cb1fe33517f7c145"
+          ],
+          [
+            "possible_object_read",
+            "OP-cb449180c6534ca1"
+          ]
+        ],
+        "reason_codes": [
+          "OBJECT_ID_FIELD_ABSENT",
+          "OWNER_FIELD_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "multi_session_idor_read",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-d7647c2334b7b03e",
+          "EO-dff959937eff5b7d"
+        ],
+        "operation_roles": [
+          [
+            "possible_object_create",
+            "OP-09f381cbfe431e9f"
+          ],
+          [
+            "possible_object_read",
+            "OP-c723353a676f995c"
+          ]
+        ],
+        "reason_codes": [
+          "OBJECT_ID_FIELD_ABSENT",
+          "OWNER_FIELD_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "multi_session_idor_read",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-308f80b21a6703e4",
+          "EO-58c267449418d768",
+          "EO-d7647c2334b7b03e"
+        ],
+        "operation_roles": [
+          [
+            "possible_object_create",
+            "OP-09f381cbfe431e9f"
+          ],
+          [
+            "possible_object_read",
+            "OP-cb449180c6534ca1"
+          ]
+        ],
+        "reason_codes": [
+          "OBJECT_ID_FIELD_ABSENT",
+          "OWNER_FIELD_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      }
+    ]
+  },
+  "dropped_observation_count": 0,
+  "inventory": {
+    "operations": [
+      {
+        "contexts": [
+          {
+            "observation_id": "EO-dff959937eff5b7d",
+            "principal_ref": null,
+            "session_ref": null
+          }
+        ],
+        "method": "GET",
+        "observation_ids": [
+          "EO-dff959937eff5b7d"
+        ],
+        "operation_id": "OP-c723353a676f995c",
+        "origin": "http://127.0.0.1:8785",
+        "request_field_support": [],
+        "response_field_support": [],
+        "route_template": "/"
+      },
+      {
+        "contexts": [
+          {
+            "observation_id": "EO-b931257810fb025a",
+            "principal_ref": null,
+            "session_ref": null
+          }
+        ],
+        "method": "POST",
+        "observation_ids": [
+          "EO-b931257810fb025a"
+        ],
+        "operation_id": "OP-cb1fe33517f7c145",
+        "origin": "http://127.0.0.1:8785",
+        "request_field_support": [
+          {
+            "name": "handle",
+            "observation_ids": [
+              "EO-b931257810fb025a"
+            ]
+          },
+          {
+            "name": "passphrase",
+            "observation_ids": [
+              "EO-b931257810fb025a"
+            ]
+          }
+        ],
+        "response_field_support": [],
+        "route_template": "/identity/sessions"
+      },
+      {
+        "contexts": [
+          {
+            "observation_id": "EO-d7647c2334b7b03e",
+            "principal_ref": null,
+            "session_ref": null
+          }
+        ],
+        "method": "POST",
+        "observation_ids": [
+          "EO-d7647c2334b7b03e"
+        ],
+        "operation_id": "OP-09f381cbfe431e9f",
+        "origin": "http://127.0.0.1:8785",
+        "request_field_support": [
+          {
+            "name": "handle",
+            "observation_ids": [
+              "EO-d7647c2334b7b03e"
+            ]
+          },
+          {
+            "name": "membership.access",
+            "observation_ids": [
+              "EO-d7647c2334b7b03e"
+            ]
+          },
+          {
+            "name": "passphrase",
+            "observation_ids": [
+              "EO-d7647c2334b7b03e"
+            ]
+          }
+        ],
+        "response_field_support": [],
+        "route_template": "/members/enroll"
+      },
+      {
+        "contexts": [
+          {
+            "observation_id": "EO-308f80b21a6703e4",
+            "principal_ref": null,
+            "session_ref": null
+          },
+          {
+            "observation_id": "EO-58c267449418d768",
+            "principal_ref": null,
+            "session_ref": null
+          }
+        ],
+        "method": "GET",
+        "observation_ids": [
+          "EO-308f80b21a6703e4",
+          "EO-58c267449418d768"
+        ],
+        "operation_id": "OP-cb449180c6534ca1",
+        "origin": "http://127.0.0.1:8785",
+        "request_field_support": [],
+        "response_field_support": [
+          {
+            "name": "error",
+            "observation_ids": [
+              "EO-308f80b21a6703e4"
+            ]
+          }
+        ],
+        "route_template": "/workspace/operations/overview"
+      }
+    ]
+  },
+  "normalized_finding_count": 5,
+  "observation_count": 5,
+  "observations": [
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "response_status"
+      ],
+      "field_semantics": [],
+      "method": "GET",
+      "observation_id": "EO-dff959937eff5b7d",
+      "observation_mode": "scanner_output",
+      "observed_route": "/",
+      "operation_role": null,
+      "origin": "http://127.0.0.1:8785",
+      "principal_ref": null,
+      "request_fields": [],
+      "request_media_type": null,
+      "response_fields": [],
+      "response_media_type": "text/html",
+      "response_status": 200,
+      "route_template": "/",
+      "route_template_issue": null,
+      "session_ref": null,
+      "source": "katana",
+      "source_reference": "F-001",
+      "verification_state": "reported"
+    },
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "request_fields"
+      ],
+      "field_semantics": [],
+      "method": "POST",
+      "observation_id": "EO-d7647c2334b7b03e",
+      "observation_mode": "scanner_output",
+      "observed_route": "/members/enroll",
+      "operation_role": null,
+      "origin": "http://127.0.0.1:8785",
+      "principal_ref": null,
+      "request_fields": [
+        "handle",
+        "membership.access",
+        "passphrase"
+      ],
+      "request_media_type": null,
+      "response_fields": [],
+      "response_media_type": null,
+      "response_status": null,
+      "route_template": "/members/enroll",
+      "route_template_issue": null,
+      "session_ref": null,
+      "source": "katana_html",
+      "source_reference": "F-002",
+      "verification_state": "reported"
+    },
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "request_fields"
+      ],
+      "field_semantics": [],
+      "method": "POST",
+      "observation_id": "EO-b931257810fb025a",
+      "observation_mode": "scanner_output",
+      "observed_route": "/identity/sessions",
+      "operation_role": null,
+      "origin": "http://127.0.0.1:8785",
+      "principal_ref": null,
+      "request_fields": [
+        "handle",
+        "passphrase"
+      ],
+      "request_media_type": null,
+      "response_fields": [],
+      "response_media_type": null,
+      "response_status": null,
+      "route_template": "/identity/sessions",
+      "route_template_issue": null,
+      "session_ref": null,
+      "source": "katana_html",
+      "source_reference": "F-003",
+      "verification_state": "reported"
+    },
+    {
+      "evidence_kinds": [
+        "route",
+        "method"
+      ],
+      "field_semantics": [],
+      "method": "GET",
+      "observation_id": "EO-58c267449418d768",
+      "observation_mode": "scanner_output",
+      "observed_route": "/workspace/operations/overview",
+      "operation_role": null,
+      "origin": "http://127.0.0.1:8785",
+      "principal_ref": null,
+      "request_fields": [],
+      "request_media_type": null,
+      "response_fields": [],
+      "response_media_type": null,
+      "response_status": null,
+      "route_template": "/workspace/operations/overview",
+      "route_template_issue": null,
+      "session_ref": null,
+      "source": "katana_html",
+      "source_reference": "F-004",
+      "verification_state": "reported"
+    },
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "response_fields",
+        "response_status"
+      ],
+      "field_semantics": [],
+      "method": "GET",
+      "observation_id": "EO-308f80b21a6703e4",
+      "observation_mode": "scanner_output",
+      "observed_route": "/workspace/operations/overview",
+      "operation_role": null,
+      "origin": "http://127.0.0.1:8785",
+      "principal_ref": null,
+      "request_fields": [],
+      "request_media_type": null,
+      "response_fields": [
+        "error"
+      ],
+      "response_media_type": "application/json",
+      "response_status": 401,
+      "route_template": "/workspace/operations/overview",
+      "route_template_issue": null,
+      "session_ref": null,
+      "source": "katana",
+      "source_reference": "F-005",
+      "verification_state": "reported"
+    }
+  ],
+  "run_id": "b0b454ac-30f0-47f1-8cdf-8e6832ffbe29",
+  "scanner": "katana",
+  "scanner_raw_byte_count": 2832,
+  "scanner_raw_record_count": 2,
+  "scanner_raw_sha256": "63eebf917c4a41e1e279ca0e894d3111046e45cd59d680e7f4d9bee44aa0db7c",
+  "schema_version": 1,
+  "target_fingerprint": "c3469e7e2fbdc19f",
+  "unresolved_observation_ids": []
+}

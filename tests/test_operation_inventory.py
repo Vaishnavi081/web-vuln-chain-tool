@@ -41,6 +41,16 @@ def test_finding_adapter_keeps_metadata_and_omits_raw_values():
     assert "private-token" not in serialized
 
 
+def test_katana_derived_html_routes_keep_scanner_provenance():
+    finding = _finding("katana_html", "F-HTML", "POST", request_fields=("handle",))
+
+    observation = observation_from_finding(finding)
+
+    assert observation.source == "katana_html"
+    assert observation.observation_mode == "scanner_output"
+    assert observation.verification_state == "reported"
+
+
 def test_inventory_separates_methods_and_retains_field_provenance():
     get_observation = observation_from_finding(
         _finding("katana", "F-001", "GET", response_fields=("item.id",)),

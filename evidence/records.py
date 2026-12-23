@@ -116,7 +116,7 @@ def _names(*values: object) -> tuple[str, ...]:
 
 
 def _source_state(source: str) -> tuple[str, str]:
-    if source in _SCANNER_SOURCES:
+    if source in _SCANNER_SOURCES or source.startswith("katana_"):
         return "scanner_output", "reported"
     if source == "openapi":
         return "imported_documentation", "documented"

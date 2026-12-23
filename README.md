@@ -59,6 +59,9 @@ The request lifecycle ledger and measured kill-switch behavior are documented in
 The product-level boundary between scanner observations, operator profiles,
 deterministic contracts, and validation is assessed in
 [docs/full-pipeline-capability-assessment.md](docs/full-pipeline-capability-assessment.md).
+The profile-free scanner-to-candidate runner, ground truth, raw capture, frozen
+discovery output, and first live result are documented in
+[docs/live-candidate-discovery-evaluation-v1.md](docs/live-candidate-discovery-evaluation-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 
@@ -1076,6 +1079,37 @@ The live pipeline connects observed routes and operations to bounded contract
 checks. It carries extracted values between requests, records evidence from
 each step, and distinguishes an incomplete or failed probe from a chain whose
 final effect check passed.
+
+### Profile-free live candidate evaluation
+
+The evaluation runner preserves Katana JSONL, normalizes scanner findings, and
+freezes profile-independent passive candidate output before it loads the
+application profile. It then scores candidates against pre-existing ground
+truth, reports exact abstentions separately from misses, and assesses later
+profile binding. It sends no validation requests.
+
+The first controlled run retained all three labelled routes and required form
+fields, with 0 candidates and 1 explicit abstention. The nested field
+`membership.access` survives normalization but is not recognized by the current
+candidate heuristic. This identifies a discovery-stage limitation on the
+fixture. The report keeps its partial method-specific dispatch coverage and
+remaining stage limits visible.
+
+Start the existing loopback fixture in one terminal
+
+    python fixtures/phase12/membership_access_mass_assignment.py --port 8787
+
+Run the evaluator in another terminal with a new output directory
+
+    python benchmarking/live_candidate_discovery_eval.py \
+      --target http://127.0.0.1:8787 \
+      --ground-truth data/live_candidate_discovery_v1/membership_access_ground_truth.json \
+      --profile fixtures/phase12/membership-access-mass-assignment-profile.yaml \
+      --output-dir "data/live_candidate_discovery_v1/runs/repeat-$(date +%s)"
+
+The saved assessment separates passive route and form evidence from
+method-specific scanner dispatches. A full walkthrough and the first run's
+limitations are in the linked evaluation report above.
 
 
 ### Approve a referrer-policy check after scanning
