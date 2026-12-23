@@ -58,6 +58,47 @@ def test_e2_requires_explicit_independent_observation():
     assert assessment["review_requirements"] == []
 
 
+def test_nested_tenant_seven_observations_remain_e1_without_baseline_marker():
+    """Reproduce Phase 12 E1 from sanitized event shape, with no grade changes."""
+    events = [
+        {"ok": True, "status_code": 201,
+         "assertions": [{"name": "status_in", "passed": True, "strength": "weak"}]},
+        {"ok": True, "status_code": 200,
+         "assertions": [{"name": "status", "passed": True, "strength": "weak"}]},
+        {"ok": True, "status_code": 201,
+         "assertions": [{"name": "json_equals", "passed": True, "strength": "strong"}]},
+        {"ok": True, "status_code": 200,
+         "assertions": [{"name": "json_equals", "passed": True, "strength": "strong"}]},
+        {"ok": True, "status_code": 201,
+         "assertions": [{"name": "status_in", "passed": True, "strength": "weak"}]},
+        {"ok": True, "status_code": 200,
+         "assertions": [{"name": "status", "passed": True, "strength": "weak"}]},
+        {"ok": True, "status_code": 200, "confirmation_ok": True,
+         "assertions": [{"name": "status", "passed": True, "strength": "weak"}],
+         "confirmation_assertions": [
+             {"name": "json_equals", "passed": True, "strength": "strong"},
+             {"name": "json_not_equals", "passed": True, "strength": "strong"},
+         ]},
+    ]
+    assessment = evidence_assessment(events, status="confirmed")
+    assert len(events) == 7
+    assert assessment["grade"] == "E1"
+    assert assessment["strong_assertions"] == 4
+    assert assessment["corroborated"] is False
+    assert "an independent corroborating observation" in assessment["review_requirements"]
+
+
+def test_unauthenticated_401_same_resource_baseline_is_eligible_corroboration():
+    final_effect = {"ok": True, "status_code": 200, "confirmation_ok": True,
+                    "confirmation_assertions": [{"name": "json_not_equals", "passed": True,
+                                                 "strength": "strong"}]}
+    unauthenticated = {"ok": True, "status_code": 401, "baseline": True,
+                       "independent_observation": True}
+    assessment = evidence_assessment([final_effect, unauthenticated])
+    assert assessment["grade"] == "E2"
+    assert assessment["corroborated"] is True
+
+
 def test_hypothesis_report_exposes_review_fields():
     hypothesis = Hypothesis("example", [], "", status="confirmed", evidence=[{
         "ok": True, "assertions": [{"name": "status_in", "passed": True, "strength": "weak"}],
