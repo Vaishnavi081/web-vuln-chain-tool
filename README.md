@@ -65,6 +65,9 @@ discovery output, and first live result are documented in
 The profile-free privilege-field comparison across deterministic discovery,
 AI-only proposals, and local retrieval is documented in
 [docs/privilege-semantic-comparison-v1.md](docs/privilege-semantic-comparison-v1.md).
+The factorized v2 research design separates field meaning, directed workflow
+evidence, security-effect claims, and offline retrieval scoring in
+[docs/privilege-semantic-factorized-evaluation-v2.md](docs/privilege-semantic-factorized-evaluation-v2.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

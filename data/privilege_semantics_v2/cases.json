@@ -1,0 +1,35 @@
+{
+  "schema_version": 2,
+  "dataset_id": "privilege-semantics-factorized-v2",
+  "scope": "research_only_no_live_pipeline_integration",
+  "base_dataset": "data/privilege_semantics_v1/cases.json",
+  "cases": [
+    {"case_id": "live_membership_access_03", "base_case_id": "live_membership_access_03", "observed_field_context": []},
+    {"case_id": "synthetic_nested_entitlements_positive", "base_case_id": "synthetic_nested_entitlements_positive", "observed_field_context": [{"route": "/accounts/enroll", "field": "account.entitlements.level", "label": "Workspace access tier"}]},
+    {"case_id": "synthetic_flat_role_positive", "base_case_id": "synthetic_flat_role_positive", "observed_field_context": [{"route": "/accounts", "field": "role", "label": "Account role"}]},
+    {"case_id": "synthetic_nested_notification_negative", "base_case_id": "synthetic_nested_notification_negative", "observed_field_context": [{"route": "/members/enroll", "field": "preferences.notifications.permission", "label": "Email notification preference"}]},
+    {"case_id": "synthetic_role_display_negative", "base_case_id": "synthetic_role_display_negative", "observed_field_context": [{"route": "/profiles/preferences", "field": "role", "label": "Public profile display label"}]},
+    {"case_id": "synthetic_incomplete_registration_fields", "base_case_id": "synthetic_incomplete_registration_fields", "observed_field_context": []},
+    {"case_id": "synthetic_ambiguous_authentication_target", "base_case_id": "synthetic_ambiguous_authentication_target", "observed_field_context": [{"route": "/members/enroll", "field": "membership.access", "label": "Membership access"}]},
+    {
+      "case_id": "synthetic_workflow_evidence_supported",
+      "evidence_class": "constructed_recorded_transaction_metadata",
+      "observed_field_context": [{"route": "/accounts/enroll", "field": "membership.access", "label": "Workspace access tier"}],
+      "observations": [
+        {"finding_id": "F-261", "route": "/accounts/enroll", "method": "POST", "request_fields": ["email", "passphrase", "membership.access"], "response_fields": ["account.reference"]},
+        {"finding_id": "F-262", "route": "/identity/sessions", "method": "POST", "request_fields": ["email", "passphrase", "account.reference"], "response_fields": ["session.token"]}
+      ],
+      "dependency": {"producer_route": "/accounts/enroll", "consumer_route": "/identity/sessions", "field": "account.reference", "dependency_id": "DC-EVAL-001", "capture_order_relation": "producer_before_consumer"}
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_contradicts_direction",
+      "evidence_class": "constructed_recorded_transaction_metadata",
+      "observed_field_context": [{"route": "/members/enroll", "field": "membership.access", "label": "Membership access"}],
+      "observations": [
+        {"finding_id": "F-271", "route": "/members/enroll", "method": "POST", "request_fields": ["email", "passphrase", "membership.access", "session.challenge"], "response_fields": ["account.reference"]},
+        {"finding_id": "F-272", "route": "/identity/sessions", "method": "POST", "request_fields": ["email", "passphrase"], "response_fields": ["session.challenge"]}
+      ],
+      "dependency": {"producer_route": "/identity/sessions", "consumer_route": "/members/enroll", "field": "session.challenge", "dependency_id": "DC-EVAL-002", "capture_order_relation": "producer_before_consumer"}
+    }
+  ]
+}

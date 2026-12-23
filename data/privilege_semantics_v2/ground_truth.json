@@ -1,0 +1,53 @@
+{
+  "schema_version": 2,
+  "dataset_id": "privilege-semantics-factorized-v2-ground-truth",
+  "prepared_before_model_evaluation": true,
+  "provenance": "The captured live label is grounded in existing fixture behavior. Constructed cases are stipulated research scenarios and recorded-dependency examples, not executed application outcomes.",
+  "labels": {
+    "live_membership_access_03": {
+      "field_labels": [{"route": "/members/enroll", "field": "membership.access", "classification": "authorization_related_possible"}],
+      "workflow_assessments": [{"source_routes": ["/members/enroll"], "target_routes": ["/identity/sessions"], "assessment": "possible"}],
+      "security_effect_status": "unobserved"
+    },
+    "synthetic_nested_entitlements_positive": {
+      "field_labels": [{"route": "/accounts/enroll", "field": "account.entitlements.level", "classification": "authorization_related_possible"}],
+      "workflow_assessments": [{"source_routes": ["/accounts/enroll"], "target_routes": ["/sessions"], "assessment": "possible"}],
+      "security_effect_status": "unobserved"
+    },
+    "synthetic_flat_role_positive": {
+      "field_labels": [{"route": "/accounts", "field": "role", "classification": "authorization_related_possible"}],
+      "workflow_assessments": [{"source_routes": ["/accounts"], "target_routes": ["/identity"], "assessment": "possible"}],
+      "security_effect_status": "unobserved"
+    },
+    "synthetic_nested_notification_negative": {
+      "field_labels": [{"route": "/members/enroll", "field": "preferences.notifications.permission", "classification": "non_authorization"}],
+      "workflow_assessments": [{"source_routes": ["/members/enroll"], "target_routes": ["/identity/sessions"], "assessment": "possible"}],
+      "security_effect_status": "unobserved"
+    },
+    "synthetic_role_display_negative": {
+      "field_labels": [{"route": "/profiles/preferences", "field": "role", "classification": "non_authorization"}],
+      "workflow_assessments": [{"source_routes": ["/profiles/preferences"], "target_routes": ["/profiles/session-preview"], "assessment": "insufficient"}],
+      "security_effect_status": "unobserved"
+    },
+    "synthetic_incomplete_registration_fields": {
+      "field_labels": [],
+      "workflow_assessments": [{"source_routes": ["/members/enroll"], "target_routes": ["/identity/sessions"], "assessment": "possible"}],
+      "security_effect_status": "unobserved"
+    },
+    "synthetic_ambiguous_authentication_target": {
+      "field_labels": [{"route": "/members/enroll", "field": "membership.access", "classification": "authorization_related_possible"}],
+      "workflow_assessments": [{"source_routes": ["/members/enroll"], "target_routes": ["/api/session", "/identity/sessions"], "assessment": "ambiguous"}],
+      "security_effect_status": "unobserved"
+    },
+    "synthetic_workflow_evidence_supported": {
+      "field_labels": [{"route": "/accounts/enroll", "field": "membership.access", "classification": "authorization_related_possible"}],
+      "workflow_assessments": [{"source_routes": ["/accounts/enroll"], "target_routes": ["/identity/sessions"], "assessment": "evidence_supported"}],
+      "security_effect_status": "unobserved"
+    },
+    "synthetic_workflow_evidence_contradicts_direction": {
+      "field_labels": [{"route": "/members/enroll", "field": "membership.access", "classification": "authorization_related_possible"}],
+      "workflow_assessments": [{"source_routes": ["/members/enroll"], "target_routes": ["/identity/sessions"], "assessment": "contradicted"}],
+      "security_effect_status": "unobserved"
+    }
+  }
+}

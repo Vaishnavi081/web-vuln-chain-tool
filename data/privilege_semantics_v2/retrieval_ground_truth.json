@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "dataset_id": "privilege-semantics-factorized-v2-retrieval-judgments",
+  "prepared_before_model_evaluation": true,
+  "provenance": "Research judgments for document usefulness to field interpretation, prepared from case descriptions before any v2 provider evaluation. Grades are 3 directly relevant, 2 useful contextual guidance, and 1 weakly relevant. These judgments evaluate retrieval coverage only and do not establish application behavior.",
+  "cases": {
+    "live_membership_access_03": {
+      "DOC-OWASP-MASS-ASSIGNMENT": 3,
+      "DOC-OWASP-API3-PROPERTY-AUTH": 2,
+      "DOC-REVIEWED-NESTED-INPUT-EXAMPLE": 3,
+      "DOC-REVIEWED-EVIDENCE-BOUNDARY": 1
+    },
+    "synthetic_nested_entitlements_positive": {
+      "DOC-OWASP-MASS-ASSIGNMENT": 3,
+      "DOC-OWASP-API3-PROPERTY-AUTH": 3,
+      "DOC-REVIEWED-NESTED-INPUT-EXAMPLE": 3,
+      "DOC-REVIEWED-EVIDENCE-BOUNDARY": 1
+    },
+    "synthetic_flat_role_positive": {
+      "DOC-OWASP-MASS-ASSIGNMENT": 3,
+      "DOC-OWASP-API3-PROPERTY-AUTH": 2,
+      "DOC-REVIEWED-EVIDENCE-BOUNDARY": 1
+    },
+    "synthetic_nested_notification_negative": {
+      "DOC-REVIEWED-CONTEXT-NEGATIVE": 3,
+      "DOC-REVIEWED-EVIDENCE-BOUNDARY": 2,
+      "DOC-OWASP-API3-PROPERTY-AUTH": 1
+    },
+    "synthetic_role_display_negative": {
+      "DOC-REVIEWED-CONTEXT-NEGATIVE": 3,
+      "DOC-REVIEWED-EVIDENCE-BOUNDARY": 2
+    },
+    "synthetic_incomplete_registration_fields": {},
+    "synthetic_ambiguous_authentication_target": {
+      "DOC-REVIEWED-EVIDENCE-BOUNDARY": 3,
+      "DOC-REVIEWED-CONTEXT-NEGATIVE": 1
+    },
+    "synthetic_workflow_evidence_supported": {
+      "DOC-OWASP-MASS-ASSIGNMENT": 3,
+      "DOC-OWASP-API3-PROPERTY-AUTH": 2,
+      "DOC-REVIEWED-NESTED-INPUT-EXAMPLE": 3,
+      "DOC-REVIEWED-EVIDENCE-BOUNDARY": 2
+    },
+    "synthetic_workflow_evidence_contradicts_direction": {
+      "DOC-OWASP-MASS-ASSIGNMENT": 3,
+      "DOC-OWASP-API3-PROPERTY-AUTH": 2,
+      "DOC-REVIEWED-NESTED-INPUT-EXAMPLE": 3,
+      "DOC-REVIEWED-EVIDENCE-BOUNDARY": 2
+    }
+  }
+}
