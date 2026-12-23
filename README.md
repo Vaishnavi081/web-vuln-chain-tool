@@ -109,6 +109,11 @@ A paired body, timestamp, request-spacing, duplicate-consumer, and header
 robustness evaluation, with a second independent export-ticket workflow, is
 recorded in
 [docs/passive-har-capture-robustness-v1.md](docs/passive-har-capture-robustness-v1.md).
+The precision-aware timing revision and authenticated-principal evidence test
+are documented in
+[docs/passive-har-timing-and-principal-context-v1.md](docs/passive-har-timing-and-principal-context-v1.md).
+The revised timing metrics are saved in
+[data/passive_har_capture_robustness_v2/results.json](data/passive_har_capture_robustness_v2/results.json).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

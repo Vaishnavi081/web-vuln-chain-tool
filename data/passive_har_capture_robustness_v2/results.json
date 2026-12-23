@@ -1,0 +1,443 @@
+{
+  "candidate_logic_changed": false,
+  "capture_entries": 4,
+  "capture_secrets_written_to_report": false,
+  "captured_response_statuses": [
+    201,
+    200,
+    201,
+    200
+  ],
+  "evaluation": "passive_har_capture_robustness_v2",
+  "fixture": "fixtures/positive_chain/server.py",
+  "independent_workflow": {
+    "candidate_count": 1,
+    "candidate_details": [
+      {
+        "family": "multi_session_idor_read",
+        "principal_context_relation": "unknown",
+        "reason_codes": [
+          "OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED",
+          "FINAL_EFFECT_UNVERIFIED"
+        ],
+        "resource_relationship_status": "unknown",
+        "status": "incomplete",
+        "validation_dispatched": false,
+        "validation_eligible": false
+      }
+    ],
+    "correlation_status_counts": {
+      "unique_temporal_recurrence": 1
+    },
+    "correlations": [
+      {
+        "capture_order_relation": "producer_before_consumer",
+        "consumer_started_at": "2026-12-23T11:35:48.529829Z",
+        "participants": [
+          {
+            "entry_index": 0,
+            "location": "response_json:/handoff/ticket",
+            "role": "producer_response"
+          },
+          {
+            "entry_index": 1,
+            "location": "request_path_segment[3]",
+            "role": "consumer_request"
+          }
+        ],
+        "producer_completed_at": "2026-12-23T11:35:48.474817Z",
+        "producer_started_at": "2026-12-23T11:35:48.472817Z",
+        "status": "unique_temporal_recurrence"
+      }
+    ],
+    "dependency_candidate_count": 1,
+    "entry_count": 2,
+    "matched_values_retained": false,
+    "name": "independent_export_ticket_workflow",
+    "principal_context_available_observation_count": 0,
+    "reported_candidate_count": 1,
+    "representation_change": "Second fixture with a prepare response ticket consumed in a later download path.",
+    "resource_identity_evidence_count": 0,
+    "validation_requests_dispatched": 0
+  },
+  "independent_workflow_fixture": "fixtures/phase12/export_ticket_handoff.py",
+  "profile_used": false,
+  "scanner_used": false,
+  "schema_version": 2,
+  "target_scope": "127.0.0.1 loopback only",
+  "validation_used": false,
+  "variants": [
+    {
+      "candidate_count": 1,
+      "candidate_details": [
+        {
+          "family": "multi_session_idor_read",
+          "principal_context_relation": "unknown",
+          "reason_codes": [
+            "OBJECT_AND_OWNER_EVIDENCE",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship_status": "unknown",
+          "status": "incomplete",
+          "validation_dispatched": false,
+          "validation_eligible": false
+        }
+      ],
+      "correlation_status_counts": {
+        "ambiguous_multiple_producers": 1
+      },
+      "correlations": [
+        {
+          "capture_order_relation": "uncertain",
+          "consumer_started_at": "2026-12-23T11:35:48.412444Z",
+          "participants": [
+            {
+              "entry_index": 2,
+              "location": "response_json:/id",
+              "role": "producer_response"
+            },
+            {
+              "entry_index": 3,
+              "location": "response_json:/id",
+              "role": "producer_response"
+            },
+            {
+              "entry_index": 3,
+              "location": "request_path_segment[2]",
+              "role": "consumer_request"
+            }
+          ],
+          "producer_completed_at": "2026-12-23T11:35:48.357216Z",
+          "producer_started_at": "2026-12-23T11:35:48.356216Z",
+          "status": "ambiguous_multiple_producers"
+        }
+      ],
+      "dependency_candidate_count": 0,
+      "entry_count": 4,
+      "matched_values_retained": false,
+      "name": "captured_full_response_body",
+      "principal_context_available_observation_count": 0,
+      "reported_candidate_count": 1,
+      "representation_change": "Original capture with the protected GET response body retained.",
+      "resource_identity_evidence_count": 0,
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 1,
+      "candidate_details": [
+        {
+          "family": "multi_session_idor_read",
+          "principal_context_relation": "unknown",
+          "reason_codes": [
+            "OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship_status": "unknown",
+          "status": "incomplete",
+          "validation_dispatched": false,
+          "validation_eligible": false
+        }
+      ],
+      "correlation_status_counts": {
+        "unique_temporal_recurrence": 1
+      },
+      "correlations": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_started_at": "2026-12-23T11:35:48.412444Z",
+          "participants": [
+            {
+              "entry_index": 2,
+              "location": "response_json:/id",
+              "role": "producer_response"
+            },
+            {
+              "entry_index": 3,
+              "location": "request_path_segment[2]",
+              "role": "consumer_request"
+            }
+          ],
+          "producer_completed_at": "2026-12-23T11:35:48.357216Z",
+          "producer_started_at": "2026-12-23T11:35:48.356216Z",
+          "status": "unique_temporal_recurrence"
+        }
+      ],
+      "dependency_candidate_count": 1,
+      "entry_count": 4,
+      "matched_values_retained": false,
+      "name": "captured_get_body_omitted",
+      "principal_context_available_observation_count": 0,
+      "reported_candidate_count": 1,
+      "representation_change": "Same capture with only the protected GET response body omitted.",
+      "resource_identity_evidence_count": 0,
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 1,
+      "candidate_details": [
+        {
+          "family": "multi_session_idor_read",
+          "principal_context_relation": "unknown",
+          "reason_codes": [
+            "OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship_status": "unknown",
+          "status": "incomplete",
+          "validation_dispatched": false,
+          "validation_eligible": false
+        }
+      ],
+      "correlation_status_counts": {
+        "unique_temporal_recurrence": 1
+      },
+      "correlations": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_started_at": "2026-12-23T11:35:48.412444Z",
+          "participants": [
+            {
+              "entry_index": 2,
+              "location": "response_json:/id",
+              "role": "producer_response"
+            },
+            {
+              "entry_index": 3,
+              "location": "request_path_segment[2]",
+              "role": "consumer_request"
+            }
+          ],
+          "producer_completed_at": "2026-12-23T11:35:48.357216Z",
+          "producer_started_at": "2026-12-23T11:35:48.356216Z",
+          "status": "unique_temporal_recurrence"
+        }
+      ],
+      "dependency_candidate_count": 1,
+      "entry_count": 4,
+      "matched_values_retained": false,
+      "name": "authorization_headers_omitted",
+      "principal_context_available_observation_count": 0,
+      "reported_candidate_count": 1,
+      "representation_change": "Same body-redacted capture with Authorization header values and names removed.",
+      "resource_identity_evidence_count": 0,
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 0,
+      "candidate_details": [],
+      "correlation_status_counts": {
+        "ambiguous_multiple_consumers": 1
+      },
+      "correlations": [
+        {
+          "capture_order_relation": "uncertain",
+          "consumer_started_at": "2026-12-23T11:35:48.412444Z",
+          "participants": [
+            {
+              "entry_index": 2,
+              "location": "response_json:/id",
+              "role": "producer_response"
+            },
+            {
+              "entry_index": 3,
+              "location": "request_path_segment[2]",
+              "role": "consumer_request"
+            },
+            {
+              "entry_index": 4,
+              "location": "request_path_segment[2]",
+              "role": "consumer_request"
+            }
+          ],
+          "producer_completed_at": "2026-12-23T11:35:48.357216Z",
+          "producer_started_at": "2026-12-23T11:35:48.356216Z",
+          "status": "ambiguous_multiple_consumers"
+        }
+      ],
+      "dependency_candidate_count": 0,
+      "entry_count": 5,
+      "matched_values_retained": false,
+      "name": "duplicate_read_consumer",
+      "principal_context_available_observation_count": 0,
+      "reported_candidate_count": 0,
+      "representation_change": "Same body-redacted capture with a second read occurrence for the same identifier.",
+      "resource_identity_evidence_count": 0,
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 1,
+      "candidate_details": [
+        {
+          "family": "multi_session_idor_read",
+          "principal_context_relation": "unknown",
+          "reason_codes": [
+            "OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship_status": "unknown",
+          "status": "incomplete",
+          "validation_dispatched": false,
+          "validation_eligible": false
+        }
+      ],
+      "correlation_status_counts": {
+        "unique_temporal_recurrence": 1
+      },
+      "correlations": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_started_at": "2026-12-23T11:35:48.021200Z",
+          "participants": [
+            {
+              "entry_index": 2,
+              "location": "response_json:/id",
+              "role": "producer_response"
+            },
+            {
+              "entry_index": 3,
+              "location": "request_path_segment[2]",
+              "role": "consumer_request"
+            }
+          ],
+          "producer_completed_at": "2026-12-23T11:35:48.021100Z",
+          "producer_started_at": "2026-12-23T11:35:48.020100Z",
+          "status": "unique_temporal_recurrence"
+        }
+      ],
+      "dependency_candidate_count": 1,
+      "entry_count": 4,
+      "matched_values_retained": false,
+      "name": "microsecond_nonoverlap",
+      "principal_context_available_observation_count": 0,
+      "reported_candidate_count": 1,
+      "representation_change": "Body-redacted evidence with a 1.1 ms producer-to-consumer gap and microsecond timestamps.",
+      "resource_identity_evidence_count": 0,
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 0,
+      "candidate_details": [],
+      "correlation_status_counts": {
+        "temporal_order_indeterminate": 1
+      },
+      "correlations": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_started_at": "2026-12-23T11:35:48.021000Z",
+          "participants": [
+            {
+              "entry_index": 2,
+              "location": "response_json:/id",
+              "role": "producer_response"
+            },
+            {
+              "entry_index": 3,
+              "location": "request_path_segment[2]",
+              "role": "consumer_request"
+            }
+          ],
+          "producer_completed_at": "2026-12-23T11:35:48.021000Z",
+          "producer_started_at": "2026-12-23T11:35:48.020000Z",
+          "status": "temporal_order_indeterminate"
+        }
+      ],
+      "dependency_candidate_count": 0,
+      "entry_count": 4,
+      "matched_values_retained": false,
+      "name": "millisecond_rounding_boundary",
+      "principal_context_available_observation_count": 0,
+      "reported_candidate_count": 0,
+      "representation_change": "The same timeline rounded to milliseconds, making producer completion equal consumer start.",
+      "resource_identity_evidence_count": 0,
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 0,
+      "candidate_details": [],
+      "correlation_status_counts": {
+        "temporal_overlap": 1
+      },
+      "correlations": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_started_at": "2026-12-23T11:35:48.020500Z",
+          "participants": [
+            {
+              "entry_index": 2,
+              "location": "response_json:/id",
+              "role": "producer_response"
+            },
+            {
+              "entry_index": 3,
+              "location": "request_path_segment[2]",
+              "role": "consumer_request"
+            }
+          ],
+          "producer_completed_at": "2026-12-23T11:35:48.021000Z",
+          "producer_started_at": "2026-12-23T11:35:48.020000Z",
+          "status": "temporal_overlap"
+        }
+      ],
+      "dependency_candidate_count": 0,
+      "entry_count": 4,
+      "matched_values_retained": false,
+      "name": "rapid_request_spacing",
+      "principal_context_available_observation_count": 0,
+      "reported_candidate_count": 0,
+      "representation_change": "Body-redacted evidence with 0.5 ms between the producer and consumer starts.",
+      "resource_identity_evidence_count": 0,
+      "validation_requests_dispatched": 0
+    },
+    {
+      "candidate_count": 1,
+      "candidate_details": [
+        {
+          "family": "multi_session_idor_read",
+          "principal_context_relation": "unknown",
+          "reason_codes": [
+            "OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED",
+            "FINAL_EFFECT_UNVERIFIED"
+          ],
+          "resource_relationship_status": "unknown",
+          "status": "incomplete",
+          "validation_dispatched": false,
+          "validation_eligible": false
+        }
+      ],
+      "correlation_status_counts": {
+        "unique_temporal_recurrence": 1
+      },
+      "correlations": [
+        {
+          "capture_order_relation": "producer_before_consumer",
+          "consumer_started_at": "2026-12-23T11:35:48.250000Z",
+          "participants": [
+            {
+              "entry_index": 2,
+              "location": "response_json:/id",
+              "role": "producer_response"
+            },
+            {
+              "entry_index": 3,
+              "location": "request_path_segment[2]",
+              "role": "consumer_request"
+            }
+          ],
+          "producer_completed_at": "2026-12-23T11:35:48.201000Z",
+          "producer_started_at": "2026-12-23T11:35:48.200000Z",
+          "status": "unique_temporal_recurrence"
+        }
+      ],
+      "dependency_candidate_count": 1,
+      "entry_count": 4,
+      "matched_values_retained": false,
+      "name": "spaced_requests",
+      "principal_context_available_observation_count": 0,
+      "reported_candidate_count": 1,
+      "representation_change": "Body-redacted evidence with 50 ms between the producer and consumer starts.",
+      "resource_identity_evidence_count": 0,
+      "validation_requests_dispatched": 0
+    }
+  ],
+  "workflow": "single-principal object create followed by read"
+}

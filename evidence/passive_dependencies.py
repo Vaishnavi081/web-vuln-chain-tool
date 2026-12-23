@@ -115,6 +115,7 @@ class _EntryTiming:
     completed: datetime | None
     started_text: str | None
     completed_text: str | None
+    start_uncertainty: timedelta = timedelta(0)
 
 
 def _reference_value(value: object) -> str | None:
@@ -227,6 +228,17 @@ def _parse_timestamp(value: object) -> datetime | None:
     return parsed
 
 
+def _timestamp_resolution(value: object) -> timedelta:
+    """Conservatively bound timestamp quantization from its serialized precision."""
+    if not isinstance(value, str):
+        return timedelta(0)
+    match = re.search(r"T\d{2}:\d{2}:\d{2}(?:[.,](\d+))?", value)
+    if match is None or match.group(1) is None:
+        return timedelta(seconds=1)
+    digits = min(len(match.group(1)), 6)
+    return timedelta(microseconds=10 ** (6 - digits))
+
+
 def _entry_timing(entry: object) -> _EntryTiming:
     if not isinstance(entry, dict):
         return _EntryTiming(None, None, None, None)
@@ -244,6 +256,7 @@ def _entry_timing(entry: object) -> _EntryTiming:
         completed,
         started.isoformat().replace("+00:00", "Z") if started else None,
         completed_text,
+        _timestamp_resolution(started_text) if started is not None else timedelta(0),
     )
 
 
@@ -260,15 +273,31 @@ def _correlation_status(producer: _Occurrence, consumer: _Occurrence,
                         consumer_timing: _EntryTiming) -> tuple[str, str]:
     order = _capture_order_relation(producer.entry_index, consumer.entry_index)
     if producer_timing.started is not None and consumer_timing.started is not None:
-        if consumer_timing.started <= producer_timing.started:
+        producer_start_earliest = producer_timing.started - producer_timing.start_uncertainty
+        consumer_start_latest = consumer_timing.started + consumer_timing.start_uncertainty
+        if consumer_start_latest < producer_start_earliest:
             return "entry_order_conflict", order
         if producer_timing.completed is None:
             return "timestamp_completion_unknown", order
-        if producer_timing.completed < consumer_timing.started:
+        producer_completion_latest = (
+            producer_timing.completed + producer_timing.start_uncertainty
+        )
+        producer_completion_earliest = (
+            producer_timing.completed - producer_timing.start_uncertainty
+        )
+        consumer_start_earliest = (
+            consumer_timing.started - consumer_timing.start_uncertainty
+        )
+        if producer_completion_latest < consumer_start_earliest:
             status = ("unique_temporal_recurrence" if order == "producer_before_consumer"
                       else "timestamp_supported_array_order_conflict")
             return status, order
-        return "temporal_overlap", order
+        consumer_start_latest = (
+            consumer_timing.started + consumer_timing.start_uncertainty
+        )
+        if producer_completion_earliest > consumer_start_latest:
+            return "temporal_overlap", order
+        return "temporal_order_indeterminate", order
     if order == "producer_before_consumer":
         return "capture_order_only", order
     return "entry_order_conflict", order

@@ -21,7 +21,7 @@ def test_cli_har_input_report_explains_value_flow_and_unresolved_evidence(tmp_pa
                     "version": "1.2",
                     "entries": [
                         {
-                            "startedDateTime": "2026-12-23T10:00:00Z",
+                            "startedDateTime": "2026-12-23T10:00:00.000000Z",
                             "time": 10,
                             "request": {
                                 "method": "POST",
@@ -38,7 +38,7 @@ def test_cli_har_input_report_explains_value_flow_and_unresolved_evidence(tmp_pa
                             },
                         },
                         {
-                            "startedDateTime": "2026-12-23T10:00:01Z",
+                            "startedDateTime": "2026-12-23T10:00:01.000000Z",
                             "time": 20,
                             "request": {
                                 "method": "GET",
@@ -125,7 +125,7 @@ def test_main_cli_embeds_passive_har_report_without_sending_candidate_to_validat
                     "version": "1.2",
                     "entries": [
                         {
-                            "startedDateTime": "2026-12-23T10:00:00Z",
+                            "startedDateTime": "2026-12-23T10:00:00.000000Z",
                             "time": 10,
                             "request": {
                                 "method": "POST",
@@ -142,7 +142,7 @@ def test_main_cli_embeds_passive_har_report_without_sending_candidate_to_validat
                             },
                         },
                         {
-                            "startedDateTime": "2026-12-23T10:00:01Z",
+                            "startedDateTime": "2026-12-23T10:00:01.000000Z",
                             "time": 20,
                             "request": {
                                 "method": "GET",

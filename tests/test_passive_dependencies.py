@@ -1,9 +1,12 @@
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
+import hmac
+import http.client
 import json
 from pathlib import Path
+import secrets
 from threading import Thread
-from time import sleep
+from time import perf_counter, sleep
 from urllib.request import Request, urlopen
 
 from evidence.passive_dependencies import (
@@ -14,6 +17,7 @@ from evidence.candidates import analyze_passive_candidates
 from evidence.records import build_operation_inventory
 from evidence.relationships import build_resource_relationship_model
 from fixtures.phase12.export_ticket_handoff import ExportTicketServer
+from fixtures.phase12.tenant_membership_idor import TenantMembershipIdorServer
 from normalize.imported_specs import import_har
 
 
@@ -55,32 +59,29 @@ def test_unique_response_to_path_is_a_candidate_without_resource_identity_claim(
     assert "obj-K7P4" not in json.dumps(asdict(result), sort_keys=True)
 
 
-def test_independent_export_ticket_workflow_reaches_normal_candidate_api(tmp_path):
+def test_export_ticket_value_flow_does_not_infer_authenticated_principals(tmp_path):
     server = ExportTicketServer(("127.0.0.1", 0))
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     entries = []
     try:
         origin = f"http://127.0.0.1:{server.server_port}"
-        for method, route, principal in (("POST", "/exports/prepare", "P-exporter"),):
+        for method, route in (("POST", "/exports/prepare"),):
             started = datetime.now(timezone.utc)
-            with urlopen(Request(origin + route, method=method,
-                                 headers={"X-Capture-Principal": principal}), timeout=2) as response:
+            with urlopen(Request(origin + route, method=method), timeout=2) as response:
                 status = response.status
                 body = response.read().decode()
             completed = datetime.now(timezone.utc)
-            entries.append((method, origin + route, status, body, started, completed, principal))
+            entries.append((method, origin + route, status, body, started, completed))
         ticket = json.loads(entries[0][3])["handoff"]["ticket"]
         sleep(0.01)
         route = f"/exports/download/{ticket}"
         started = datetime.now(timezone.utc)
-        with urlopen(Request(origin + route, method="GET",
-                             headers={"X-Capture-Principal": "P-recipient"}), timeout=2) as response:
+        with urlopen(Request(origin + route, method="GET"), timeout=2) as response:
             status = response.status
             body = response.read().decode()
         completed = datetime.now(timezone.utc)
-        entries.append(("GET", origin + route, status, body, started, completed,
-                        "P-recipient"))
+        entries.append(("GET", origin + route, status, body, started, completed))
     finally:
         server.shutdown()
         server.server_close()
@@ -91,43 +92,276 @@ def test_independent_export_ticket_workflow_reaches_normal_candidate_api(tmp_pat
         {
             "startedDateTime": start.isoformat().replace("+00:00", "Z"),
             "time": (completed - start).total_seconds() * 1000,
-            "request": {
-                "method": method,
-                "url": url,
-                "headers": [{"name": "X-Capture-Principal", "value": principal}],
-            },
+            "request": {"method": method, "url": url},
             "response": {"status": status, "content": {
                 "mimeType": "application/json", "text": body,
             }},
         }
-        for method, url, status, body, start, completed, principal in entries
+        for method, url, status, body, start, completed in entries
     ]}}))
 
     passive = infer_passive_dependencies_from_har(path, origin)
-    contexts = {
-        f"HAR-{index:04d}": item[6] for index, item in enumerate(entries)
-    }
-    inventory = build_operation_inventory([
-        replace(item, principal_ref=contexts[item.source_reference])
-        for item in passive.inventory.observations
-    ])
-    passive = replace(
-        passive,
-        inventory=inventory,
-        resource_relationships=build_resource_relationship_model(inventory),
-    )
     analysis = analyze_passive_candidates(passive)
 
     candidate, = analysis.proposals
     assert candidate.family == "multi_session_idor_read"
-    assert candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+    assert candidate.reason_codes[0] == "OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED"
     assert candidate.lifecycle.semantic_assessment == "unknown"
     assert candidate.resource_relationship.status == "unknown"
-    assert candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
     assert candidate.validation_eligible is False
     assert "relationship.resource_identity" in candidate.missing_prerequisites
+    assert "relationship.distinct_principals" in candidate.missing_prerequisites
     assert "the shared value identifies a protected application resource" in candidate.missing_semantic_evidence
     assert ticket not in json.dumps(asdict(passive), sort_keys=True)
+
+
+def test_millisecond_timestamp_boundary_is_indeterminate(tmp_path):
+    value = "item-A62P"
+    har = tmp_path / "rounded-boundary.har"
+    har.write_text(json.dumps({"log": {"entries": [
+        {
+            "startedDateTime": "2026-02-01T00:00:00.000Z", "time": 1,
+            "request": {"method": "POST", "url": f"{_TARGET}/items/create"},
+            "response": {"content": {"mimeType": "application/json",
+                                      "text": json.dumps({"item": value})}},
+        },
+        {
+            "startedDateTime": "2026-02-01T00:00:00.001Z", "time": 1,
+            "request": {"method": "GET", "url": f"{_TARGET}/items/{value}"},
+            "response": {"status": 200},
+        },
+    ]}}))
+
+    result = _run(har)
+
+    assert result.correlations[0].status == "temporal_order_indeterminate"
+    assert result.dependency_candidates == ()
+
+
+def test_whole_second_timestamp_precision_does_not_prove_one_second_gap(tmp_path):
+    value = "item-A62P"
+    har = tmp_path / "whole-second-boundary.har"
+    har.write_text(json.dumps({"log": {"entries": [
+        {
+            "startedDateTime": "2026-02-01T00:00:00Z", "time": 1,
+            "request": {"method": "POST", "url": f"{_TARGET}/items/create"},
+            "response": {"content": {"mimeType": "application/json",
+                                      "text": json.dumps({"item": value})}},
+        },
+        {
+            "startedDateTime": "2026-02-01T00:00:01Z", "time": 1,
+            "request": {"method": "GET", "url": f"{_TARGET}/items/{value}"},
+            "response": {"status": 200},
+        },
+    ]}}))
+
+    result = _run(har)
+
+    assert result.correlations[0].status == "temporal_order_indeterminate"
+    assert result.dependency_candidates == ()
+
+
+def _capture_authenticated_membership_workflow(enforce_workspace_membership, tmp_path):
+    server = TenantMembershipIdorServer(
+        ("127.0.0.1", 0),
+        enforce_workspace_membership=enforce_workspace_membership,
+    )
+    server.next_record = 100000
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    origin = f"http://127.0.0.1:{server.server_port}"
+    entries = []
+    salt = secrets.token_bytes(32)
+
+    def opaque_ref(prefix, value):
+        digest = hmac.new(salt, value.encode("utf-8"), "sha256").hexdigest()[:16]
+        return f"{prefix}-{digest}"
+
+    def request(method, route, payload=None, token=None):
+        headers = {"Accept": "application/json"}
+        body = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        if token is not None:
+            headers["Authorization"] = f"Session {token}"
+        started = datetime.now(timezone.utc)
+        timer_started = perf_counter()
+        connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=2)
+        try:
+            connection.request(method, route, body=body, headers=headers)
+            response = connection.getresponse()
+            response_body = response.read().decode("utf-8")
+            status = response.status
+            mime_type = response.getheader("Content-Type", "application/json")
+        finally:
+            connection.close()
+        duration_ms = max(0.001, (perf_counter() - timer_started) * 1000)
+        entry = {
+            "startedDateTime": started.isoformat().replace("+00:00", "Z"),
+            "time": duration_ms,
+            "request": {"method": method, "url": origin + route,
+                        "headers": [{"name": name, "value": value}
+                                    for name, value in headers.items()]},
+            "response": {"status": status, "content": {
+                "mimeType": mime_type, "text": response_body,
+            }},
+        }
+        if payload is not None:
+            entry["request"]["postData"] = {
+                "mimeType": "application/json",
+                "text": json.dumps(payload, separators=(",", ":")),
+            }
+        entries.append(entry)
+        return status, json.loads(response_body)
+
+    try:
+        principals = {}
+        for role in ("owner", "actor"):
+            handle = f"{role}-{secrets.token_hex(6)}"
+            passphrase = secrets.token_urlsafe(18)
+            status, response = request("POST", "/members", {
+                "handle": handle, "passphrase": passphrase,
+            })
+            assert status == 201
+            registration_index = len(entries) - 1
+            registered_subject = response["member"]["key"]
+            principals[role] = {
+                "handle": handle,
+                "passphrase": passphrase,
+                "registration_subject": registered_subject,
+                "registration_finding_id": f"HAR-{registration_index:04d}",
+            }
+
+        token_bindings = {}
+        for role in ("owner", "actor"):
+            principal = principals[role]
+            status, response = request("POST", "/auth/tokens", {
+                "handle": principal["handle"],
+                "passphrase": principal["passphrase"],
+            })
+            assert status == 200
+            login_index = len(entries) - 1
+            token = response["session"]["credentials"]["token"]
+            authenticated_subject = response["session"]["subject"]["key"]
+            assert authenticated_subject == principal["registration_subject"]
+            principal_ref = opaque_ref("P", authenticated_subject)
+            session_ref = opaque_ref("S", token)
+            principal["principal_ref"] = principal_ref
+            principal["login_finding_id"] = f"HAR-{login_index:04d}"
+            principal["session_token"] = token
+            token_bindings[token] = (principal_ref, session_ref)
+
+        owner = principals["owner"]
+        actor = principals["actor"]
+        status, created = request(
+            "POST", "/workspaces/records", {"caption": "local-test"},
+            token=owner["session_token"],
+        )
+        assert status == 201
+        record_key = created["record"]["key"]
+        owner_create_finding_id = f"HAR-{len(entries) - 1:04d}"
+        sleep(0.02)
+        read_status, read_response = request(
+            "GET", f"/vault/records/{record_key}", token=actor["session_token"],
+        )
+        if not enforce_workspace_membership:
+            assert read_status == 200
+            assert read_response["record"]["key"] == record_key
+        else:
+            assert read_status == 403
+        actor_read_finding_id = f"HAR-{len(entries) - 1:04d}"
+
+        # The in-memory fixture assertions retain the effect result. The HAR
+        # omits the final response body so it cannot create a second producer.
+        entries[-1]["response"]["content"].pop("text", None)
+        path = tmp_path / (
+            "membership-secure-control.har" if enforce_workspace_membership
+            else "membership-vulnerable-workflow.har"
+        )
+        path.write_text(json.dumps({"log": {"version": "1.2", "entries": entries}}))
+        passive = infer_passive_dependencies_from_har(path, origin)
+
+        context_by_finding_id = {}
+        for index, entry in enumerate(entries):
+            headers = entry["request"].get("headers", [])
+            authorization = next(
+                (item["value"] for item in headers
+                 if item["name"].casefold() == "authorization"),
+                None,
+            )
+            if isinstance(authorization, str) and authorization.startswith("Session "):
+                token = authorization.removeprefix("Session ")
+                if token in token_bindings:
+                    context_by_finding_id[f"HAR-{index:04d}"] = token_bindings[token]
+
+        observations = [
+            replace(item, principal_ref=context_by_finding_id[item.source_reference][0],
+                    session_ref=context_by_finding_id[item.source_reference][1])
+            if item.source_reference in context_by_finding_id else item
+            for item in passive.inventory.observations
+        ]
+        inventory = build_operation_inventory(observations)
+        passive = replace(
+            passive,
+            inventory=inventory,
+            resource_relationships=build_resource_relationship_model(inventory),
+        )
+        analysis = analyze_passive_candidates(passive)
+        principal_evidence = tuple({
+            "principal_ref": item["principal_ref"],
+            "registration_identity_finding_id": item["registration_finding_id"],
+            "authenticated_subject_finding_id": item["login_finding_id"],
+            "authenticated_subject_field": "session.subject.key",
+        } for item in (owner, actor))
+        return {
+            "read_status": read_status,
+            "same_record_read": (
+                read_status == 200 and read_response["record"]["key"] == record_key
+            ),
+            "owner_create_finding_id": owner_create_finding_id,
+            "actor_read_finding_id": actor_read_finding_id,
+            "principal_evidence": principal_evidence,
+            "passive": passive,
+            "analysis": analysis,
+        }
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_authenticated_cross_principal_context_uses_login_subject_evidence(tmp_path):
+    vulnerable = _capture_authenticated_membership_workflow(False, tmp_path)
+    secure_control = _capture_authenticated_membership_workflow(True, tmp_path)
+
+    positive_candidate, = vulnerable["analysis"].proposals
+    control_candidate, = secure_control["analysis"].proposals
+    positive_contexts = {item["principal_ref"] for item in vulnerable["principal_evidence"]}
+
+    assert len(positive_contexts) == 2
+    assert all(item["authenticated_subject_field"] == "session.subject.key"
+               for item in vulnerable["principal_evidence"])
+    assert all(item["registration_identity_finding_id"] != item["authenticated_subject_finding_id"]
+               for item in vulnerable["principal_evidence"])
+    assert vulnerable["read_status"] == 200
+    assert vulnerable["same_record_read"] is True
+    assert positive_candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+    assert positive_candidate.validation_eligible is False
+    assert positive_candidate.resource_relationship.status == "unknown"
+    positive_context_by_finding_id = {
+        item.source_reference: item.principal_ref
+        for item in vulnerable["passive"].inventory.observations
+    }
+    assert (
+        positive_context_by_finding_id[vulnerable["owner_create_finding_id"]]
+        != positive_context_by_finding_id[vulnerable["actor_read_finding_id"]]
+    )
+    assert secure_control["read_status"] == 403
+    assert secure_control["same_record_read"] is False
+    assert control_candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+    assert control_candidate.validation_eligible is False
+    assert vulnerable["owner_create_finding_id"] != vulnerable["actor_read_finding_id"]
 
 
 def test_unique_response_to_json_body_is_a_generic_dependency_candidate():
@@ -234,18 +468,18 @@ def test_only_correlated_path_segments_are_templated(tmp_path):
     har = tmp_path / "selective-template.har"
     har.write_text(json.dumps({"log": {"entries": [
         {
-            "startedDateTime": "2026-02-01T00:00:00Z", "time": 1,
+            "startedDateTime": "2026-02-01T00:00:00.000000Z", "time": 1,
             "request": {"method": "POST", "url": f"{_TARGET}/items/create"},
             "response": {"content": {"mimeType": "application/json",
                                       "text": json.dumps({"value": matched})}},
         },
         {
-            "startedDateTime": "2026-02-01T00:00:01Z", "time": 1,
+            "startedDateTime": "2026-02-01T00:00:01.000000Z", "time": 1,
             "request": {"method": "GET", "url": f"{_TARGET}/items/{matched}"},
             "response": {"status": 200},
         },
         {
-            "startedDateTime": "2026-02-01T00:00:02Z", "time": 1,
+            "startedDateTime": "2026-02-01T00:00:02.000000Z", "time": 1,
             "request": {"method": "GET", "url": f"{_TARGET}/archive/{unmatched}"},
             "response": {"status": 200},
         },
@@ -263,13 +497,13 @@ def test_sensitive_json_fields_are_not_used_for_correlations(tmp_path):
     har = tmp_path / "sensitive.har"
     har.write_text(json.dumps({"log": {"entries": [
         {
-            "startedDateTime": "2026-02-01T00:00:00Z", "time": 1,
+            "startedDateTime": "2026-02-01T00:00:00.000000Z", "time": 1,
             "request": {"method": "POST", "url": f"{_TARGET}/auth/start"},
             "response": {"content": {"mimeType": "application/json",
                                       "text": json.dumps({"access_token": token})}},
         },
         {
-            "startedDateTime": "2026-02-01T00:00:01Z", "time": 1,
+            "startedDateTime": "2026-02-01T00:00:01.000000Z", "time": 1,
             "request": {"method": "POST", "url": f"{_TARGET}/auth/continue",
                         "postData": {"mimeType": "application/json",
                                      "text": json.dumps({"token": token})}},
@@ -302,13 +536,13 @@ def test_correlation_and_dependency_ids_survive_an_unrelated_earlier_correlation
             request["alpha"] = additional
         path.write_text(json.dumps({"log": {"entries": [
             {
-                "startedDateTime": "2026-02-01T00:00:00Z", "time": 1,
+                "startedDateTime": "2026-02-01T00:00:00.000000Z", "time": 1,
                 "request": {"method": "POST", "url": f"{_TARGET}/work/start"},
                 "response": {"content": {"mimeType": "application/json",
                                           "text": json.dumps(response)}},
             },
             {
-                "startedDateTime": "2026-02-01T00:00:01Z", "time": 1,
+                "startedDateTime": "2026-02-01T00:00:01.000000Z", "time": 1,
                 "request": {"method": "POST", "url": f"{_TARGET}/work/continue",
                             "postData": {"mimeType": "application/json",
                                          "text": json.dumps(request)}},

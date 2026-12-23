@@ -303,8 +303,8 @@ def evaluate() -> dict:
                 ticket_origin,
             )
         result = {
-            "schema_version": 1,
-            "evaluation": "passive_har_capture_robustness",
+            "schema_version": 2,
+            "evaluation": "passive_har_capture_robustness_v2",
             "candidate_logic_changed": False,
             "fixture": "fixtures/positive_chain/server.py",
             "workflow": "single-principal object create followed by read",

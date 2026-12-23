@@ -4,6 +4,8 @@
 **Status:** paired single-fixture variations plus one second-fixture workflow  
 **Candidate and dependency logic:** unchanged
 
+This report and its v1 result artifact preserve the original timestamp labels. In particular, the rounded millisecond boundary was previously labelled `temporal_overlap`. The precision-aware follow-up reclassifies that boundary as `temporal_order_indeterminate` while retaining clear overlaps as `temporal_overlap`. See [the timing and principal-context follow-up](passive-har-timing-and-principal-context-v1.md) and the v2 result artifact.
+
 ## Objective and method
 
 This experiment varies the representation of one captured workflow while keeping the passive normalizer and candidate API fixed. The workflow was captured from the existing loopback-only positive-chain fixture. One principal registered and logged in, created an object, and read that object. The real responses were 201, 200, 201, and 200. The capture contained one principal context in the application, while the HAR importer did not provide a verified principal reference.
@@ -38,7 +40,7 @@ The independent export-ticket fixture produced one unique response-to-path depen
 
 The protected response body changes the evidence path, while candidate count alone hides that change. With the body retained, repeated response occurrences make the value correlation ambiguous, but field-name heuristics still create an incomplete candidate. With the body omitted, the same object ID appears once in a response and later in a request path, producing a typed value-flow candidate. Neither outcome proves an IDOR.
 
-Timestamp representation matters at the tested boundary. Rounding a 1.1 ms gap to milliseconds makes the consumer start equal the producer completion, changing a supported recurrence into `temporal_overlap`. A second consumer correctly makes the link ambiguous.
+Timestamp representation matters at the tested boundary. Under the v1 rule, rounding a 1.1 ms gap to milliseconds made the consumer start equal the producer completion and labelled it `temporal_overlap`. The precision-aware v2 rule identifies that equality as indeterminate. A second consumer correctly makes the link ambiguous.
 
 Authorization headers did not provide principal evidence in either header variant. This confirms that the tested HAR path does not infer authenticated principal identity from those header records.
 
