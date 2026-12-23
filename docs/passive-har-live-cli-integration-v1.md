@@ -32,7 +32,7 @@ The CLI ran with Katana, the explicit profile, fallback reasoning, batch validat
 
 The passive candidate cited `OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED` and `FINAL_EFFECT_UNVERIFIED`. Its single captured principal did not establish a second authenticated principal, resource authorization boundary, or security effect. The separately created profile hypotheses were passed to validation. The mass-assignment confirmation is a different family from the passive IDOR candidate. The profile also produced an IDOR contract hypothesis from the explicitly supplied workflow.
 
-A first exploratory capture retained the protected GET response body. The repeated object identifier and tightly spaced timings left the passive dependency unresolved. The reported candidate came from the later body-redacted HAR with non-overlapping timing. This result is sensitive to capture completeness and timing quality.
+An earlier exploratory capture on the tenant-membership fixture also varied the protected GET body and timing. Because those runs used a different fixture and changed timing alongside the body, they did not isolate the body effect. The paired same-fixture comparison is recorded in [passive-har-capture-robustness-v1.md](passive-har-capture-robustness-v1.md).
 
 ### Duplicate operation provenance
 
