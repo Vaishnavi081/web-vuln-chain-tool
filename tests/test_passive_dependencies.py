@@ -1,6 +1,5 @@
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from datetime import datetime, timezone
-import hmac
 import http.client
 import json
 from pathlib import Path
@@ -14,8 +13,6 @@ from evidence.passive_dependencies import (
     longest_workflow_paths,
 )
 from evidence.candidates import analyze_passive_candidates
-from evidence.records import build_operation_inventory
-from evidence.relationships import build_resource_relationship_model
 from fixtures.phase12.export_ticket_handoff import ExportTicketServer
 from fixtures.phase12.tenant_membership_idor import TenantMembershipIdorServer
 from normalize.imported_specs import import_har
@@ -171,11 +168,6 @@ def _capture_authenticated_membership_workflow(enforce_workspace_membership, tmp
     thread.start()
     origin = f"http://127.0.0.1:{server.server_port}"
     entries = []
-    salt = secrets.token_bytes(32)
-
-    def opaque_ref(prefix, value):
-        digest = hmac.new(salt, value.encode("utf-8"), "sha256").hexdigest()[:16]
-        return f"{prefix}-{digest}"
 
     def request(method, route, payload=None, token=None):
         headers = {"Accept": "application/json"}
@@ -224,16 +216,13 @@ def _capture_authenticated_membership_workflow(enforce_workspace_membership, tmp
                 "handle": handle, "passphrase": passphrase,
             })
             assert status == 201
-            registration_index = len(entries) - 1
             registered_subject = response["member"]["key"]
             principals[role] = {
                 "handle": handle,
                 "passphrase": passphrase,
                 "registration_subject": registered_subject,
-                "registration_finding_id": f"HAR-{registration_index:04d}",
             }
 
-        token_bindings = {}
         for role in ("owner", "actor"):
             principal = principals[role]
             status, response = request("POST", "/auth/tokens", {
@@ -241,16 +230,10 @@ def _capture_authenticated_membership_workflow(enforce_workspace_membership, tmp
                 "passphrase": principal["passphrase"],
             })
             assert status == 200
-            login_index = len(entries) - 1
             token = response["session"]["credentials"]["token"]
             authenticated_subject = response["session"]["subject"]["key"]
             assert authenticated_subject == principal["registration_subject"]
-            principal_ref = opaque_ref("P", authenticated_subject)
-            session_ref = opaque_ref("S", token)
-            principal["principal_ref"] = principal_ref
-            principal["login_finding_id"] = f"HAR-{login_index:04d}"
             principal["session_token"] = token
-            token_bindings[token] = (principal_ref, session_ref)
 
         owner = principals["owner"]
         actor = principals["actor"]
@@ -281,39 +264,15 @@ def _capture_authenticated_membership_workflow(enforce_workspace_membership, tmp
         )
         path.write_text(json.dumps({"log": {"version": "1.2", "entries": entries}}))
         passive = infer_passive_dependencies_from_har(path, origin)
-
-        context_by_finding_id = {}
-        for index, entry in enumerate(entries):
-            headers = entry["request"].get("headers", [])
-            authorization = next(
-                (item["value"] for item in headers
-                 if item["name"].casefold() == "authorization"),
-                None,
-            )
-            if isinstance(authorization, str) and authorization.startswith("Session "):
-                token = authorization.removeprefix("Session ")
-                if token in token_bindings:
-                    context_by_finding_id[f"HAR-{index:04d}"] = token_bindings[token]
-
-        observations = [
-            replace(item, principal_ref=context_by_finding_id[item.source_reference][0],
-                    session_ref=context_by_finding_id[item.source_reference][1])
-            if item.source_reference in context_by_finding_id else item
-            for item in passive.inventory.observations
-        ]
-        inventory = build_operation_inventory(observations)
-        passive = replace(
-            passive,
-            inventory=inventory,
-            resource_relationships=build_resource_relationship_model(inventory),
-        )
         analysis = analyze_passive_candidates(passive)
-        principal_evidence = tuple({
-            "principal_ref": item["principal_ref"],
-            "registration_identity_finding_id": item["registration_finding_id"],
-            "authenticated_subject_finding_id": item["login_finding_id"],
-            "authenticated_subject_field": "session.subject.key",
-        } for item in (owner, actor))
+        serialized = json.dumps(asdict(passive), sort_keys=True)
+        private_values = [
+            value
+            for principal in principals.values()
+            for value in (principal["handle"], principal["passphrase"],
+                          principal["registration_subject"], principal["session_token"])
+        ]
+        assert all(json.dumps(value) not in serialized for value in private_values)
         return {
             "read_status": read_status,
             "same_record_read": (
@@ -321,7 +280,6 @@ def _capture_authenticated_membership_workflow(enforce_workspace_membership, tmp
             ),
             "owner_create_finding_id": owner_create_finding_id,
             "actor_read_finding_id": actor_read_finding_id,
-            "principal_evidence": principal_evidence,
             "passive": passive,
             "analysis": analysis,
         }
@@ -337,13 +295,22 @@ def test_authenticated_cross_principal_context_uses_login_subject_evidence(tmp_p
 
     positive_candidate, = vulnerable["analysis"].proposals
     control_candidate, = secure_control["analysis"].proposals
-    positive_contexts = {item["principal_ref"] for item in vulnerable["principal_evidence"]}
+    principal_evidence = vulnerable["passive"].principal_context_evidence
+    positive_contexts = {item.principal_ref for item in principal_evidence}
 
     assert len(positive_contexts) == 2
-    assert all(item["authenticated_subject_field"] == "session.subject.key"
-               for item in vulnerable["principal_evidence"])
-    assert all(item["registration_identity_finding_id"] != item["authenticated_subject_finding_id"]
-               for item in vulnerable["principal_evidence"])
+    assert {item.subject_locations for item in principal_evidence} == {
+        ("/session/subject/key",),
+    }
+    assert {item.authentication_response_finding_ids for item in principal_evidence} == {
+        ("HAR-0002",), ("HAR-0003",),
+    }
+    assert {item.authentication_response_statuses for item in principal_evidence} == {
+        (("HAR-0002", 200),), (("HAR-0003", 200),),
+    }
+    assert {item.authenticated_request_finding_ids for item in principal_evidence} == {
+        ("HAR-0004",), ("HAR-0005",),
+    }
     assert vulnerable["read_status"] == 200
     assert vulnerable["same_record_read"] is True
     assert positive_candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"

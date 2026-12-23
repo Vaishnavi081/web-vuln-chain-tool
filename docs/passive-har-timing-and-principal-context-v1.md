@@ -1,5 +1,10 @@
 # Passive HAR Timing and Principal Context Follow-up
 
+This document preserves the assessment from before automatic reconstruction
+was implemented. The subsequent ordinary-HAR implementation and its limits
+are documented in
+[Passive HAR Principal-Context Reconstruction v1](passive-har-principal-context-reconstruction-v1.md).
+
 ## Purpose
 
 This follow-up resolves two limitations in the v1 capture-robustness review. It tightens temporal classification at the timestamp-resolution boundary and exercises value-flow analysis with two authenticated principals on the independent tenant-membership fixture.

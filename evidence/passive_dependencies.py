@@ -3,12 +3,14 @@
 Exact response-value recurrence is evidence of value reuse. It can support a
 workflow dependency candidate only when one producer event and one consumer
 event are unambiguous and HAR timing shows the producer response completed
-before the consumer request began. It does not establish resource identity or
+before the consumer request began. It also binds explicit successful session
+responses to later matching Authorization requests, retaining opaque principal
+references and source provenance. It does not establish resource identity or
 security impact.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from hashlib import sha256
 import json
@@ -19,6 +21,10 @@ from urllib.parse import unquote, urlsplit
 from evidence.records import OperationInventory, build_operation_inventory, observation_from_finding
 from evidence.relationships import ResourceRelationshipModel, build_resource_relationship_model
 from evidence.interaction_links import InteractionLink
+from evidence.principal_context import (
+    PrincipalContextEvidence,
+    reconstruct_principal_context,
+)
 from normalize.imported_specs import import_har
 
 _MAX_FILE_BYTES = 16 * 1024 * 1024
@@ -88,6 +94,7 @@ class PassiveDependencyResult:
     resource_relationships: ResourceRelationshipModel
     diagnostics: dict
     interaction_links: tuple[InteractionLink, ...] = ()
+    principal_context_evidence: tuple[PrincipalContextEvidence, ...] = ()
 
     @property
     def dependencies(self) -> tuple[OperationDependencyCandidate, ...]:
@@ -333,7 +340,9 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
     typed as an observed value flow, with resource identity left unresolved. A
     response-to-JSON-body recurrence is a generic producer-consumer candidate.
     Entry order is retained separately from timestamp support and never
-    establishes a dependency by itself.
+    establishes a dependency by itself. Successful explicit session responses
+    can bind later matching Authorization credentials to opaque principal and
+    session references, with source locations retained as provenance.
     """
     artifact = Path(path)
     if artifact.stat().st_size > _MAX_FILE_BYTES:
@@ -486,9 +495,20 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         finding["value"] = f"{parsed_url.scheme}://{parsed_url.netloc}{template}"
         finding.setdefault("detail", {})["route_template"] = template
 
+    principal_context = reconstruct_principal_context(entries, finding_by_index)
+    contexts_by_finding = {
+        finding_id: (principal_ref, session_ref)
+        for finding_id, principal_ref, session_ref in principal_context.observation_contexts
+    }
     observations = [observation_from_finding(item) for item in findings]
     if any(item is None for item in observations):
         raise ValueError("HAR importer produced an unusable route observation")
+    observations = [
+        replace(item, principal_ref=contexts_by_finding[item.source_reference][0],
+                session_ref=contexts_by_finding[item.source_reference][1])
+        if item.source_reference in contexts_by_finding else item
+        for item in observations
+    ]
     inventory = build_operation_inventory(observations)
     observation_by_reference = {
         item.source_reference: item for item in inventory.observations
@@ -619,6 +639,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         status_counts[correlation.status] = status_counts.get(correlation.status, 0) + 1
     diagnostics = {
         **import_diagnostics,
+        **principal_context.diagnostics,
         "har_entry_count": len(entries),
         "response_json_reference_count": response_count,
         "request_json_reference_count": request_json_count,
@@ -640,6 +661,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         relationship_model,
         diagnostics,
         interaction_links,
+        principal_context.evidence,
     )
 
 

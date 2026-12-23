@@ -1,4 +1,4 @@
-# Passive HAR CLI Report v1
+# Passive HAR CLI Report v2
 
 ## Product path
 
@@ -11,8 +11,10 @@ normal JSON report as `passive_har_candidate_discovery`.
 The section contains the source file name and SHA-256, normalized observation
 and operation provenance, typed interaction links, candidate role bindings,
 trigger evidence, reason codes, unresolved prerequisites, resource-identity
-assessment, and validation eligibility. Raw request and response bodies and
-matched values are not copied into this section. In the exported report,
+assessment, and validation eligibility. Schema version 2 also contains opaque
+principal and session references with their authentication-response evidence
+and matched request finding IDs. Raw request and response bodies, token values,
+subject values, and matched values are not copied into this section. In the exported report,
 concrete HAR routes are replaced with their normalized route templates when
 normalization identifies dynamic path segments. The in-memory route hints
 remain unchanged for the live pipeline. The report sanitizer also applies a
@@ -36,11 +38,20 @@ that it constructs from its own configured profile and findings. Those are
 separate from passive HAR candidates.
 
 An exact response-to-path recurrence supports an `observed_value_flow` link.
-HAR normalization does not establish authenticated principal identities by
-itself. Where principal context is absent, the candidate uses
+The current normalizer can attach principal context when a successful JSON
+authentication response contains one explicitly named session credential and
+one subject identity, and a later `Authorization` header matches that
+credential. Other formats remain unresolved. Different tokens or headers by
+themselves never establish distinct principals. Details and provenance fields
+are recorded in
+[the principal-context reconstruction note](passive-har-principal-context-reconstruction-v1.md).
+
+Where principal context remains absent, the candidate uses
 `OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED`, retains unknown semantic and resource
 relationship assessments, and lists principal distinction, resource identity,
-authorization boundary, and impact as missing evidence.
+authorization boundary, and impact as missing evidence. Where distinct
+principal references are supported, resource identity, authorization boundary,
+and impact remain unresolved.
 
 ## Reproduction and tests
 
@@ -63,5 +74,6 @@ the zero-dispatch boundary, and replacement of a correlated ticket path in the
 normal report.
 
 This is product-path integration for a supplied HAR. It does not make the
-existing scanner CLI execute application workflows, authenticate principals,
-or independently infer an authorization contract.
+existing scanner CLI execute application workflows or independently infer an
+authorization contract. Principal assignments remain limited to the
+explicit-response and `Authorization` patterns documented above.

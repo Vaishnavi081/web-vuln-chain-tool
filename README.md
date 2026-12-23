@@ -102,7 +102,7 @@ candidate analysis and includes provenance, typed value-flow links, unresolved
 evidence, and a no-dispatch boundary in the regular JSON report. Exported
 reports replace matching concrete HAR paths with normalized route templates,
 including matching request-ledger paths. The report integration is described in
-[docs/passive-har-cli-report-v1.md](docs/passive-har-cli-report-v1.md). A bounded
+[docs/passive-har-cli-report-v2.md](docs/passive-har-cli-report-v2.md). A bounded
 loopback run with scanner, HAR, and profile-driven validation is recorded in
 [docs/passive-har-live-cli-integration-v1.md](docs/passive-har-live-cli-integration-v1.md).
 A paired body, timestamp, request-spacing, duplicate-consumer, and header
@@ -114,6 +114,9 @@ are documented in
 [docs/passive-har-timing-and-principal-context-v1.md](docs/passive-har-timing-and-principal-context-v1.md).
 The revised timing metrics are saved in
 [data/passive_har_capture_robustness_v2/results.json](data/passive_har_capture_robustness_v2/results.json).
+Automatic principal-context reconstruction from explicit HAR login responses
+is described in
+[docs/passive-har-principal-context-reconstruction-v1.md](docs/passive-har-principal-context-reconstruction-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

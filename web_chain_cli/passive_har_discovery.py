@@ -106,9 +106,14 @@ def analyze_har_inputs(paths, target_url: str) -> dict:
                         "method": item.method,
                         "request_fields": list(item.request_fields),
                         "response_fields": list(item.response_fields),
+                        "principal_ref": item.principal_ref,
+                        "session_ref": item.session_ref,
                         "principal_context_available": item.principal_ref is not None,
                     }
                     for item in passive.inventory.observations
+                ],
+                "principal_context_evidence": [
+                    asdict(item) for item in passive.principal_context_evidence
                 ],
                 "interaction_links": [
                     asdict(item) for item in passive.interaction_links
@@ -127,7 +132,7 @@ def analyze_har_inputs(paths, target_url: str) -> dict:
         )
     candidates = [item for artifact in artifacts for item in artifact["candidates"]]
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": "completed",
         "source": "operator_supplied_har",
         "profile_used": False,

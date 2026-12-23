@@ -42,7 +42,7 @@ The protected response body changes the evidence path, while candidate count alo
 
 Timestamp representation matters at the tested boundary. Under the v1 rule, rounding a 1.1 ms gap to milliseconds made the consumer start equal the producer completion and labelled it `temporal_overlap`. The precision-aware v2 rule identifies that equality as indeterminate. A second consumer correctly makes the link ambiguous.
 
-Authorization headers did not provide principal evidence in either header variant. This confirms that the tested HAR path does not infer authenticated principal identity from those header records.
+Authorization headers without matching successful session-and-subject evidence did not provide principal evidence in either v1 header variant. The current deterministic binding rules are documented in [Passive HAR Principal-Context Reconstruction v1](passive-har-principal-context-reconstruction-v1.md).
 
 ## Limits
 
