@@ -240,7 +240,7 @@ def import_har(path: str | Path, target_url: str) -> tuple[list[dict], dict]:
         raise ValueError("HAR document must contain log.entries")
     findings = []
     skipped_origin = 0
-    for entry in entries:
+    for entry_index, entry in enumerate(entries):
         if not isinstance(entry, dict):
             continue
         request = entry.get("request") if isinstance(entry.get("request"), dict) else {}
@@ -268,6 +268,7 @@ def import_har(path: str | Path, target_url: str) -> tuple[list[dict], dict]:
                           status=response.get("status"), input_names=names,
                           media_type=content_type)
         if record:
+            record["finding_id"] = f"HAR-{entry_index:04d}"
             findings.append(record)
         if len(findings) > _MAX_RECORDS:
             raise ValueError(f"HAR exceeds {_MAX_RECORDS} same-origin entries")

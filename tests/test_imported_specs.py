@@ -77,6 +77,7 @@ def test_har_import_filters_other_origins_and_discards_values(tmp_path):
 
     assert stats == {"same_origin_entries_imported": 1, "entries_skipped_for_origin": 1}
     assert findings[0]["value"] == "http://127.0.0.1:3000/api/users"
+    assert findings[0]["finding_id"] == "HAR-0000"
     assert findings[0]["response_context"] == {"status": 200}
     serialized = json.dumps(findings)
     for secret in ("secret", "do-not-save", "Authorization", "private user body", "outside.example"):
@@ -92,6 +93,21 @@ def test_har_requires_exact_target_origin(tmp_path):
     findings, stats = import_har(artifact, "http://target.example")
     assert findings == []
     assert stats["entries_skipped_for_origin"] == 1
+
+
+def test_har_reference_preserves_original_entry_index_after_origin_filter(tmp_path):
+    artifact = tmp_path / "indexed.har"
+    artifact.write_text(json.dumps({"log": {"entries": [
+        {"request": {"method": "GET", "url": "https://outside.example/ignored"},
+         "response": {"status": 200}},
+        {"request": {"method": "GET", "url": "https://target.example/kept"},
+         "response": {"status": 200}},
+    ]}}))
+
+    findings, _stats = import_har(artifact, "https://target.example")
+
+    assert len(findings) == 1
+    assert findings[0]["finding_id"] == "HAR-0001"
 
 
 def test_importers_drop_encoded_path_traversal_route_hints(tmp_path):

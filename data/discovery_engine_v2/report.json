@@ -1,0 +1,503 @@
+{
+  "ground_truth_dataset_id": "discovery-engine-v2-ground-truth",
+  "holdout_protocol": "frozen_before_implementation; exploratory_smoke_access_during_development",
+  "interpretation": "Exact output-to-input recurrence supports a workflow dependency. Path reuse is only an inferred resource reference. Neither implies a vulnerability.",
+  "matched_reference_values_retained": false,
+  "report_id": "discovery-engine-v2-passive-dependencies",
+  "schema_version": 1,
+  "splits": {
+    "development": {
+      "case_count": 2,
+      "cases": [
+        {
+          "actual_inferred_resource_reference_count": 0,
+          "actual_max_workflow_nodes": 2,
+          "all_edges_cite_imported_observations": true,
+          "ambiguous_repeated_value_count": 0,
+          "case_id": "response_to_json_body",
+          "correct_dependency_edge_count": 1,
+          "dependency_edges": [
+            {
+              "consumer_finding_id": "HAR-0001",
+              "consumer_location": "request_json:/opaque_input",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "PD-924396317a06fe52",
+              "interpretation": "producer_consumer_dependency",
+              "opaque_reference": "R-auto-0001",
+              "producer_finding_id": "HAR-0000",
+              "producer_location": "response_json:/envelope"
+            }
+          ],
+          "expected_dependency_edge_count": 1,
+          "expected_inferred_resource_reference_count": 0,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_edge_count": 0,
+          "imported_finding_ids": [
+            "HAR-0000",
+            "HAR-0001"
+          ],
+          "inferred_resource_relationship_statuses": [],
+          "matched_reference_values_retained": false,
+          "missed_dependency_edge_count": 0,
+          "predicted_dependency_edge_count": 1,
+          "raw_har_entry_count": 2,
+          "repeat_run_deterministic": true,
+          "resource_relationship_pair_assessments": [
+            {
+              "contradicting_evidence_count": 0,
+              "left_method": "POST",
+              "left_route": "/workflow/continue",
+              "reason_codes": [
+                "RESOURCE_RELATIONSHIP_UNKNOWN"
+              ],
+              "right_method": "POST",
+              "right_route": "/workflow/open",
+              "status": "unknown",
+              "supporting_evidence_count": 0
+            }
+          ],
+          "security_candidate_count": 0,
+          "workflow_length_matches_ground_truth": true,
+          "workflow_paths": [
+            {
+              "dependency_ids_by_step": [
+                [
+                  "PD-924396317a06fe52"
+                ]
+              ],
+              "methods": [
+                "POST",
+                "POST"
+              ],
+              "node_count": 2,
+              "operation_ids": [
+                "OP-fdc2c972ed2fc11f",
+                "OP-2e93b6900c451b7d"
+              ],
+              "routes": [
+                "/workflow/open",
+                "/workflow/continue"
+              ]
+            }
+          ]
+        },
+        {
+          "actual_inferred_resource_reference_count": 1,
+          "actual_max_workflow_nodes": 2,
+          "all_edges_cite_imported_observations": true,
+          "ambiguous_repeated_value_count": 0,
+          "case_id": "response_to_path",
+          "correct_dependency_edge_count": 1,
+          "dependency_edges": [
+            {
+              "consumer_finding_id": "HAR-0001",
+              "consumer_location": "request_path_segment[3]",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "PD-b61140bae4cb0762",
+              "interpretation": "resource_reference_candidate",
+              "opaque_reference": "R-auto-0001",
+              "producer_finding_id": "HAR-0000",
+              "producer_location": "response_json:/envelope"
+            }
+          ],
+          "expected_dependency_edge_count": 1,
+          "expected_inferred_resource_reference_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_edge_count": 0,
+          "imported_finding_ids": [
+            "HAR-0000",
+            "HAR-0001"
+          ],
+          "inferred_resource_relationship_statuses": [
+            "inferred"
+          ],
+          "matched_reference_values_retained": false,
+          "missed_dependency_edge_count": 0,
+          "predicted_dependency_edge_count": 1,
+          "raw_har_entry_count": 2,
+          "repeat_run_deterministic": true,
+          "resource_relationship_pair_assessments": [
+            {
+              "contradicting_evidence_count": 0,
+              "left_method": "POST",
+              "left_route": "/v1/dispatch",
+              "reason_codes": [
+                "SHARED_RESOURCE_REFERENCE_INFERRED"
+              ],
+              "right_method": "GET",
+              "right_route": "/v1/inspect/{opaque}",
+              "status": "inferred",
+              "supporting_evidence_count": 1
+            }
+          ],
+          "security_candidate_count": 0,
+          "workflow_length_matches_ground_truth": true,
+          "workflow_paths": [
+            {
+              "dependency_ids_by_step": [
+                [
+                  "PD-b61140bae4cb0762"
+                ]
+              ],
+              "methods": [
+                "POST",
+                "GET"
+              ],
+              "node_count": 2,
+              "operation_ids": [
+                "OP-276cf735f5b694e2",
+                "OP-fe510caa9da59307"
+              ],
+              "routes": [
+                "/v1/dispatch",
+                "/v1/inspect/{opaque}"
+              ]
+            }
+          ]
+        }
+      ],
+      "correct_dependency_edge_count": 2,
+      "expected_dependency_edge_count": 2,
+      "false_positive_dependency_edge_count": 0,
+      "ground_truth_sha256": "05cc1ccdbaf126c47f959690a413f19f09ee0b6b8d5fcd6317292a713ea25b31",
+      "missed_dependency_edge_count": 0,
+      "precision": 1.0,
+      "predicted_dependency_edge_count": 2,
+      "recall": 1.0
+    },
+    "holdout": {
+      "case_count": 4,
+      "cases": [
+        {
+          "actual_inferred_resource_reference_count": 0,
+          "actual_max_workflow_nodes": 1,
+          "all_edges_cite_imported_observations": true,
+          "ambiguous_repeated_value_count": 0,
+          "case_id": "coincidental_field_name",
+          "correct_dependency_edge_count": 0,
+          "dependency_edges": [],
+          "expected_dependency_edge_count": 0,
+          "expected_inferred_resource_reference_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_edge_count": 0,
+          "imported_finding_ids": [
+            "HAR-0000",
+            "HAR-0001"
+          ],
+          "inferred_resource_relationship_statuses": [],
+          "matched_reference_values_retained": false,
+          "missed_dependency_edge_count": 0,
+          "predicted_dependency_edge_count": 0,
+          "raw_har_entry_count": 2,
+          "repeat_run_deterministic": true,
+          "resource_relationship_pair_assessments": [
+            {
+              "contradicting_evidence_count": 0,
+              "left_method": "POST",
+              "left_route": "/catalog/find",
+              "reason_codes": [
+                "RESOURCE_RELATIONSHIP_UNKNOWN"
+              ],
+              "right_method": "POST",
+              "right_route": "/catalog/resolve",
+              "status": "unknown",
+              "supporting_evidence_count": 0
+            }
+          ],
+          "security_candidate_count": 0,
+          "workflow_length_matches_ground_truth": true,
+          "workflow_paths": [
+            {
+              "dependency_ids_by_step": [],
+              "methods": [
+                "POST"
+              ],
+              "node_count": 1,
+              "operation_ids": [
+                "OP-0b6b1b330f3ac7fe"
+              ],
+              "routes": [
+                "/catalog/resolve"
+              ]
+            },
+            {
+              "dependency_ids_by_step": [],
+              "methods": [
+                "POST"
+              ],
+              "node_count": 1,
+              "operation_ids": [
+                "OP-e16414d4393f6790"
+              ],
+              "routes": [
+                "/catalog/find"
+              ]
+            }
+          ]
+        },
+        {
+          "actual_inferred_resource_reference_count": 0,
+          "actual_max_workflow_nodes": 1,
+          "all_edges_cite_imported_observations": true,
+          "ambiguous_repeated_value_count": 0,
+          "case_id": "nonmatching_resource_reference",
+          "correct_dependency_edge_count": 0,
+          "dependency_edges": [],
+          "expected_dependency_edge_count": 0,
+          "expected_inferred_resource_reference_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_edge_count": 0,
+          "imported_finding_ids": [
+            "HAR-0000",
+            "HAR-0001"
+          ],
+          "inferred_resource_relationship_statuses": [],
+          "matched_reference_values_retained": false,
+          "missed_dependency_edge_count": 0,
+          "predicted_dependency_edge_count": 0,
+          "raw_har_entry_count": 2,
+          "repeat_run_deterministic": true,
+          "resource_relationship_pair_assessments": [
+            {
+              "contradicting_evidence_count": 0,
+              "left_method": "POST",
+              "left_route": "/assets/publish",
+              "reason_codes": [
+                "RESOURCE_RELATIONSHIP_UNKNOWN"
+              ],
+              "right_method": "GET",
+              "right_route": "/assets/read/{opaque}",
+              "status": "unknown",
+              "supporting_evidence_count": 0
+            }
+          ],
+          "security_candidate_count": 0,
+          "workflow_length_matches_ground_truth": true,
+          "workflow_paths": [
+            {
+              "dependency_ids_by_step": [],
+              "methods": [
+                "GET"
+              ],
+              "node_count": 1,
+              "operation_ids": [
+                "OP-3d1f1d2196b739b3"
+              ],
+              "routes": [
+                "/assets/read/{opaque}"
+              ]
+            },
+            {
+              "dependency_ids_by_step": [],
+              "methods": [
+                "POST"
+              ],
+              "node_count": 1,
+              "operation_ids": [
+                "OP-ba81b81b0f2e751d"
+              ],
+              "routes": [
+                "/assets/publish"
+              ]
+            }
+          ]
+        },
+        {
+          "actual_inferred_resource_reference_count": 0,
+          "actual_max_workflow_nodes": 2,
+          "all_edges_cite_imported_observations": true,
+          "ambiguous_repeated_value_count": 0,
+          "case_id": "partial_workflow",
+          "correct_dependency_edge_count": 1,
+          "dependency_edges": [
+            {
+              "consumer_finding_id": "HAR-0001",
+              "consumer_location": "request_json:/claim",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "PD-5bd7c4f2e077c182",
+              "interpretation": "producer_consumer_dependency",
+              "opaque_reference": "R-auto-0001",
+              "producer_finding_id": "HAR-0000",
+              "producer_location": "response_json:/ticket"
+            }
+          ],
+          "expected_dependency_edge_count": 1,
+          "expected_inferred_resource_reference_count": 0,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_edge_count": 0,
+          "imported_finding_ids": [
+            "HAR-0000",
+            "HAR-0001"
+          ],
+          "inferred_resource_relationship_statuses": [],
+          "matched_reference_values_retained": false,
+          "missed_dependency_edge_count": 0,
+          "predicted_dependency_edge_count": 1,
+          "raw_har_entry_count": 2,
+          "repeat_run_deterministic": true,
+          "resource_relationship_pair_assessments": [
+            {
+              "contradicting_evidence_count": 0,
+              "left_method": "POST",
+              "left_route": "/recovery/open",
+              "reason_codes": [
+                "RESOURCE_RELATIONSHIP_UNKNOWN"
+              ],
+              "right_method": "POST",
+              "right_route": "/recovery/verify",
+              "status": "unknown",
+              "supporting_evidence_count": 0
+            }
+          ],
+          "security_candidate_count": 0,
+          "workflow_length_matches_ground_truth": true,
+          "workflow_paths": [
+            {
+              "dependency_ids_by_step": [
+                [
+                  "PD-5bd7c4f2e077c182"
+                ]
+              ],
+              "methods": [
+                "POST",
+                "POST"
+              ],
+              "node_count": 2,
+              "operation_ids": [
+                "OP-a2b26aec7cc7f941",
+                "OP-bb85dc64f847df6e"
+              ],
+              "routes": [
+                "/recovery/open",
+                "/recovery/verify"
+              ]
+            }
+          ]
+        },
+        {
+          "actual_inferred_resource_reference_count": 1,
+          "actual_max_workflow_nodes": 3,
+          "all_edges_cite_imported_observations": true,
+          "ambiguous_repeated_value_count": 0,
+          "case_id": "three_operation_workflow",
+          "correct_dependency_edge_count": 2,
+          "dependency_edges": [
+            {
+              "consumer_finding_id": "HAR-0001",
+              "consumer_location": "request_json:/slot",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "PD-12f5bd2262f1436f",
+              "interpretation": "producer_consumer_dependency",
+              "opaque_reference": "R-auto-0001",
+              "producer_finding_id": "HAR-0000",
+              "producer_location": "response_json:/ticket"
+            },
+            {
+              "consumer_finding_id": "HAR-0002",
+              "consumer_location": "request_path_segment[3]",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "PD-e886eaf8841949be",
+              "interpretation": "resource_reference_candidate",
+              "opaque_reference": "R-auto-0002",
+              "producer_finding_id": "HAR-0001",
+              "producer_location": "response_json:/artifact"
+            }
+          ],
+          "expected_dependency_edge_count": 2,
+          "expected_inferred_resource_reference_count": 1,
+          "expected_max_workflow_nodes": 3,
+          "false_positive_dependency_edge_count": 0,
+          "imported_finding_ids": [
+            "HAR-0000",
+            "HAR-0001",
+            "HAR-0002"
+          ],
+          "inferred_resource_relationship_statuses": [
+            "inferred"
+          ],
+          "matched_reference_values_retained": false,
+          "missed_dependency_edge_count": 0,
+          "predicted_dependency_edge_count": 2,
+          "raw_har_entry_count": 3,
+          "repeat_run_deterministic": true,
+          "resource_relationship_pair_assessments": [
+            {
+              "contradicting_evidence_count": 0,
+              "left_method": "GET",
+              "left_route": "/library/fetch/{opaque}",
+              "reason_codes": [
+                "SHARED_RESOURCE_REFERENCE_INFERRED"
+              ],
+              "right_method": "POST",
+              "right_route": "/process/authorize",
+              "status": "inferred",
+              "supporting_evidence_count": 1
+            },
+            {
+              "contradicting_evidence_count": 0,
+              "left_method": "GET",
+              "left_route": "/library/fetch/{opaque}",
+              "reason_codes": [
+                "RESOURCE_RELATIONSHIP_UNKNOWN"
+              ],
+              "right_method": "POST",
+              "right_route": "/process/initialize",
+              "status": "unknown",
+              "supporting_evidence_count": 0
+            },
+            {
+              "contradicting_evidence_count": 0,
+              "left_method": "POST",
+              "left_route": "/process/authorize",
+              "reason_codes": [
+                "RESOURCE_RELATIONSHIP_UNKNOWN"
+              ],
+              "right_method": "POST",
+              "right_route": "/process/initialize",
+              "status": "unknown",
+              "supporting_evidence_count": 0
+            }
+          ],
+          "security_candidate_count": 0,
+          "workflow_length_matches_ground_truth": true,
+          "workflow_paths": [
+            {
+              "dependency_ids_by_step": [
+                [
+                  "PD-12f5bd2262f1436f"
+                ],
+                [
+                  "PD-e886eaf8841949be"
+                ]
+              ],
+              "methods": [
+                "POST",
+                "POST",
+                "GET"
+              ],
+              "node_count": 3,
+              "operation_ids": [
+                "OP-be8723d4cf98ff79",
+                "OP-97396b77629550d6",
+                "OP-55eb9be7e8031f79"
+              ],
+              "routes": [
+                "/process/initialize",
+                "/process/authorize",
+                "/library/fetch/{opaque}"
+              ]
+            }
+          ]
+        }
+      ],
+      "correct_dependency_edge_count": 3,
+      "expected_dependency_edge_count": 3,
+      "false_positive_dependency_edge_count": 0,
+      "ground_truth_sha256": "031d0d139f91bb49ffef6af329cb880dbe5163d5be750bddc5234873599d3387",
+      "missed_dependency_edge_count": 0,
+      "precision": 1.0,
+      "predicted_dependency_edge_count": 3,
+      "recall": 1.0
+    }
+  }
+}
