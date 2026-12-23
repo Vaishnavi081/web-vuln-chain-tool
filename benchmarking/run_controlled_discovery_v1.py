@@ -329,6 +329,68 @@ def run() -> dict:
     return results
 
 
+def _combined_report(results: dict) -> dict:
+    splits = {name: results[name] for name in _DATASET_SPLITS}
+    totals = {
+        field: sum(report[field] for report in splits.values())
+        for field in (
+            "application_case_count",
+            "labelled_relationship_count",
+            "proposed_relationship_count",
+            "correct_match_count",
+            "false_positive_count",
+            "missed_relationship_count",
+        )
+    }
+    status_counts = {}
+    for report in splits.values():
+        for status, count in report["metrics"]["validation_status_counts"].items():
+            status_counts[status] = status_counts.get(status, 0) + count
+    attempted = sum(
+        report["metrics"]["validation_attempted_candidate_count"]
+        for report in splits.values()
+    )
+    unvalidated = sum(
+        report["metrics"]["unvalidated_candidate_count"]
+        for report in splits.values()
+    )
+    return {
+        "schema_version": 1,
+        "report_id": "controlled-discovery-v1-combined",
+        **totals,
+        "ground_truth_label_sha256_by_split": {
+            name: report["ground_truth_label_sha256"]
+            for name, report in splits.items()
+        },
+        "metrics": {
+            "precision": (
+                totals["correct_match_count"] / totals["proposed_relationship_count"]
+                if totals["proposed_relationship_count"] else None
+            ),
+            "recall": (
+                totals["correct_match_count"] / totals["labelled_relationship_count"]
+                if totals["labelled_relationship_count"] else None
+            ),
+            "profile_free_discovery": all(
+                report["metrics"]["profile_free_discovery"]
+                for report in splits.values()
+            ),
+            "candidate_not_generated_for_label_count": totals["missed_relationship_count"],
+            "candidate_generated_count": totals["proposed_relationship_count"],
+            "validation_attempted_candidate_count": attempted,
+            "candidate_generated_but_unvalidated_count": unvalidated,
+            "validation_status_counts": status_counts,
+            "split_metrics": {
+                name: {
+                    "precision": report["metrics"]["precision"],
+                    "recall": report["metrics"]["recall"],
+                }
+                for name, report in splits.items()
+            },
+        },
+    }
+
+
 def evaluate_case(findings: list[dict], labels: list[dict], case_id: str) -> dict:
     observations = [observation_from_finding(item) for item in findings]
     if any(item is None for item in observations):
@@ -376,7 +438,8 @@ def evaluate_case(findings: list[dict], labels: list[dict], case_id: str) -> dic
 
 def main() -> int:
     results = run()
-    for split, report in results.items():
+    for split in _DATASET_SPLITS:
+        report = results[split]
         (DEFAULT_DIR / f"{split}_end_to_end_report.json").write_text(
             json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
@@ -392,6 +455,11 @@ def main() -> int:
                 for app in report["applications"]
             ],
         )
+    combined = _combined_report(results)
+    (DEFAULT_DIR / "combined_report.json").write_text(
+        json.dumps(combined, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    print("combined", combined["metrics"])
     return 0
 
 

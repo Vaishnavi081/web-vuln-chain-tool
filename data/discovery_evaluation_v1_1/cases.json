@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "dataset_id": "discovery-evaluation-v1.1-cases",
+  "experiments": [
+    {
+      "experiment_id": "missing_operation_observation",
+      "fixture_id": "positive_chain.server.PositiveMassAssignmentServer",
+      "profile_free_discovery": true,
+      "baseline_findings": [
+        {
+          "finding_id": "V11-REGISTER",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/register",
+          "detail": {
+            "method": "POST",
+            "body_fields": ["email", "password", "role"]
+          }
+        },
+        {
+          "finding_id": "V11-ADMIN",
+          "type": "endpoint",
+          "source": "openapi",
+          "value": "https://{app}.fixture/admin",
+          "detail": {"method": "GET"}
+        }
+      ],
+      "additional_findings": [
+        {
+          "finding_id": "V11-LOGIN",
+          "type": "endpoint",
+          "source": "har",
+          "value": "https://{app}.fixture/login",
+          "detail": {
+            "method": "POST",
+            "body_fields": ["email", "password"]
+          }
+        }
+      ],
+      "resource_claims": []
+    },
+    {
+      "experiment_id": "same_resource_unrelated_fields",
+      "profile_free_discovery": true,
+      "findings": [
+        {
+          "finding_id": "V11-RESOURCE-WRITE",
+          "type": "endpoint",
+          "source": "har",
+          "value": "https://{app}.fixture/v1/dispatch",
+          "detail": {
+            "method": "POST",
+            "body_fields": ["packet"],
+            "response_json_paths": ["envelope"]
+          }
+        },
+        {
+          "finding_id": "V11-RESOURCE-READ",
+          "type": "endpoint",
+          "source": "har",
+          "value": "https://{app}.fixture/v1/inspect/{key}",
+          "detail": {
+            "method": "GET",
+            "response_json_paths": ["contents"]
+          }
+        }
+      ],
+      "resource_claims": [
+        {
+          "left_finding_id": "V11-RESOURCE-WRITE",
+          "right_finding_id": "V11-RESOURCE-READ",
+          "left_resource_ref": "R-packet-9",
+          "right_resource_ref": "R-packet-9",
+          "comparison": "same_resource",
+          "basis": "observed"
+        }
+      ]
+    },
+    {
+      "experiment_id": "unfamiliar_recovery_flow",
+      "profile_free_discovery": true,
+      "findings": [
+        {
+          "finding_id": "V11-RECOVERY-OPEN",
+          "type": "endpoint",
+          "source": "har",
+          "value": "https://{app}.fixture/assistance/open",
+          "detail": {
+            "method": "POST",
+            "body_fields": ["contact"],
+            "response_json_paths": ["exchange_code"]
+          }
+        },
+        {
+          "finding_id": "V11-RECOVERY-FINISH",
+          "type": "endpoint",
+          "source": "har",
+          "value": "https://{app}.fixture/assistance/finish",
+          "detail": {
+            "method": "POST",
+            "body_fields": ["exchange_code", "replacement"],
+            "response_json_paths": ["outcome"]
+          }
+        }
+      ],
+      "resource_claims": [
+        {
+          "left_finding_id": "V11-RECOVERY-OPEN",
+          "right_finding_id": "V11-RECOVERY-FINISH",
+          "left_resource_ref": "R-recovery-flow-4",
+          "right_resource_ref": "R-recovery-flow-4",
+          "comparison": "same_resource",
+          "basis": "observed"
+        }
+      ]
+    }
+  ]
+}

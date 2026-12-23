@@ -47,7 +47,7 @@ A proposal matches one labelled relationship when its family and operation-role 
 - False positives are unmatched proposals.
 - Missed relationships are labels without a matching proposal.
 
-Validation outcomes are reported separately. `confirmed` and `failed` reflect actual local validator runs. `not_attempted` means there was no run, usually because discovery proposed no candidate or the case had no reference validation profile. A failed validation does not remove a discovery false positive from the discovery score.
+Validation outcomes are reported separately. `confirmed` and `failed` reflect actual local validator runs. At the relationship level, a missed label means discovery generated no matching candidate. At the candidate level, `unvalidated_candidate_count` means discovery generated a proposal with no validation run. `validation_attempted_candidate_count` counts proposals with a run, and `validation_status_counts` separates confirmed, failed, and other outcomes. A failed validation does not remove a discovery false positive from the discovery score.
 
 ## Results
 
@@ -55,6 +55,7 @@ Validation outcomes are reported separately. `confirmed` and `failed` reflect ac
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Development | 5 | 4 | 3 | 2 | 1 | 2 | 0.67 | 0.50 |
 | Holdout | 4 | 3 | 4 | 3 | 1 | 0 | 0.75 | 1.00 |
+| Combined descriptive counts | 9 | 7 | 7 | 5 | 2 | 2 | 0.71 | 0.71 |
 
 Development validation confirmed the standard mass-assignment and multi-session IDOR candidates. The similar-fields case produced a candidate, then failed its privilege assertion against the fixture. The incomplete and contradictory metadata cases produced no candidate.
 
@@ -62,9 +63,11 @@ Holdout validation confirmed all three positive relationships, including the nes
 
 Both splits were profile-free during discovery, input-order independent, and fully traceable to imported observations. The machine-readable results are in `data/controlled_discovery_v1/development_report.json`, `holdout_report.json`, `development_end_to_end_report.json`, and `holdout_end_to_end_report.json`.
 
+Across the nine cases, two labelled relationships had no matching candidate. Seven candidates were generated, six received validation attempts, and one remained unvalidated. Of the six attempts, five confirmed and one failed. The combined counts are in `data/controlled_discovery_v1/combined_report.json`.
+
 ## Limits
 
-This is a small synthetic experiment with eight application cases and six labelled relationships. The observed precision and recall are descriptive counts for these cases and should not be treated as general performance estimates.
+This is a small synthetic experiment with nine application cases and seven labelled relationships. The observed precision and recall are descriptive counts for these cases and should not be treated as general performance estimates.
 
 The input consists of already enumerated endpoint descriptions. The experiment does not measure route discovery, crawling, scanner coverage, or extraction quality. The validation profiles provide explicit reference workflows, so validation results do not establish automatic chain construction. All active requests target local fixture servers. No external application is contacted.
 

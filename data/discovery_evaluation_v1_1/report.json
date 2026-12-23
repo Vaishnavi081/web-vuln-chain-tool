@@ -1,0 +1,137 @@
+{
+  "dataset_id": "discovery-evaluation-v1.1-cases",
+  "experiment_count": 3,
+  "experiments": {
+    "missing_operation_observation": {
+      "after_additional_observation": {
+        "added_finding_ids": [
+          "V11-LOGIN"
+        ],
+        "additional_observation_source": "har",
+        "finding_count": 3,
+        "input_order_independent": true,
+        "result": {
+          "all_proposals_traceable": true,
+          "correct_match_count": 1,
+          "false_positive_count": 0,
+          "labelled_relationship_count": 1,
+          "missed_relationship_count": 0,
+          "proposals": [
+            {
+              "candidate_id": "CP-adebd775f03882cc",
+              "family": "mass_assignment_to_admin",
+              "judgement": "matched",
+              "label_index": 0,
+              "role_finding_ids": {
+                "possible_login": [
+                  "V11-LOGIN"
+                ],
+                "possible_registration": [
+                  "V11-REGISTER"
+                ]
+              },
+              "uncertainty": "structural_only",
+              "validation_eligible": false
+            }
+          ],
+          "proposed_relationship_count": 1
+        },
+        "validation": {
+          "confirmed": true,
+          "evidence_grade": "E2",
+          "profile_class": "test-fixture_reference",
+          "request_count": 4,
+          "status": "confirmed",
+          "target_scope": "local_loopback_fixture"
+        }
+      },
+      "baseline": {
+        "finding_count": 2,
+        "input_order_independent": true,
+        "result": {
+          "all_proposals_traceable": true,
+          "correct_match_count": 0,
+          "false_positive_count": 0,
+          "labelled_relationship_count": 1,
+          "missed_relationship_count": 1,
+          "proposals": [],
+          "proposed_relationship_count": 0
+        }
+      },
+      "profile_free_discovery": true
+    },
+    "same_resource_unrelated_fields": {
+      "all_proposals_traceable": true,
+      "candidate_families": [],
+      "candidate_proposal_count": 0,
+      "candidate_scope_status": "family_specific_fields_unmet",
+      "expected_relationship_status": "observed",
+      "finding_count": 2,
+      "input_order_independent": true,
+      "profile_free_discovery": true,
+      "rejection_reason_codes": [
+        "OBJECT_ID_FIELD_ABSENT",
+        "OWNER_FIELD_ABSENT"
+      ],
+      "relationship_kind": "shared_resource_dependency",
+      "resource_relationship_assessments": [
+        {
+          "contradicting_evidence_count": 0,
+          "left_finding_id": "V11-RESOURCE-WRITE",
+          "principal_context_relation": "unknown",
+          "reason_codes": [
+            "SHARED_RESOURCE_REFERENCE_OBSERVED"
+          ],
+          "right_finding_id": "V11-RESOURCE-READ",
+          "status": "observed",
+          "supporting_evidence_count": 1
+        }
+      ],
+      "resource_relationship_matches_ground_truth": true,
+      "supported_candidate_families": [
+        "mass_assignment_to_admin",
+        "multi_session_idor_read"
+      ]
+    },
+    "unfamiliar_recovery_flow": {
+      "all_proposals_traceable": true,
+      "candidate_families": [],
+      "candidate_proposal_count": 0,
+      "candidate_scope_status": "outside_current_families",
+      "expected_relationship_status": "observed",
+      "finding_count": 2,
+      "input_order_independent": true,
+      "profile_free_discovery": true,
+      "rejection_reason_codes": [
+        "AUTHENTICATION_CREDENTIAL_ABSENT",
+        "AUTHENTICATION_IDENTITY_ABSENT",
+        "PRIVILEGE_FIELD_ABSENT",
+        "REGISTRATION_CREDENTIAL_ABSENT",
+        "REGISTRATION_IDENTITY_ABSENT"
+      ],
+      "relationship_kind": "account_recovery_flow",
+      "resource_relationship_assessments": [
+        {
+          "contradicting_evidence_count": 0,
+          "left_finding_id": "V11-RECOVERY-OPEN",
+          "principal_context_relation": "unknown",
+          "reason_codes": [
+            "SHARED_RESOURCE_REFERENCE_OBSERVED"
+          ],
+          "right_finding_id": "V11-RECOVERY-FINISH",
+          "status": "observed",
+          "supporting_evidence_count": 1
+        }
+      ],
+      "resource_relationship_matches_ground_truth": true,
+      "supported_candidate_families": [
+        "mass_assignment_to_admin",
+        "multi_session_idor_read"
+      ]
+    }
+  },
+  "ground_truth_dataset_id": "discovery-evaluation-v1.1-ground-truth",
+  "ground_truth_sha256": "473d4ee6848bf64e7e7e108256ecc250621b97ef530f0ea859a9b61d601f868e",
+  "profile_free_discovery": true,
+  "schema_version": 1
+}

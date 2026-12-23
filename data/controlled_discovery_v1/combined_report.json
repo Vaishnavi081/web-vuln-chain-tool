@@ -1,0 +1,37 @@
+{
+  "application_case_count": 9,
+  "correct_match_count": 5,
+  "false_positive_count": 2,
+  "ground_truth_label_sha256_by_split": {
+    "development": "b5142c178367999fcfade89c89e4efde934b1c9d8e537afb0e47b1ff16dbd49d",
+    "holdout": "38b7261c87412beb6d937365fce663a3f3d4de001dc61a1158205d1d35842d38"
+  },
+  "labelled_relationship_count": 7,
+  "metrics": {
+    "candidate_generated_but_unvalidated_count": 1,
+    "candidate_generated_count": 7,
+    "candidate_not_generated_for_label_count": 2,
+    "precision": 0.7142857142857143,
+    "profile_free_discovery": true,
+    "recall": 0.7142857142857143,
+    "split_metrics": {
+      "development": {
+        "precision": 0.6666666666666666,
+        "recall": 0.5
+      },
+      "holdout": {
+        "precision": 0.75,
+        "recall": 1.0
+      }
+    },
+    "validation_attempted_candidate_count": 6,
+    "validation_status_counts": {
+      "confirmed": 5,
+      "failed": 1
+    }
+  },
+  "missed_relationship_count": 2,
+  "proposed_relationship_count": 7,
+  "report_id": "controlled-discovery-v1-combined",
+  "schema_version": 1
+}

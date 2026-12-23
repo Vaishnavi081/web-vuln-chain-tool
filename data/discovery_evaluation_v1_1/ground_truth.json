@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "dataset_id": "discovery-evaluation-v1.1-ground-truth",
+  "experiments": {
+    "missing_operation_observation": {
+      "relationship": {
+        "family": "mass_assignment_to_admin",
+        "roles": {
+          "possible_registration": "V11-REGISTER",
+          "possible_login": "V11-LOGIN"
+        }
+      },
+      "unavailable_role_refs_before_addition": [
+        "V11-LOGIN"
+      ],
+      "available_role_refs_after_addition": [
+        "V11-REGISTER",
+        "V11-LOGIN"
+      ]
+    },
+    "same_resource_unrelated_fields": {
+      "left_finding_id": "V11-RESOURCE-WRITE",
+      "right_finding_id": "V11-RESOURCE-READ",
+      "relationship_status": "observed",
+      "relationship_kind": "shared_resource_dependency",
+      "candidate_scope_status": "family_specific_fields_unmet"
+    },
+    "unfamiliar_recovery_flow": {
+      "left_finding_id": "V11-RECOVERY-OPEN",
+      "right_finding_id": "V11-RECOVERY-FINISH",
+      "relationship_status": "observed",
+      "relationship_kind": "account_recovery_flow",
+      "candidate_scope_status": "outside_current_families"
+    }
+  }
+}
