@@ -16,6 +16,8 @@ Each experiment has sanitized analyzer input, analyzer result and a hash summary
 
 The live pipeline imported all four OpenAPI operation hints, in addition to the root target observation. The deterministic IDOR contract still abstained because `auto` did not provide `idor_workflow`. This isolates profile readiness as a remaining blocker after route import.
 
+The saved Katana JSONL for the combined run records one request: `GET /`, answered with HTTP 404 and `{"error":"not found"}`. The fixture has no root handler, navigation links, HTML forms or JavaScript entry point; its operations are method-specific JSON handlers behind that root response. Katana therefore had no crawlable application path to the contract routes. The audit also records one proxy-generated attempt to `http://burpsuite:80`, denied by scope; it did not reach the fixture and is not counted as a fixture route observation. This run used Katana depth 3 and JavaScript crawling (`-jc`), but there was no successful page or script from which to extract more routes. No fixture changes were made.
+
 ### Profile only
 
 Katana again observed only the root URL. Other findings did not establish `POST /identity/enroll` or `POST /security/sessions`; the contract diagnostic named those two missing observed operations. The explicit profile therefore did not produce a hypothesis. This isolates route acquisition as a remaining blocker when contract fields are supplied.
@@ -23,6 +25,8 @@ Katana again observed only the root URL. Other findings did not establish `POST 
 ### Route artifact and profile
 
 The existing IDOR contract became ready. The pipeline built one candidate, executed it, and reported one confirmed cross-account object read. The final evidence grade was **E1**, despite the final response carrying owner mismatch and marker assertions. Under the Phase 12 plan, E1 is not counted as a verified-chain success for allowlist confidence. This run shows the validator can reach the final effect when route hints and the reviewed contract are both supplied; it does not establish scanner discovery generalization, an independent tenant ownership model, or an E2 outcome.
+
+The grade rule requires a strong passing assertion on the final confirmation event plus a distinct successful event marked `corroborated` or `independent_observation`. The final owner-ID equality and inequality assertions are both strong and pass. None of the seven validation events in this run has either corroboration marker, so `corroborated` is false and the result is E1. The grade is following its current evidence rule; the missing corroboration is the measured E1 gap. No grading rule was changed.
 
 All three reports show the final top-level `scope.total_http_requests` equal to `metrics.scope.total_http_requests` (2, 2, and 9 respectively). The original baseline remains untouched and still records its prior snapshot discrepancy. The current report does not include a complete attempted/dispatched/completed lifecycle ledger, so ledger completeness remains unknown. The audit does show the final dispatched request counts.
 
