@@ -102,6 +102,11 @@ def _send_local_request(
 def _candidate_summary(artifact: dict) -> list[dict]:
     return [
         {
+            "observation_ids": candidate["observation_ids"],
+            "authorization_grant_inference_ids": candidate[
+                "authorization_grant_inference_ids"
+            ],
+            "reader_relation_to_grant": candidate["reader_relation_to_grant"],
             "reason_codes": candidate["reason_codes"],
             "semantic_assessment": candidate["semantic_assessment"],
             "resource_relationship_status": candidate["resource_relationship"]["status"],

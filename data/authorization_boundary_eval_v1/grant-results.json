@@ -1,0 +1,168 @@
+{
+  "evaluation": "explicit_resource_share_grant_evidence_v1",
+  "fixture": "resource_share_grant_acl_v1",
+  "fixture_source_sha256": "c2f289a2b6152b234549cce5dad2d73a96453649699f14cdcb7735c847398dbe",
+  "ground_truth_sha256": "645957277e01cbaf9d39e3bd0809b9daf462aa1b371ce16fcc06881b9eafe3cd",
+  "ground_truth_supplied_to_analyzer": false,
+  "interpretation": "The passive report emits a typed inferred grant record linking grantor, grantee, resource reference, permission, timing, and the later reader context. It does not establish entitlement or policy violation. The separate request-body resource occurrence also leaves the older response-to-path candidate path unresolved.",
+  "metrics": {
+    "candidate_proposals": 0,
+    "cases": 4,
+    "explicit_authorization_policy_conclusions": 0,
+    "grant_relationships_correlated_by_product": 4,
+    "grant_target_matches_reader": 1,
+    "observed_status_matches": 4,
+    "policy_denied_reads_returned_success": 0,
+    "share_operations_visible_in_report": 4
+  },
+  "mode": "enforced",
+  "profile_used": false,
+  "request_ledger": {
+    "ledger_status": "complete",
+    "request_limit": 12,
+    "requests_dispatched": 12
+  },
+  "scenarios": [
+    {
+      "authorization_policy_assessment": "not_assessed_no_candidate",
+      "candidate_count": 0,
+      "candidates": [],
+      "case_id": "creator_read",
+      "context": "creating_principal",
+      "expected_entitlement": "allow",
+      "expected_status": 200,
+      "grant_evidence": {
+        "accepted_before_read": true,
+        "grant_hypothesis_id": "AG-6dd52d70d6cbabfc",
+        "grant_observation_id": "EO-50f24b83b8f0a0c8",
+        "grant_request_status": 201,
+        "grant_state_assessment": "active",
+        "grantee_matches_reader": false,
+        "grantor_matches_creator_context": true,
+        "permission": "read",
+        "product_typed_grant_relationship_emitted": true,
+        "reader_relation_to_grant": "grantor",
+        "resource_identity_status": "inferred_from_repeated_resource_reference",
+        "revocation_evidence": "none_observed_in_har",
+        "share_operation_observed": true
+      },
+      "normalizer_diagnostics": {
+        "ambiguous_repeated_value_count": 1,
+        "authorization_grant_inference_count": 1,
+        "interaction_link_count": 0,
+        "resource_identity_inference_count": 0
+      },
+      "observed_status": 200,
+      "policy_expected_status": 200,
+      "principal_context_relation": "same_reference",
+      "resource_identity_inference_status": "unknown",
+      "status_match": true
+    },
+    {
+      "authorization_policy_assessment": "not_assessed_no_candidate",
+      "candidate_count": 0,
+      "candidates": [],
+      "case_id": "shared_member_read",
+      "context": "different_principal_with_explicit_share",
+      "expected_entitlement": "allow",
+      "expected_status": 200,
+      "grant_evidence": {
+        "accepted_before_read": true,
+        "grant_hypothesis_id": "AG-6dd52d70d6cbabfc",
+        "grant_observation_id": "EO-50f24b83b8f0a0c8",
+        "grant_request_status": 201,
+        "grant_state_assessment": "active",
+        "grantee_matches_reader": true,
+        "grantor_matches_creator_context": true,
+        "permission": "read",
+        "product_typed_grant_relationship_emitted": true,
+        "reader_relation_to_grant": "grantee",
+        "resource_identity_status": "inferred_from_repeated_resource_reference",
+        "revocation_evidence": "none_observed_in_har",
+        "share_operation_observed": true
+      },
+      "normalizer_diagnostics": {
+        "ambiguous_repeated_value_count": 1,
+        "authorization_grant_inference_count": 1,
+        "interaction_link_count": 0,
+        "resource_identity_inference_count": 0
+      },
+      "observed_status": 200,
+      "policy_expected_status": 200,
+      "principal_context_relation": "distinct_references",
+      "resource_identity_inference_status": "unknown",
+      "status_match": true
+    },
+    {
+      "authorization_policy_assessment": "not_assessed_no_candidate",
+      "candidate_count": 0,
+      "candidates": [],
+      "case_id": "unshared_account_read",
+      "context": "different_principal_without_share",
+      "expected_entitlement": "deny",
+      "expected_status": 403,
+      "grant_evidence": {
+        "accepted_before_read": true,
+        "grant_hypothesis_id": "AG-2172db53900c60c4",
+        "grant_observation_id": "EO-50f24b83b8f0a0c8",
+        "grant_request_status": 201,
+        "grant_state_assessment": "active",
+        "grantee_matches_reader": false,
+        "grantor_matches_creator_context": true,
+        "permission": "read",
+        "product_typed_grant_relationship_emitted": true,
+        "reader_relation_to_grant": "other_authenticated_principal",
+        "resource_identity_status": "inferred_from_repeated_resource_reference",
+        "revocation_evidence": "none_observed_in_har",
+        "share_operation_observed": true
+      },
+      "normalizer_diagnostics": {
+        "ambiguous_repeated_value_count": 1,
+        "authorization_grant_inference_count": 1,
+        "interaction_link_count": 0,
+        "resource_identity_inference_count": 0
+      },
+      "observed_status": 403,
+      "policy_expected_status": 403,
+      "principal_context_relation": "distinct_references",
+      "resource_identity_inference_status": "unknown",
+      "status_match": true
+    },
+    {
+      "authorization_policy_assessment": "not_assessed_no_candidate",
+      "candidate_count": 0,
+      "candidates": [],
+      "case_id": "anonymous_read",
+      "context": "no_authenticated_principal",
+      "expected_entitlement": "deny",
+      "expected_status": 401,
+      "grant_evidence": {
+        "accepted_before_read": true,
+        "grant_hypothesis_id": "AG-0475c5e935a46e1d",
+        "grant_observation_id": "EO-50f24b83b8f0a0c8",
+        "grant_request_status": 201,
+        "grant_state_assessment": "active",
+        "grantee_matches_reader": false,
+        "grantor_matches_creator_context": true,
+        "permission": "read",
+        "product_typed_grant_relationship_emitted": true,
+        "reader_relation_to_grant": "unknown",
+        "resource_identity_status": "inferred_from_repeated_resource_reference",
+        "revocation_evidence": "none_observed_in_har",
+        "share_operation_observed": true
+      },
+      "normalizer_diagnostics": {
+        "ambiguous_repeated_value_count": 1,
+        "authorization_grant_inference_count": 1,
+        "interaction_link_count": 0,
+        "resource_identity_inference_count": 0
+      },
+      "observed_status": 401,
+      "policy_expected_status": 401,
+      "principal_context_relation": "unknown",
+      "resource_identity_inference_status": "unknown",
+      "status_match": true
+    }
+  ],
+  "schema_version": 1
+}

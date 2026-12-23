@@ -52,6 +52,15 @@ def _candidate_report(candidate: CandidateProposal, inventory) -> dict:
         "operation_roles": operation_roles,
         "observation_ids": list(candidate.observation_ids),
         "interaction_link_ids": list(candidate.interaction_link_ids),
+        "authorization_grant_inference_ids": [
+            item.value for item in candidate.trigger_signals
+            if item.kind == "authorization_grant_inference"
+        ],
+        "reader_relation_to_grant": next(
+            (item.value for item in candidate.trigger_signals
+             if item.kind == "reader_outside_captured_grantee"),
+            None,
+        ),
         "status": candidate.status,
         "semantic_assessment": candidate.lifecycle.semantic_assessment,
         "evidence_completeness": candidate.lifecycle.evidence_completeness,
@@ -120,6 +129,9 @@ def analyze_har_inputs(paths, target_url: str) -> dict:
                 ],
                 "resource_identity_inferences": [
                     asdict(item) for item in passive.resource_identity_inferences
+                ],
+                "authorization_grant_inferences": [
+                    asdict(item) for item in passive.authorization_grant_inferences
                 ],
                 "interaction_links": [
                     asdict(item) for item in passive.interaction_links

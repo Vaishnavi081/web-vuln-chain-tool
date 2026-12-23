@@ -54,6 +54,22 @@ def test_explicit_successful_session_response_binds_later_request_without_leakin
     assert subject not in serialized
 
 
+def test_successful_session_identity_is_reported_even_before_a_request_uses_it():
+    token = "session-issued-123456789"
+    subject = "share-recipient-42"
+    entries = [_login_entry(token, subject)]
+
+    result = reconstruct_principal_context(entries, _finding_ids(entries))
+
+    assert result.observation_contexts == ()
+    (evidence,) = result.evidence
+    assert evidence.authentication_response_finding_ids == ("HAR-0000",)
+    assert evidence.authenticated_request_finding_ids == ()
+    serialized = json.dumps(asdict(result), sort_keys=True)
+    assert token not in serialized
+    assert subject not in serialized
+
+
 def test_distinct_tokens_for_one_subject_remain_one_principal():
     entries = [
         _login_entry("session-first-123456", "member-same-42"),

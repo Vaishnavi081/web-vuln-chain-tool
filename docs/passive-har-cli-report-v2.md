@@ -18,9 +18,20 @@ multi-signal inferences, their observation and JSON/path locations, supporting
 signals, and an opaque per-analysis resource reference. Candidate relationship
 evidence includes its basis, such as `inferred`. Raw request and response
 bodies, token values, subject values, and matched values are not copied into
-this section. In the exported report,
-concrete HAR routes are replaced with their normalized route templates when
-normalization identifies dynamic path segments. The in-memory route hints
+this section. In exported reports, concrete HAR routes are replaced with their
+normalized route templates when available.
+
+`authorization_grant_inferences` records narrow share operations that cite a
+created resource, an explicitly observed recipient subject, a read permission,
+a successful active-state response, and a later read. Grantor, grantee, resource,
+permission, read context, temporal ordering, and revocation observations are
+represented with opaque references and provenance. Entitlement remains unknown.
+The typed record is advisory and is not added to executable hypotheses. A
+successful read by an authenticated principal outside the captured grantee can
+produce an incomplete `INFERRED_READ_OUTSIDE_CAPTURED_GRANT` passive candidate.
+It retains capture completeness, alternate access paths, documented
+entitlement, and policy-violation confirmation as missing prerequisites.
+The in-memory route hints
 remain unchanged for the live pipeline. The report sanitizer also applies a
 normalized HAR route template to matching concrete paths elsewhere in the
 report, including request-ledger routes. Redaction depends on usable template

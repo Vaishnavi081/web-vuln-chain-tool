@@ -130,6 +130,14 @@ fixture outcomes match the predeclared matrix, while passive analysis keeps
 authorization entitlement unresolved and validation disabled. The evaluation
 and its limits are documented in
 [docs/authorization-boundary-evaluation-v1.md](docs/authorization-boundary-evaluation-v1.md).
+The follow-up explicit-grant workflow preserves a typed, inferred record of
+grantor, grantee, resource reference, permission, timing, and later reader
+context in the ordinary HAR report. It leaves entitlement unresolved and does
+not enter validation. In paired enforced and intentionally vulnerable modes,
+the analyzer emits one incomplete candidate for an unshared principal's
+successful read, while the enforced control emits none. The capture and result
+are described in
+[docs/authorization-grant-evidence-v1.md](docs/authorization-grant-evidence-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

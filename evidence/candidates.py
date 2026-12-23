@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
 import json
+import re
 
 from evidence.diagnostics import DiscoveryReadiness
 from evidence.records import ApplicationOperation, EvidenceObservation, OperationInventory
@@ -116,7 +117,8 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
               missing: tuple[str, ...], signals: tuple[TriggerSignal, ...],
               semantic: bool, relationship: ResourceRelationshipAssessment,
               interaction_link_ids: tuple[str, ...] = (),
-              flow_context_relation: str = "unknown") -> CandidateProposal:
+              flow_context_relation: str = "unknown",
+              grant_evidence=None) -> CandidateProposal:
     operation_roles = tuple((role, operation.operation_id) for role, operation in roles)
     record = json.dumps([family, operation_roles], separators=(",", ":"))
     candidate_id = "CP-" + sha256(record.encode()).hexdigest()[:16]
@@ -170,6 +172,17 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
                 "the observed read violates the application's intended access policy",
             )
             reason = "INFERRED_CROSS_PRINCIPAL_RESOURCE_RELATIONSHIP"
+        elif grant_evidence is not None:
+            assumptions = (
+                "the observed share operation represents a grant for the recorded resource and principal",
+                "the captured request set includes all authorization paths that could permit the read",
+            )
+            missing_semantic = (
+                "the share-operation semantics match the application's documented policy",
+                "no other role, group, public-link, or inherited grant permits the reader",
+                "the successful response demonstrates policy-prohibited resource access",
+            )
+            reason = "INFERRED_READ_OUTSIDE_CAPTURED_GRANT"
         else:
             assumptions = ("object and owner fields refer to the same resource",
                            "the two operations form a create and read workflow")
@@ -185,8 +198,13 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
                    else "semantic_suggested" if semantic_assessment == "suggested"
                    else "structural_only")
     relation_reasons = relationship.reason_codes if relationship.status != "unknown" else ()
+    observation_ids = set(_observation_ids(roles))
+    if grant_evidence is not None:
+        observation_ids.update((grant_evidence.create_observation_id,
+                                grant_evidence.grant_observation_id,
+                                grant_evidence.read_observation_id))
     return CandidateProposal(
-        candidate_id, family, contract_id, operation_roles, _observation_ids(roles),
+        candidate_id, family, contract_id, operation_roles, tuple(sorted(observation_ids)),
         missing, "incomplete", (reason, "FINAL_EFFECT_UNVERIFIED") + relation_reasons, signals,
         assumptions, missing_semantic,
         uncertainty, False,
@@ -195,6 +213,76 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
         relationship,
         interaction_link_ids,
     )
+
+
+def _validate_authorization_grant_inferences(inventory, inferences):
+    """Bind advisory grant records to recorded operations and principal contexts."""
+    from evidence.passive_dependencies import AuthorizationGrantInference
+
+    observations = {item.observation_id: item for item in inventory.observations}
+    operation_by_observation = {
+        observation_id: operation
+        for operation in inventory.operations
+        for observation_id in operation.observation_ids
+    }
+    validated = {}
+    for item in inferences:
+        if not isinstance(item, AuthorizationGrantInference):
+            raise TypeError("authorization grant evidence must be typed records")
+        create = observations.get(item.create_observation_id)
+        grant = observations.get(item.grant_observation_id)
+        read = observations.get(item.read_observation_id)
+        if create is None or grant is None or read is None:
+            raise ValueError("authorization grant evidence cites an unknown observation")
+        create_operation = operation_by_observation.get(create.observation_id)
+        grant_operation = operation_by_observation.get(grant.observation_id)
+        read_operation = operation_by_observation.get(read.observation_id)
+        if (create_operation is None or grant_operation is None or read_operation is None
+                or create_operation.method != "POST" or grant_operation.method != "POST"
+                or read_operation.method != "GET"
+                or create_operation.route_template != "/api/documents"
+                or grant_operation.route_template != "/api/shares"
+                or not re.fullmatch(
+                    r"/api/documents/\{[A-Za-z_][A-Za-z0-9_]*\}",
+                    read_operation.route_template,
+                )
+                or len({create_operation.origin, grant_operation.origin,
+                        read_operation.origin}) != 1):
+            raise ValueError("authorization grant evidence is not bound to one create, grant, and read origin")
+        if (grant.principal_ref != item.grantor_principal_ref
+                or item.reader_principal_ref != read.principal_ref):
+            raise ValueError("authorization grant evidence disagrees with principal context")
+        if (item.status != "inferred" or item.authorization_entitlement != "unknown"
+                or not re.fullmatch(r"AG-[a-f0-9]{16}", item.hypothesis_id)
+                or not re.fullmatch(r"R-[A-Za-z0-9_-]{1,64}", item.resource_ref)
+                or not re.fullmatch(r"P-[A-Za-z0-9_-]{1,64}", item.grantor_principal_ref)
+                or not re.fullmatch(r"P-[A-Za-z0-9_-]{1,64}", item.grantee_principal_ref)
+                or (item.reader_principal_ref is not None
+                    and not re.fullmatch(r"P-[A-Za-z0-9_-]{1,64}",
+                                         item.reader_principal_ref))
+                or not item.grant_completed_before_read
+                or item.permission != "read"
+                or type(item.grant_response_status) is not int
+                or not 200 <= item.grant_response_status < 300
+                or item.grant_response_state != "active"
+                or item.resource_identity_status != "inferred_from_repeated_resource_reference"
+                or item.revocation_evidence not in {
+                    "none_observed_in_har", "matching_revocation_observed"
+                }
+                or item.reader_relation_to_grant not in {
+                    "grantor", "grantee", "other_authenticated_principal", "unknown"
+                }):
+            raise ValueError("authorization grant evidence must remain an unresolved inference")
+        expected_relation = (
+            "unknown" if read.principal_ref is None
+            else "grantor" if read.principal_ref == item.grantor_principal_ref
+            else "grantee" if read.principal_ref == item.grantee_principal_ref
+            else "other_authenticated_principal"
+        )
+        if item.reader_relation_to_grant != expected_relation:
+            raise ValueError("authorization grant reader relation disagrees with principal references")
+        validated[item.hypothesis_id] = item
+    return tuple(validated[key] for key in sorted(validated))
 
 
 def _validate_interaction_links(
@@ -265,7 +353,8 @@ def analyze_offline_candidates(inventory: OperationInventory,
                                readiness: DiscoveryReadiness,
                                relationships: ResourceRelationshipModel | None = None,
               interaction_links: tuple[InteractionLink, ...]
-                               | list[InteractionLink] = ()) -> CandidateAnalysis:
+                               | list[InteractionLink] = (),
+              authorization_grant_inferences=()) -> CandidateAnalysis:
     """Assess bounded method-compatible pairs and retain rejection reasons."""
     if readiness.operations != inventory.operations:
         raise ValueError("readiness and inventory must describe the same operations")
@@ -277,6 +366,9 @@ def analyze_offline_candidates(inventory: OperationInventory,
                 (item.observation_id, item.principal_ref) for item in inventory.observations))):
         raise ValueError("resource relationships must describe the same inventory")
     interaction_links = _validate_interaction_links(inventory, interaction_links)
+    authorization_grant_inferences = _validate_authorization_grant_inferences(
+        inventory, authorization_grant_inferences
+    )
     operations = tuple(sorted(inventory.operations, key=lambda item: (
         item.origin, item.route_template, item.method, item.operation_id)))
     proposals: list[CandidateProposal] = []
@@ -327,9 +419,18 @@ def analyze_offline_candidates(inventory: OperationInventory,
             and relationship.status == "inferred"
             and relationship.principal_context_relation == "distinct_references"
         )
+        grant_evidence = next((item for item in authorization_grant_inferences
+                               if item.create_observation_id in roles[0][1].observation_ids
+                               and item.read_observation_id in roles[1][1].observation_ids
+                               and item.reader_relation_to_grant == "other_authenticated_principal"
+                               and item.read_response_status is not None
+                               and 200 <= item.read_response_status < 300), None)
+        successful_read_outside_grant = (
+            family == "multi_session_idor_read" and grant_evidence is not None
+        )
         has_dependency_evidence_for_candidate = (
             observed_cross_principal_resource or inferred_cross_principal_resource
-            or observed_value_flow_candidate
+            or observed_value_flow_candidate or successful_read_outside_grant
         )
         actual = [_declared_roles(operation, observations) for _, operation in roles]
         conflicting = any(len(found) > 1 or (found and expected not in found)
@@ -416,11 +517,38 @@ def analyze_offline_candidates(inventory: OperationInventory,
                 "relationship.authorization_boundary",
                 "effect.authorization_impact",
             )
+        elif successful_read_outside_grant:
+            signal_set.update((
+                TriggerSignal(
+                    "authorization_grant_inference",
+                    grant_evidence.hypothesis_id,
+                    (grant_evidence.create_observation_id,
+                     grant_evidence.grant_observation_id,
+                     grant_evidence.read_observation_id),
+                ),
+                TriggerSignal(
+                    "reader_outside_captured_grantee",
+                    grant_evidence.reader_relation_to_grant,
+                    (grant_evidence.grant_observation_id,
+                     grant_evidence.read_observation_id),
+                ),
+                TriggerSignal(
+                    "successful_read_response",
+                    str(grant_evidence.read_response_status),
+                    (grant_evidence.read_observation_id,),
+                ),
+            ))
+            missing_prereqs = (
+                "authorization.grant_capture_completeness",
+                "authorization.alternate_access_paths",
+                "authorization.documented_entitlement",
+                "effect.policy_violation_confirmation",
+            )
         signals = tuple(sorted(signal_set,
                                key=lambda signal: (signal.kind, signal.value, signal.observation_ids)))
         proposals.append(_proposal(family, contracts[family], roles, missing_prereqs,
                                    signals, semantic, relationship, selected_link_ids,
-                                   flow_context_relation))
+                                   flow_context_relation, grant_evidence))
         family_counts[family] = family_counts.get(family, 0) + 1
 
     for registration in operations:
@@ -523,4 +651,5 @@ def analyze_passive_candidates(passive_result, readiness: DiscoveryReadiness | N
         readiness,
         passive_result.resource_relationships,
         passive_result.interaction_links,
+        passive_result.authorization_grant_inferences,
     )

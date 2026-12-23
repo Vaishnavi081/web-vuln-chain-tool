@@ -2,7 +2,7 @@
 
 ## Objective
 
-This change adds a deterministic, profile-independent baseline for linking authenticated requests in an ordinary HAR file to principal identities explicitly named by successful authentication responses. The reconstruction runs during normal `--har` analysis and feeds the existing operation inventory and candidate API.
+This change adds a deterministic, profile-independent baseline for linking authenticated requests in an ordinary HAR file to principal identities explicitly named by successful authentication responses. The reconstruction runs during normal `--har` analysis and feeds the existing operation inventory and candidate API. A successful unambiguous authentication response can also be retained as principal evidence when its session has no later matching request in the capture. Such a record has no authenticated request IDs and does not assign that principal to another operation.
 
 Principal context is still evidence about identity association. It does not establish resource identity, authorization policy, or a security defect.
 
@@ -22,9 +22,9 @@ The `passive_har_candidate_discovery` section now uses schema version 2. Each ob
 
 - The successful authentication response finding and status.
 - The JSON locations used for the subject and session credential.
-- The later request findings associated with that session.
+- The later request findings associated with that session, if any.
 
-The report contains no credential or subject values. References are randomized for each HAR analysis and should only be compared within that analysis. Separate HAR files are not implicitly joined.
+The report contains no credential or subject values. References are randomized for each HAR analysis and should only be compared within that analysis. Separate HAR files are not implicitly joined. An unused session's subject reference is supported by the successful response only. It does not prove that the session was accepted by a later request.
 
 ## Evaluation evidence
 

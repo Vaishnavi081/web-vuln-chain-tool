@@ -263,6 +263,10 @@ def reconstruct_principal_context(
         observation_contexts[finding_id] = context
         context_evidence[context]["authenticated_request_finding_ids"].add(finding_id)
 
+    safe_contexts = set()
+    for contexts in token_to_contexts.values():
+        if len({principal_ref for principal_ref, _session_ref in contexts}) == 1:
+            safe_contexts.update(contexts)
     evidence_records = tuple(
         PrincipalContextEvidence(
             principal_ref=context[0],
@@ -280,7 +284,7 @@ def reconstruct_principal_context(
             ])),
         )
         for context, values in sorted(context_evidence.items())
-        if values["authenticated_request_finding_ids"]
+        if context in safe_contexts
     )
     diagnostics = {
         "authenticated_session_context_count": len(context_evidence),

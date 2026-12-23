@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "fixture": "resource_share_grant_acl_v1",
+  "grant_contract": {
+    "operation": "POST /api/shares",
+    "grantor": "authenticated document creator",
+    "resource_field": "document_id",
+    "recipient_field": "account_id",
+    "permission_field": "permission",
+    "active_state": "201 response with share.state equal to active",
+    "read_policy": "creator or active read grantee may GET the document"
+  },
+  "cases": [
+    {
+      "case_id": "creator_read",
+      "context": "creating_principal",
+      "expected_status_by_mode": {"enforced": 200, "unscoped_vulnerable": 200},
+      "expected_entitlement": "allow"
+    },
+    {
+      "case_id": "shared_member_read",
+      "context": "different_principal_with_explicit_share",
+      "expected_status_by_mode": {"enforced": 200, "unscoped_vulnerable": 200},
+      "expected_entitlement": "allow"
+    },
+    {
+      "case_id": "unshared_account_read",
+      "context": "different_principal_without_share",
+      "expected_status_by_mode": {"enforced": 403, "unscoped_vulnerable": 200},
+      "expected_entitlement": "deny"
+    },
+    {
+      "case_id": "anonymous_read",
+      "context": "no_authenticated_principal",
+      "expected_status_by_mode": {"enforced": 401, "unscoped_vulnerable": 401},
+      "expected_entitlement": "deny"
+    }
+  ]
+}

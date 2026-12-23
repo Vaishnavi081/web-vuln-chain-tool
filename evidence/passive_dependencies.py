@@ -5,8 +5,9 @@ workflow dependency candidate only when one producer event and one consumer
 event are unambiguous and HAR timing shows the producer response completed
 before the consumer request began. It also binds explicit successful session
 responses to later matching Authorization requests, retaining opaque principal
-references and source provenance. It does not establish resource identity or
-security impact.
+references and source provenance. Value flow alone does not establish resource
+identity, authorization policy, or security impact. Separate multi-signal
+resource and grant inferences are explicitly labelled and remain advisory.
 """
 from __future__ import annotations
 
@@ -85,6 +86,29 @@ class ResourceIdentityInference:
 
 
 @dataclass(frozen=True)
+class AuthorizationGrantInference:
+    hypothesis_id: str
+    resource_ref: str
+    create_observation_id: str
+    grant_observation_id: str
+    read_observation_id: str
+    grantor_principal_ref: str
+    grantee_principal_ref: str
+    reader_principal_ref: str | None
+    reader_relation_to_grant: str
+    permission: str
+    grant_response_status: int
+    grant_response_state: str
+    read_response_status: int | None
+    grant_completed_before_read: bool
+    revocation_evidence: str
+    resource_identity_status: str
+    authorization_entitlement: str
+    status: str
+    supporting_signals: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class OperationDependencyCandidate:
     dependency_id: str
     value_correlation_id: str
@@ -117,6 +141,7 @@ class PassiveDependencyResult:
     interaction_links: tuple[InteractionLink, ...] = ()
     principal_context_evidence: tuple[PrincipalContextEvidence, ...] = ()
     resource_identity_inferences: tuple[ResourceIdentityInference, ...] = ()
+    authorization_grant_inferences: tuple[AuthorizationGrantInference, ...] = ()
 
     @property
     def dependencies(self) -> tuple[OperationDependencyCandidate, ...]:
@@ -478,6 +503,270 @@ def _infer_resource_identity(
     return tuple(hypotheses), tuple(claims)
 
 
+def _json_pointer_value(value: object, pointer: str) -> object | None:
+    current = value
+    for raw_part in pointer.removeprefix("/").split("/"):
+        part = raw_part.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, dict):
+            current = current.get(part)
+        elif isinstance(current, list) and part.isdigit():
+            index = int(part)
+            current = current[index] if index < len(current) else None
+        else:
+            return None
+        if current is None:
+            return None
+    return current
+
+
+def _entry_json(entry: object, direction: str) -> object | None:
+    if not isinstance(entry, dict):
+        return None
+    if direction == "request":
+        request = entry.get("request")
+        post_data = request.get("postData") if isinstance(request, dict) else None
+        if not isinstance(post_data, dict):
+            return None
+        return _read_json_body(post_data.get("text"), post_data.get("mimeType"))
+    response = entry.get("response")
+    content = response.get("content") if isinstance(response, dict) else None
+    if not isinstance(content, dict) or content.get("encoding") == "base64":
+        return None
+    return _read_json_body(content.get("text"), content.get("mimeType"))
+
+
+def _entry_request_path(entry: object) -> str | None:
+    request = entry.get("request") if isinstance(entry, dict) else None
+    raw_url = request.get("url") if isinstance(request, dict) else None
+    if not isinstance(raw_url, str):
+        return None
+    try:
+        return unquote(urlsplit(raw_url).path)
+    except ValueError:
+        return None
+
+
+def _principal_refs_by_identity_value(
+    entries: list,
+    principal_evidence: tuple[PrincipalContextEvidence, ...],
+) -> dict[str, set[str]]:
+    result: dict[str, set[str]] = {}
+    for evidence in principal_evidence:
+        for finding_id in evidence.authentication_response_finding_ids:
+            match = re.fullmatch(r"HAR-(\d{4})", finding_id)
+            if match is None:
+                continue
+            entry_index = int(match.group(1))
+            if entry_index >= len(entries):
+                continue
+            response_body = _entry_json(entries[entry_index], "response")
+            for location in evidence.subject_locations:
+                value = _json_pointer_value(response_body, location)
+                if isinstance(value, bool) or not isinstance(value, (str, int)):
+                    continue
+                text = str(value)
+                if text:
+                    result.setdefault(text, set()).add(evidence.principal_ref)
+    return result
+
+
+def _infer_authorization_grants(
+    entries: list,
+    observation_by_reference: dict[str, object],
+    operation_by_observation: dict[str, str],
+    operation_by_id: dict[str, object],
+    principal_evidence: tuple[PrincipalContextEvidence, ...],
+    timing_by_index: dict[int, _EntryTiming],
+    resource_salt: bytes,
+) -> tuple[AuthorizationGrantInference, ...]:
+    """Record narrow, explicit share-operation evidence without judging policy."""
+    principal_refs_by_identity = _principal_refs_by_identity_value(
+        entries, principal_evidence
+    )
+    creates_by_resource: dict[str, list[tuple[int, object, object]]] = {}
+    for entry_index, entry in enumerate(entries):
+        request = entry.get("request") if isinstance(entry, dict) else None
+        method = request.get("method") if isinstance(request, dict) else None
+        if not isinstance(method, str) or method.upper() != "POST":
+            continue
+        if _entry_request_path(entry) != "/api/documents":
+            continue
+        response = entry.get("response") if isinstance(entry, dict) else None
+        status = response.get("status") if isinstance(response, dict) else None
+        body = _entry_json(entry, "response")
+        resource_value = _json_pointer_value(body, "/document/id")
+        finding_id = f"HAR-{entry_index:04d}"
+        observation = observation_by_reference.get(finding_id)
+        if (type(status) is int and 200 <= status < 300
+                and isinstance(resource_value, str) and _reference_value(resource_value)
+                and observation is not None):
+            creates_by_resource.setdefault(resource_value, []).append(
+                (entry_index, observation, body)
+            )
+
+    inferences = []
+    for grant_index, grant_entry in enumerate(entries):
+        request = grant_entry.get("request") if isinstance(grant_entry, dict) else None
+        method = request.get("method") if isinstance(request, dict) else None
+        if not isinstance(method, str) or method.upper() != "POST":
+            continue
+        if _entry_request_path(grant_entry) != "/api/shares":
+            continue
+        body = _entry_json(grant_entry, "request")
+        if not isinstance(body, dict):
+            continue
+        resource_value = body.get("document_id")
+        recipient_value = body.get("account_id")
+        permission = body.get("permission")
+        if (not isinstance(resource_value, str) or not isinstance(recipient_value, str)
+                or permission != "read"):
+            continue
+        resource_creates = creates_by_resource.get(resource_value, [])
+        if len(resource_creates) != 1:
+            continue
+        create_index, create_observation, _create_body = resource_creates[0]
+        create_finding_id = f"HAR-{create_index:04d}"
+        grant_finding_id = f"HAR-{grant_index:04d}"
+        grant_observation = observation_by_reference.get(grant_finding_id)
+        create_operation_id = operation_by_observation.get(create_observation.observation_id)
+        grant_operation_id = (
+            operation_by_observation.get(grant_observation.observation_id)
+            if grant_observation is not None else None
+        )
+        if (grant_observation is None or create_operation_id is None
+                or grant_operation_id is None):
+            continue
+        create_operation = operation_by_id[create_operation_id]
+        grant_operation = operation_by_id[grant_operation_id]
+        if (create_operation.origin != grant_operation.origin
+                or grant_observation.principal_ref is None):
+            continue
+        recipient_refs = principal_refs_by_identity.get(recipient_value, set())
+        if len(recipient_refs) != 1:
+            continue
+        grantee_principal_ref = next(iter(recipient_refs))
+        grant_response = grant_entry.get("response") if isinstance(grant_entry, dict) else None
+        grant_status = grant_response.get("status") if isinstance(grant_response, dict) else None
+        grant_response_body = _entry_json(grant_entry, "response")
+        grant_state = _json_pointer_value(grant_response_body, "/share/state")
+        if (type(grant_status) is not int or not 200 <= grant_status < 300
+                or grant_state != "active"):
+            continue
+
+        create_timing = timing_by_index.get(
+            create_index, _EntryTiming(None, None, None, None)
+        )
+        grant_timing = timing_by_index.get(
+            grant_index, _EntryTiming(None, None, None, None)
+        )
+        if (create_timing.completed is None or grant_timing.started is None
+                or create_timing.completed + create_timing.start_uncertainty
+                >= grant_timing.started - grant_timing.start_uncertainty):
+            continue
+
+        resource_ref = "R-" + hmac.new(
+            resource_salt, resource_value.encode("utf-8"), "sha256"
+        ).hexdigest()[:20]
+        for read_index, read_entry in enumerate(entries):
+            read_request = read_entry.get("request") if isinstance(read_entry, dict) else None
+            read_method = read_request.get("method") if isinstance(read_request, dict) else None
+            if not isinstance(read_method, str) or read_method.upper() != "GET":
+                continue
+            read_path = _entry_request_path(read_entry)
+            if (read_path is None or not read_path.startswith("/api/documents/")
+                    or read_path.removeprefix("/api/documents/") != resource_value):
+                continue
+            read_timing = timing_by_index.get(
+                read_index, _EntryTiming(None, None, None, None)
+            )
+            if (grant_timing.completed is None or read_timing.started is None
+                    or grant_timing.completed + grant_timing.start_uncertainty
+                    >= read_timing.started - read_timing.start_uncertainty):
+                continue
+            read_finding_id = f"HAR-{read_index:04d}"
+            read_observation = observation_by_reference.get(read_finding_id)
+            if read_observation is None:
+                continue
+            read_operation_id = operation_by_observation.get(read_observation.observation_id)
+            if read_operation_id is None:
+                continue
+            read_operation = operation_by_id[read_operation_id]
+            if read_operation.origin != create_operation.origin:
+                continue
+            if read_observation.principal_ref is None:
+                reader_relation = "unknown"
+            elif read_observation.principal_ref == grant_observation.principal_ref:
+                reader_relation = "grantor"
+            elif read_observation.principal_ref == grantee_principal_ref:
+                reader_relation = "grantee"
+            else:
+                reader_relation = "other_authenticated_principal"
+            response = read_entry.get("response") if isinstance(read_entry, dict) else None
+            read_status = response.get("status") if isinstance(response, dict) else None
+            grant_id = json.dumps(
+                [create_finding_id, grant_finding_id, read_finding_id,
+                 create_observation.observation_id, grant_observation.observation_id,
+                 read_observation.observation_id],
+                separators=(",", ":"),
+            )
+            hypothesis_id = "AG-" + sha256(grant_id.encode()).hexdigest()[:16]
+            revocation_id = _json_pointer_value(grant_response_body, "/share/id")
+            revocation_seen = False
+            if isinstance(revocation_id, str):
+                for revocation_index, revocation_entry in enumerate(entries):
+                    revocation_request = (
+                        revocation_entry.get("request")
+                        if isinstance(revocation_entry, dict) else None
+                    )
+                    revocation_method = (
+                        revocation_request.get("method")
+                        if isinstance(revocation_request, dict) else None
+                    )
+                    revocation_path = _entry_request_path(revocation_entry)
+                    revocation_timing = timing_by_index.get(
+                        revocation_index, _EntryTiming(None, None, None, None)
+                    )
+                    if (isinstance(revocation_method, str)
+                            and revocation_method.upper() == "DELETE"
+                            and revocation_path == f"/api/shares/{revocation_id}"
+                            and revocation_timing.started is not None
+                            and grant_timing.completed is not None
+                            and grant_timing.completed <= revocation_timing.started < read_timing.started):
+                        revocation_seen = True
+                        break
+            inferences.append(AuthorizationGrantInference(
+                hypothesis_id,
+                resource_ref,
+                create_observation.observation_id,
+                grant_observation.observation_id,
+                read_observation.observation_id,
+                grant_observation.principal_ref,
+                grantee_principal_ref,
+                read_observation.principal_ref,
+                reader_relation,
+                permission,
+                grant_status,
+                grant_state,
+                read_status if type(read_status) is int else None,
+                True,
+                "matching_revocation_observed"
+                if revocation_seen else "none_observed_in_har",
+                "inferred_from_repeated_resource_reference",
+                "unknown",
+                "inferred",
+                (
+                    "successful_create_response_contains_resource_id",
+                    "share_request_repeats_resource_id_and_named_recipient_id",
+                    "share_request_permission_is_read",
+                    "share_request_is_authenticated_as_grantor",
+                    "successful_share_response_reports_active_state",
+                    "grant_completion_precedes_read_request",
+                    "reader_context_compared_with_grantor_and_grantee",
+                ),
+            ))
+    return tuple(sorted(inferences, key=lambda item: item.hypothesis_id))
+
+
 def _append_limited(target: dict[str, list[_Occurrence]], occurrence: _Occurrence) -> None:
     values = target.setdefault(occurrence.value, [])
     if len(values) <= _MAX_OCCURRENCES_PER_VALUE:
@@ -698,6 +987,15 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         operation_by_id,
         resource_salt,
     )
+    authorization_grant_inferences = _infer_authorization_grants(
+        entries,
+        observation_by_reference,
+        operation_by_observation,
+        operation_by_id,
+        principal_context.evidence,
+        timing_by_index,
+        resource_salt,
+    )
 
     correlations = []
     candidates = []
@@ -832,6 +1130,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         "dependency_count": len(candidates),
         "resource_identity_inference_count": len(resource_identity_inferences),
         "inferred_resource_claim_count": len(inferred_resource_claims),
+        "authorization_grant_inference_count": len(authorization_grant_inferences),
         "matched_reference_values_retained": False,
     }
     return PassiveDependencyResult(
@@ -843,6 +1142,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         interaction_links,
         principal_context.evidence,
         resource_identity_inferences,
+        authorization_grant_inferences,
     )
 
 
