@@ -158,6 +158,16 @@ def test_multi_session_idor_confirms_owner_marked_read_with_two_regular_users():
         assert hypothesis.evidence[-1]["confirmation_ok"] is True
         assert hypothesis.evidence[-1]["confirmation_assertions"]
         assert hypothesis.evidence[3]["status_code"] == 200
+        baseline = hypothesis.evidence[-2]
+        actor_read = hypothesis.evidence[-1]
+        assert baseline["baseline_kind"] == "unauthenticated_same_resource"
+        assert baseline["status_code"] == 401
+        assert baseline["independent_observation"] is True
+        assert baseline["auth_context"]["authorization_sent"] is False
+        assert baseline["auth_context"]["cookies_sent"] is False
+        assert baseline["auth_context"]["inherited_session"] is False
+        assert baseline["resource_fingerprint"] == actor_read["resource_fingerprint"]
+        assert evidence_assessment(hypothesis.evidence, status=hypothesis.status)["grade"] == "E2"
         assert hypothesis.principal_context["principal_role"] == "customer"
         assert "owner_password" not in hypothesis.to_dict()
         assert hypothesis.runtime_secrets == {}

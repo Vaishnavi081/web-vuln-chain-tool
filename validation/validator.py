@@ -30,6 +30,7 @@ Core capabilities:
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 import os
 import re
 import threading
@@ -50,6 +51,10 @@ from validation.saved_response import (
 
 _VAR_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
 _SENSITIVE_CONTEXT_KEY = re.compile(r"token|secret|password|passwd|cookie|authorization|api[_-]?key", re.I)
+_AUTH_HEADER_NAMES = frozenset({
+    "authorization", "cookie", "proxy-authorization", "x-api-key",
+    "x-auth-token",
+})
 
 
 def _redact_values(value, secrets):
@@ -115,6 +120,156 @@ def _spa_fallback_route(url: str, routes) -> bool:
         if candidate_path == path:
             return True
     return False
+
+
+def _http_origin(url: str) -> tuple[str, str, int] | None:
+    """Return a normalized HTTP origin, rejecting credentials and bad URLs."""
+    try:
+        parsed = urllib.parse.urlsplit(str(url))
+        scheme = parsed.scheme.lower()
+        host = (parsed.hostname or "").lower()
+        if (scheme not in {"http", "https"} or not host
+                or parsed.username is not None or parsed.password is not None):
+            return None
+        port = parsed.port or (443 if scheme == "https" else 80)
+        return scheme, host, port
+    except (TypeError, ValueError):
+        return None
+
+
+def _resource_fingerprint(method: str, url: str) -> str:
+    """Opaque identifier for one exact method and URL, including query identity."""
+    canonical = urllib.parse.urldefrag(str(url))[0]
+    return sha256(f"{method.upper()}\n{canonical}".encode("utf-8")).hexdigest()
+
+
+def _has_bound_object_identity(context: dict, url: str) -> bool:
+    """Require the ID extracted by the owner workflow to be present in the read URL."""
+    identity = context.get("object_id")
+    if isinstance(identity, bool) or not isinstance(identity, (str, int)):
+        return False
+    identity = str(identity).strip()
+    if not identity:
+        return False
+    try:
+        parsed = urllib.parse.urlsplit(str(url))
+        resolved_url = urllib.parse.unquote(parsed.path + ("?" + parsed.query if parsed.query else ""))
+    except (TypeError, ValueError):
+        return False
+    return identity in resolved_url and not _unresolved_variables(url)
+
+
+def _collect_idor_unauthenticated_baseline(
+    method: str, url: str, base_url: str, context: dict, scope: ScopeContract,
+    timeout: int, verify_ssl: bool, redact_values: list[str],
+) -> tuple[dict, requests.Response | None]:
+    """Collect a clean, same-origin baseline for a bound object read.
+
+    This helper never inherits the validator session, environment credentials,
+    cookies, or request headers. Eligibility is finalized only after the actor
+    request proves it addressed the same exact resource.
+    """
+    event = {
+        "method": method,
+        "url": url,
+        "baseline": True,
+        "baseline_kind": "unauthenticated_same_resource",
+        "auth_context": {
+            "mode": "unauthenticated",
+            "authorization_sent": False,
+            "cookies_sent": False,
+            "inherited_session": False,
+            "environment_credentials_disabled": True,
+        },
+        "independent_observation": False,
+    }
+    if method.upper() not in {"GET", "HEAD"}:
+        event.update(ok=False, reason="baseline is limited to read-only GET or HEAD")
+        return event, None
+    if not _has_bound_object_identity(context, url):
+        event.update(ok=False, reason="bound object identity is unavailable in the read URL")
+        return event, None
+    target_origin = _http_origin(url)
+    base_origin = _http_origin(base_url)
+    if target_origin is None or target_origin != base_origin:
+        event.update(ok=False, reason="baseline target does not match the authorized origin")
+        return event, None
+
+    try:
+        with scoped_session(scope, "validator_unauthenticated_idor_baseline") as clean_session:
+            # requests otherwise consult .netrc and proxy environment settings.
+            clean_session.trust_env = False
+            clean_session.auth = None
+            clean_session.headers.clear()
+            clean_session.cookies.clear()
+            response = clean_session.request(
+                method.upper(), url, headers={}, timeout=timeout,
+                verify=verify_ssl, allow_redirects=False,
+            )
+    except requests.RequestException as exc:
+        event.update(ok=False, error="transport",
+                     reason=f"unauthenticated baseline unavailable: {exc}")
+        return event, None
+
+    request = getattr(response, "request", None)
+    request_url = getattr(request, "url", None) or getattr(response, "url", None) or url
+    request_headers = getattr(request, "headers", {}) or {}
+    sent_auth_headers = sorted(
+        str(name).lower() for name in request_headers
+        if str(name).lower() in _AUTH_HEADER_NAMES
+    )
+    event.update({
+        "url": request_url,
+        "status_code": response.status_code,
+        "ok": (100 <= response.status_code < 500 and response.status_code != 429),
+        "reason": "unauthenticated same-resource baseline",
+        "redirected": bool(getattr(response, "history", ())),
+        "response_url": getattr(response, "url", None) or request_url,
+        "headers": _redact_values({
+            str(k): str(v) for k, v in response.headers.items()
+            if str(k).lower() not in {"set-cookie", "authorization", "proxy-authenticate"}
+        }, redact_values),
+        "body_length": len(response.content or b""),
+        "auth_context": {
+            "mode": "unauthenticated",
+            "authorization_sent": any(name in _AUTH_HEADER_NAMES for name in sent_auth_headers),
+            "auth_headers_sent": sent_auth_headers,
+            "cookies_sent": any(str(name).lower() == "cookie" for name in request_headers),
+            "inherited_session": False,
+            "environment_credentials_disabled": True,
+        },
+    })
+    return event, response
+
+
+def _mark_idor_baseline_if_same_resource(
+    event: dict, baseline_response: requests.Response | None,
+    actor_response: requests.Response, method: str, base_url: str,
+) -> None:
+    """Mark only a direct 401/403 baseline for the actor's exact read URL."""
+    if baseline_response is None or event.get("status_code") not in {401, 403}:
+        return
+    baseline_request = getattr(baseline_response, "request", None)
+    actor_request = getattr(actor_response, "request", None)
+    baseline_request_url = (getattr(baseline_request, "url", None)
+                            or getattr(baseline_response, "url", None))
+    actor_request_url = (getattr(actor_request, "url", None)
+                         or getattr(actor_response, "url", None))
+    baseline_response_url = getattr(baseline_response, "url", None) or baseline_request_url
+    actor_response_url = getattr(actor_response, "url", None) or actor_request_url
+    base_origin = _http_origin(base_url)
+    urls = (baseline_request_url, baseline_response_url, actor_request_url, actor_response_url)
+    if (not all(isinstance(value, str) and value for value in urls)
+            or any(_http_origin(value) != base_origin for value in urls)
+            or any(bool(getattr(response, "history", ()))
+                   for response in (baseline_response, actor_response))
+            or len({urllib.parse.urldefrag(value)[0] for value in urls}) != 1
+            or event.get("auth_context", {}).get("authorization_sent")
+            or event.get("auth_context", {}).get("cookies_sent")):
+        return
+    fingerprint = _resource_fingerprint(method, actor_request_url)
+    event["resource_fingerprint"] = fingerprint
+    event["independent_observation"] = True
 
 
 def _substitute(value, context: dict):
@@ -906,7 +1061,8 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                response_source: ResponseSource | None = None,
                candidate_id: str = "",
                saved_response_recorder: SavedResponseRecorder | None = None,
-               capture_gate: Callable[[int, dict], bool] | None = None) -> tuple[bool, dict]:
+               capture_gate: Callable[[int, dict], bool] | None = None,
+               unauthenticated_baseline_steps: set[str] | None = None) -> tuple[bool, dict]:
     """Execute a list of steps sequentially. Returns (success, context_dict).
     Handles JSON vs Form encoding, header assertions, and multi-modal variable extraction."""
     context = dict(initial_context or {})
@@ -957,6 +1113,7 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                     candidate_id=candidate_id,
                     saved_response_recorder=saved_response_recorder,
                     capture_gate=capture_gate,
+                    unauthenticated_baseline_steps=unauthenticated_baseline_steps,
                 )
                 if matched:
                     context = branch_context
@@ -1214,10 +1371,20 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
                 "body_length": len(baseline_response.text),
             })
 
+        step_id = raw_step.get("step_id")
+        if not isinstance(step_id, str) or not step_id:
+            step_id = f"S{step_number}"
+
+        idor_baseline_event = None
+        idor_baseline_response = None
+        if step_id in (unauthenticated_baseline_steps or set()):
+            idor_baseline_event, idor_baseline_response = _collect_idor_unauthenticated_baseline(
+                method, url, base_url, context, scope, timeout, verify_ssl,
+                redaction_values,
+            )
+            evidence.append(idor_baseline_event)
+
         try:
-            step_id = raw_step.get("step_id")
-            if not isinstance(step_id, str) or not step_id:
-                step_id = f"S{step_number}"
             response = source.request(
                 candidate_id, step_id, method, url, step=step, **kwargs,
             )
@@ -1231,11 +1398,15 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
             saved_response_recorder.capture(step_id, response, step)
 
         ok, reason = _check_expect(response, step, prior_responses)
+        if idor_baseline_event is not None:
+            _mark_idor_baseline_if_same_resource(
+                idor_baseline_event, idor_baseline_response, response, method, base_url,
+            )
         # Bind extracted values before saving the response that supplied them,
         # so tokens and other runtime secrets do not appear in evidence previews.
         if ok:
             _extract_variables(response, raw_step, context, session, redaction_values)
-        evidence.append({
+        actor_event = {
             "method": method,
             "url": url,
             "status_code": response.status_code,
@@ -1254,7 +1425,11 @@ def _run_steps(steps: list[dict], base_url: str, session: requests.Session,
             "assertions": _assertion_records(response, step, prior_responses),
             **({"principal_control": raw_step["principal_control"]}
                if raw_step.get("principal_control") else {}),
-        })
+        }
+        if (idor_baseline_event is not None
+                and idor_baseline_event.get("independent_observation") is True):
+            actor_event["resource_fingerprint"] = idor_baseline_event["resource_fingerprint"]
+        evidence.append(actor_event)
         if "_unauthenticated_response" in step:
             baseline = step["_unauthenticated_response"]
             evidence[-1]["unauthenticated_baseline"] = {
@@ -1359,6 +1534,17 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
                 for item in review.get("steps", [])
             )
         initial_context = {**principal_summary(hypothesis.principal_context), **runtime_secrets}
+        baseline_steps = set()
+        if (response_source is None
+                and hypothesis.chain_type == "multi_session_idor_read"
+                and hypothesis.steps):
+            actor_read = hypothesis.steps[-1]
+            if (isinstance(actor_read, dict)
+                    and actor_read.get("step_id") == "ACTOR-READ"
+                    and actor_read.get("principal_label") == "actor"
+                    and str(actor_read.get("method", "GET")).upper() == "GET"
+                    and isinstance(actor_read.get("confirm"), dict)):
+                baseline_steps.add("ACTOR-READ")
         success, context = _run_steps(
             hypothesis.steps, base_url, session, timeout=timeout, verify_ssl=verify_ssl,
             evidence=hypothesis.evidence,
@@ -1371,6 +1557,7 @@ def validate_hypothesis(hypothesis: Hypothesis, base_url: str,
             candidate_id=str(candidate_id),
             saved_response_recorder=saved_response_recorder,
             capture_gate=capture_gate,
+            unauthenticated_baseline_steps=baseline_steps,
         )
         hypothesis.extracted_context = _safe_extracted_context(context, runtime_secrets)
         hypothesis.principal_context = principal_summary(context)

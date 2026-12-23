@@ -45,6 +45,8 @@ The first unchanged nested-tenant live run and its route-discovery failure are i
 [docs/phase12-nested-tenant-first-run.md](docs/phase12-nested-tenant-first-run.md).
 Separate route-artifact and profile diagnostics, including the combined E1 result, are in
 [docs/phase12-nested-tenant-diagnostics.md](docs/phase12-nested-tenant-diagnostics.md).
+The controlled same-resource unauthenticated-baseline replay reached E2; its evidence and remaining route-discovery limits are recorded in that diagnostic and
+[reports/phase12/nested-tenant-unauth-baseline-evidence.json](reports/phase12/nested-tenant-unauth-baseline-evidence.json).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

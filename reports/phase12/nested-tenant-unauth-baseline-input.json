@@ -1,0 +1,86 @@
+[
+  {
+    "declared_operations": [
+      {
+        "method": "POST",
+        "route": "/identity/enroll"
+      },
+      {
+        "method": "POST",
+        "route": "/security/sessions"
+      },
+      {
+        "method": "POST",
+        "route": "/tenants/alpha/documents"
+      },
+      {
+        "method": "GET",
+        "route": "/vault/documents/{document_id}"
+      }
+    ],
+    "family": "multi_session_idor_read",
+    "observed_operations": [
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/"
+      }
+    ],
+    "outcome": {
+      "evidence_grade": "E2",
+      "primary_stage": "validation",
+      "reason_code": "VAL_VERIFIED"
+    },
+    "run_id": "759012201701439d8b9d74be1a199fe4",
+    "scope_summary": {
+      "allowed_origin_count": 1,
+      "allowed_scanners": [
+        "katana"
+      ],
+      "audit_log_enabled": true,
+      "budget_exhausted": false,
+      "denied_path_count": 0,
+      "kill_switch_active": false,
+      "kill_switch_enabled": true,
+      "max_response_bytes": 8388608,
+      "max_run_seconds": 100,
+      "max_total_response_bytes": 67108864,
+      "python_http_request_budget": 45,
+      "python_http_requests": 9,
+      "python_requests_per_second": 20.0,
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 1,
+        "validator": 7,
+        "validator_unauthenticated_idor_baseline": 1
+      },
+      "requests_per_second": 20.0,
+      "scanner_budget_exhausted": false,
+      "scanner_request_counts": {
+        "arjun": 0,
+        "ffuf": 0,
+        "katana": 1,
+        "nuclei": 0
+      },
+      "scanner_requests_per_second": {
+        "arjun": 5,
+        "ffuf": 5,
+        "katana": 5,
+        "nuclei": 20
+      },
+      "scanner_runs": [
+        {
+          "elapsed_seconds": 10.727,
+          "outcome": "completed",
+          "return_code": 0,
+          "scanner": "katana"
+        }
+      ],
+      "total_http_request_budget": 45,
+      "total_http_requests": 10,
+      "total_response_bytes": 694,
+      "validation_request_reserve": 11
+    },
+    "target_fingerprint": "9586ce2d084b272eab930a1ad19e3c10f47f56a1561a07905eddee2ba7ca024b"
+  }
+]

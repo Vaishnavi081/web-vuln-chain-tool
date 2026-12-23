@@ -33,7 +33,8 @@ _MAX_VALIDATION_REQUESTS = {
     # Complete contract step counts are family logic, independent of routes
     # and response-field conventions supplied by an application.
     "mass_assignment_to_admin": 3,
-    "multi_session_idor_read": 7,
+    # Seven workflow requests plus one clean unauthenticated same-object read.
+    "multi_session_idor_read": 8,
     "jwt_forgery_to_admin": 3,
 }
 _ENDPOINT_TYPES = {

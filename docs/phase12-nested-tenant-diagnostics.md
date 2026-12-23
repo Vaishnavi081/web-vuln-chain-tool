@@ -28,9 +28,9 @@ The existing IDOR contract became ready. The pipeline built one candidate, execu
 
 The grade rule requires a strong passing assertion on the final confirmation event plus a distinct successful event marked `corroborated` or `independent_observation`. The final owner-ID equality and inequality assertions are both strong and pass. None of the seven validation events in this run has either corroboration marker, so `corroborated` is false and the result is E1. The grade is following its current evidence rule; the missing corroboration is the measured E1 gap. No grading rule was changed.
 
-The validator currently assigns `independent_observation` only to an unauthenticated same-resource baseline that returns 401 or 403. The nested-tenant workflow does not request that baseline: its seven events are registration, login, owner create/read, actor registration/login, and final actor read. Some are distinct HTTP requests and two intermediate data assertions are strong, but none is eligible under the present corroboration rule without the explicit marker. Therefore the investigation found **no collected-but-unclassified eligible corroborator**. The current contract also contains no baseline request for this workflow, so the result is a missing evidence-collection path for E2, not an assertion-classification bug. No additional validation action or change to the grade threshold was applied.
+At the time of the combined run, the nested-tenant workflow did not collect an unauthenticated baseline: its seven events were registration, login, owner create/read, actor registration/login, and final actor read. Some were distinct HTTP requests and two intermediate data assertions were strong, but none was eligible under the corroboration rule. That run therefore measured a missing evidence-collection path for E2, not an assertion-classification bug. No grade threshold was changed.
 
-This lineage is reproduced by focused sanitized tests in [test_evidence_grading.py](../tests/test_evidence_grading.py): seven events with passing final ownership assertions remain E1 without an independent marker; a successful unauthenticated 401 baseline carrying the marker qualifies for E2. This demonstrates the grading rule's behavior, not that the live nested-tenant run collected such a baseline.
+This lineage is reproduced by focused sanitized tests in [test_evidence_grading.py](../tests/test_evidence_grading.py): seven events with passing final ownership assertions remain E1 without an independent marker; a successful unauthenticated 401 baseline carrying the marker qualifies for E2.
 
 All three reports show the final top-level `scope.total_http_requests` equal to `metrics.scope.total_http_requests` (2, 2, and 9 respectively). The original baseline remains untouched and still records its prior snapshot discrepancy. The current report does not include a complete attempted/dispatched/completed lifecycle ledger, so ledger completeness remains unknown. The audit does show the final dispatched request counts.
 
@@ -44,3 +44,22 @@ The sequential evidence is:
 4. Both inputs: candidate construction and validation run; one E1 chain is reported.
 
 The next gap is evidence quality and route acquisition. This diagnostic does not justify changing candidate logic. The fixture still uses bearer sessions and direct owner-ID equality; its tenant segment is fixed, so it is not counted as an independent tenant authorization design for F1. Phase 12 remains incomplete.
+
+## Controlled follow-up: unauthenticated same-resource baseline
+
+The follow-up replay used the same nested-tenant fixture source, OpenAPI route artifact, reviewed profile, CLI settings, and deterministic candidate contract as the routes-and-profile experiment. It added one validator-controlled unauthenticated read immediately before the actor's final read. The fixture, profile, route artifact, candidate construction, and evidence-grade threshold were unchanged.
+
+The additional request was a direct `GET` of the same resolved document URL. It returned HTTP 401 without a redirect. The baseline and actor read have the same opaque resource fingerprint and authorized origin. The baseline used a fresh scoped session with no request headers, cookies, inherited session state, or environment credentials. The deterministic validator marks it independent only after these checks and the matching actor read.
+
+| Measure | Result |
+| --- | --- |
+| Chain status and grade | Confirmed, E2 |
+| Unauthenticated same-resource baseline | HTTP 401; no redirect; no auth header or cookie |
+| Resource and origin match | Same fingerprint as actor read; same authorized origin |
+| Validation requests | 8: seven existing workflow requests plus the baseline |
+| Final shared request total | 10: one preflight, one Katana, eight validation |
+| Request budget | 10 of 45; not exhausted; validation reserve 11 |
+| Audit request-start records | 10; full attempted/dispatched/completed lifecycle ledger remains unknown |
+| Katana route observations | `GET /` only; the four contract routes still came from imported OpenAPI hints |
+
+The sanitized [input](../reports/phase12/nested-tenant-unauth-baseline-input.json), [assessment](../reports/phase12/nested-tenant-unauth-baseline-assessment.json), and [evidence summary](../reports/phase12/nested-tenant-unauth-baseline-evidence.json) record this replay. Its E2 grade establishes the configured cross-account read contract on this fixture with the additional access-context observation. The unauthenticated denial does not establish ownership enforcement or a different tenant authorization model. The fixture still uses bearer sessions and direct owner-ID equality, and the scanner still does not independently discover the contract routes. F1–F7 therefore remain incomplete.
