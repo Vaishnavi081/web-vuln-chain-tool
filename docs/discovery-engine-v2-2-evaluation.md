@@ -23,3 +23,5 @@ Positive dependencies use HAR `startedDateTime` and `time` under the trust bound
 ## Reporting
 
 The report is an exploratory result on synthetic cases. It must not be described as independently collected application performance, vulnerability accuracy, or proof that a workflow is security-relevant.
+
+The syntax probes are a separate frozen inventory in `data/discovery_engine_v2_2/identifier_format_probes.json`. They measure acceptance by the existing value-shape filter without adding accepted formats. Trace-level outcomes separately show when an accepted shape is ambiguous or occurs in a location the extractor does not inspect.

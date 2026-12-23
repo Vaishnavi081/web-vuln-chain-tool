@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "probe_set_id": "discovery-engine-v2.2-reference-format-probes",
+  "probes": [
+    {
+      "format": "minimum_length_mixed",
+      "value": "a1b2c3",
+      "expected_syntax": "supported"
+    },
+    {
+      "format": "uppercase_mixed",
+      "value": "AB12cd",
+      "expected_syntax": "supported"
+    },
+    {
+      "format": "standard_uuid_with_hex_digits",
+      "value": "550e8400-e29b-41d4-a716-446655440000",
+      "expected_syntax": "supported"
+    },
+    {
+      "format": "numeric_string_five_digits",
+      "value": "54321",
+      "expected_syntax": "supported"
+    },
+    {
+      "format": "numeric_integer_five_digits",
+      "value": 10000,
+      "expected_syntax": "supported"
+    },
+    {
+      "format": "underscore_mixed",
+      "value": "job_A1B2",
+      "expected_syntax": "supported"
+    },
+    {
+      "format": "short_opaque",
+      "value": "x7K",
+      "expected_syntax": "excluded"
+    },
+    {
+      "format": "letters_only_short",
+      "value": "opaque",
+      "expected_syntax": "excluded"
+    },
+    {
+      "format": "letters_only_uuid",
+      "value": "abcdefab-cdef-abcd-efab-cdefabcdefab",
+      "expected_syntax": "excluded"
+    },
+    {
+      "format": "numeric_string_four_digits",
+      "value": "1234",
+      "expected_syntax": "excluded"
+    },
+    {
+      "format": "numeric_integer_four_digits",
+      "value": 9999,
+      "expected_syntax": "excluded"
+    },
+    {
+      "format": "punctuated_mixed",
+      "value": "id.7-B2",
+      "expected_syntax": "excluded"
+    },
+    {
+      "format": "over_length_mixed",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected_syntax": "excluded"
+    }
+  ]
+}
