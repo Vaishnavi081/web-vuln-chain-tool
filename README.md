@@ -97,6 +97,11 @@ ineligible for validation. Details are in
 [docs/interaction-value-flow-semantics-v2.md](docs/interaction-value-flow-semantics-v2.md).
 The earlier candidate replay remains available as historical evidence in
 [docs/generic-interaction-evidence-candidate-replay-v1.md](docs/generic-interaction-evidence-candidate-replay-v1.md).
+The standard `--har` CLI input now also runs profile-independent passive
+candidate analysis and includes provenance, typed value-flow links, unresolved
+evidence, and a no-dispatch boundary in the regular JSON report. The report
+integration is described in
+[docs/passive-har-cli-report-v1.md](docs/passive-har-cli-report-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

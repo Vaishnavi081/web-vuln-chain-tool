@@ -51,6 +51,7 @@ from web_chain_cli.live_review import (
 )
 from reasoning.guidance import retrieve_guidance
 from reasoning.proposals import finding_first_proposals, attach_planner_context
+from web_chain_cli.passive_har_discovery import analyze_har_inputs
 
 DISCLAIMER_BANNER = """
 ======================================================================
@@ -309,7 +310,8 @@ Examples:
     )
     parser.add_argument(
         "--har", action="append", default=[], metavar="FILE",
-        help="Add passive route hints from a HAR file, keeping only exact-target-origin entries. Can be repeated.",
+        help=("Add exact-target-origin HAR route hints and include passive value-flow candidate analysis "
+              "in the report. Passive candidates are advisory and never dispatched to validation. Can be repeated."),
     )
     scanner_group = parser.add_mutually_exclusive_group()
     scanner_group.add_argument(
@@ -529,6 +531,7 @@ def main(argv=None):
         parser.error(f"Request budget cannot reserve enough space for chain validation: {exc}")
     imported_route_hints = []
     imported_artifact_stats = []
+    passive_har_candidate_discovery = None
     try:
         for artifact in args.openapi:
             imported, stats = import_openapi(artifact, target)
@@ -538,6 +541,8 @@ def main(argv=None):
             imported, stats = import_har(artifact, target)
             imported_route_hints.extend(imported)
             imported_artifact_stats.append(("HAR", artifact, stats))
+        if args.har:
+            passive_har_candidate_discovery = analyze_har_inputs(args.har, target)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         parser.error(f"Cannot import route artifact: {exc}")
     lab_oracle = None
@@ -795,6 +800,12 @@ def main(argv=None):
     credential_vault = CredentialVault()
     credential_vault.capture(recon_paths.get("katana"), findings)
     print(f"      ✓ {len(findings)} normalized findings")
+    if passive_har_candidate_discovery is not None:
+        print(
+            "      ✓ Passive HAR candidate analysis: "
+            f"{passive_har_candidate_discovery['candidate_count']} candidate(s), "
+            "kept separate from validation"
+        )
     if not findings:
         print("      ⚠ No findings produced. Continuing to save an empty-result report.")
 
@@ -1318,6 +1329,27 @@ def main(argv=None):
                 "hypothesis_count": len(belief_state["hypotheses"]),
             } if args.summary_only else belief_state),
         }
+        if passive_har_candidate_discovery is not None:
+            if args.summary_only:
+                report_data["passive_har_candidate_discovery"] = {
+                    key: passive_har_candidate_discovery[key]
+                    for key in (
+                        "schema_version", "status", "source", "profile_used",
+                        "candidate_count", "incomplete_candidate_count",
+                        "validation_eligible_candidate_count",
+                        "validation_requests_dispatched", "validation_boundary",
+                    )
+                }
+                report_data["passive_har_candidate_discovery"]["artifacts"] = [
+                    {
+                        key: artifact[key]
+                        for key in ("artifact_name", "input_sha256", "observation_count",
+                                    "operation_count", "resource_identity_evidence_count")
+                    }
+                    for artifact in passive_har_candidate_discovery["artifacts"]
+                ]
+            else:
+                report_data["passive_har_candidate_discovery"] = passive_har_candidate_discovery
         if not args.summary_only:
             report_data.update({
                 "target": target_url,

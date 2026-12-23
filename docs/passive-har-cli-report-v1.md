@@ -1,0 +1,60 @@
+# Passive HAR CLI Report v1
+
+## Product path
+
+The existing `--har FILE` input now has a second, separate output. In addition
+to contributing exact-target-origin route hints to the live pipeline, each
+supplied HAR is normalized by `infer_passive_dependencies_from_har` and passed
+to `analyze_passive_candidates`. The resulting section is included in the
+normal JSON report as `passive_har_candidate_discovery`.
+
+The section contains the source file name and SHA-256, normalized observation
+and operation provenance, typed interaction links, candidate role bindings,
+trigger evidence, reason codes, unresolved prerequisites, resource-identity
+assessment, and validation eligibility. Raw request and response bodies and
+matched values are not copied into this section. The existing general route
+hint section may retain concrete path segments from an imported HAR.
+
+Each HAR is analyzed independently. Interactions are not correlated across
+separate input files. Candidate analysis does not consume application
+profiles, profile route declarations, role maps, or validation effects.
+
+## Validation boundary
+
+HAR-derived candidates remain advisory. They are not added to the executable
+hypothesis list. Each candidate records `validation_dispatched: false`, and
+the report section records `validation_requests_dispatched: 0` with a boundary
+description. The ordinary live pipeline may still validate other hypotheses
+that it constructs from its own configured profile and findings. Those are
+separate from passive HAR candidates.
+
+An exact response-to-path recurrence supports an `observed_value_flow` link.
+HAR normalization does not establish authenticated principal identities by
+itself. Where principal context is absent, the candidate uses
+`OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED`, retains unknown semantic and resource
+relationship assessments, and lists principal distinction, resource identity,
+authorization boundary, and impact as missing evidence.
+
+## Reproduction and tests
+
+Use the existing CLI option. This invokes the normal live pipeline, so its
+configured reconnaissance and any separate hypotheses may produce requests.
+The passive HAR candidate itself remains outside that validation path.
+
+```sh
+python main.py https://authorized.example --har traffic.har --output report.json
+```
+
+The `passive_har_candidate_discovery` section appears in the JSON report. The
+CLI also prints an aggregate count and says that these candidates are kept
+separate from validation.
+
+[`tests/test_cli_passive_har_report.py`](../tests/test_cli_passive_har_report.py)
+checks the parser's ordinary `--har` input, `main` report assembly, shared
+passive candidate API, JSON report writer, provenance and uncertainty fields,
+and the zero-dispatch boundary. The passive candidate section does not include
+the matched ticket value.
+
+This is product-path integration for a supplied HAR. It does not make the
+existing scanner CLI execute application workflows, authenticate principals,
+or independently infer an authorization contract.

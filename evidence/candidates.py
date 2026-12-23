@@ -115,7 +115,8 @@ def _role_signals(operation: ApplicationOperation, observations: dict[str, Evide
 def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, ApplicationOperation], ...],
               missing: tuple[str, ...], signals: tuple[TriggerSignal, ...],
               semantic: bool, relationship: ResourceRelationshipAssessment,
-              interaction_link_ids: tuple[str, ...] = ()) -> CandidateProposal:
+              interaction_link_ids: tuple[str, ...] = (),
+              flow_context_relation: str = "unknown") -> CandidateProposal:
     operation_roles = tuple((role, operation.operation_id) for role, operation in roles)
     record = json.dumps([family, operation_roles], separators=(",", ":"))
     candidate_id = "CP-" + sha256(record.encode()).hexdigest()[:16]
@@ -130,14 +131,21 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
         if interaction_link_ids:
             assumptions = (
                 "recorded observations contain a response-to-path value flow",
-                "the linked operation contexts refer to distinct principals",
+                "the linked operation contexts refer to distinct principals"
+                if flow_context_relation == "distinct_references"
+                else "principal identity for the linked operations remains unresolved",
             )
             missing_semantic = (
                 "the shared value identifies a protected application resource",
+                "two distinct principals exercise the linked operations",
                 "the consuming principal is outside that resource's authorization boundary",
                 "the observed read violates the application's intended access policy",
             )
-            reason = "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+            reason = (
+                "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+                if flow_context_relation == "distinct_references"
+                else "OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED"
+            )
         elif (relationship.status == "observed"
                 and relationship.principal_context_relation == "distinct_references"):
             assumptions = (
@@ -244,7 +252,7 @@ def _reject(family: str, roles: tuple[tuple[str, ApplicationOperation], ...],
 def analyze_offline_candidates(inventory: OperationInventory,
                                readiness: DiscoveryReadiness,
                                relationships: ResourceRelationshipModel | None = None,
-                               interaction_links: tuple[InteractionLink, ...]
+              interaction_links: tuple[InteractionLink, ...]
                                | list[InteractionLink] = ()) -> CandidateAnalysis:
     """Assess bounded method-compatible pairs and retain rejection reasons."""
     if readiness.operations != inventory.operations:
@@ -286,19 +294,24 @@ def analyze_offline_candidates(inventory: OperationInventory,
             if context_by_observation[item.producer_observation_id]
             and context_by_observation[item.consumer_observation_id]
         ]
-        observed_cross_principal_value_flow = (
+        flow_context_relation = "unknown"
+        if known_flow_contexts and len(known_flow_contexts) == len(flow_links):
+            if all(left != right for left, right in known_flow_contexts):
+                flow_context_relation = "distinct_references"
+            elif all(left == right for left, right in known_flow_contexts):
+                flow_context_relation = "same_reference"
+        observed_value_flow_candidate = (
             family == "multi_session_idor_read"
-            and bool(known_flow_contexts)
-            and len(known_flow_contexts) == len(flow_links)
-            and all(left != right for left, right in known_flow_contexts)
+            and bool(flow_links)
+            and flow_context_relation != "same_reference"
         )
         observed_cross_principal_resource = (
             family == "multi_session_idor_read"
             and relationship.status == "observed"
             and relationship.principal_context_relation == "distinct_references"
         )
-        has_observed_cross_principal_dependency = (
-            observed_cross_principal_resource or observed_cross_principal_value_flow
+        has_observed_dependency_for_candidate = (
+            observed_cross_principal_resource or observed_value_flow_candidate
         )
         actual = [_declared_roles(operation, observations) for _, operation in roles]
         conflicting = any(len(found) > 1 or (found and expected not in found)
@@ -309,7 +322,7 @@ def analyze_offline_candidates(inventory: OperationInventory,
         if conflicting:
             reasons.append("CONFLICTING_OPERATION_ROLE")
         for signals, code in zip(requirements, missing_codes):
-            if not signals and not has_observed_cross_principal_dependency:
+            if not signals and not has_observed_dependency_for_candidate:
                 reasons.append(code)
         if not reasons and family_counts.get(family, 0) >= _MAX_PER_FAMILY:
             reasons.append("PROPOSAL_LIMIT_REACHED")
@@ -325,7 +338,7 @@ def analyze_offline_candidates(inventory: OperationInventory,
                       | {signal for (_, operation), expected in zip(roles, expected_roles)
                          for signal in _role_signals(operation, observations, expected)})
         selected_link_ids: tuple[str, ...] = ()
-        if observed_cross_principal_value_flow:
+        if observed_value_flow_candidate:
             selected_link_ids = tuple(sorted(item.link_id for item in flow_links))
             signal_set.update(
                 TriggerSignal("observed_value_flow", link_id,
@@ -337,18 +350,25 @@ def analyze_offline_candidates(inventory: OperationInventory,
                               })))
                 for link_id in selected_link_ids
             )
-            signal_set.add(TriggerSignal("distinct_principal_contexts",
-                                         "distinct_references",
-                                         tuple(sorted({
-                                             observation_id for item in flow_links
-                                             for observation_id in (item.producer_observation_id,
-                                                                    item.consumer_observation_id)
-                                         }))))
+            if flow_context_relation == "distinct_references":
+                signal_set.add(TriggerSignal("distinct_principal_contexts",
+                                             "distinct_references",
+                                             tuple(sorted({
+                                                 observation_id for item in flow_links
+                                                 for observation_id in (item.producer_observation_id,
+                                                                        item.consumer_observation_id)
+                                             }))))
             missing_prereqs = (
                 "relationship.resource_identity",
+                "relationship.distinct_principals",
                 "relationship.authorization_boundary",
                 "effect.authorization_impact",
             )
+            if flow_context_relation == "distinct_references":
+                missing_prereqs = tuple(
+                    item for item in missing_prereqs
+                    if item != "relationship.distinct_principals"
+                )
         elif observed_cross_principal_resource:
             signal_set.update(
                 TriggerSignal("observed_same_resource", evidence_id,
@@ -365,7 +385,8 @@ def analyze_offline_candidates(inventory: OperationInventory,
         signals = tuple(sorted(signal_set,
                                key=lambda signal: (signal.kind, signal.value, signal.observation_ids)))
         proposals.append(_proposal(family, contracts[family], roles, missing_prereqs,
-                                   signals, semantic, relationship, selected_link_ids))
+                                   signals, semantic, relationship, selected_link_ids,
+                                   flow_context_relation))
         family_counts[family] = family_counts.get(family, 0) + 1
 
     for registration in operations:
