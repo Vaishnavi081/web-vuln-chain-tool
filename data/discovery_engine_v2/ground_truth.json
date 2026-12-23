@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "dataset_id": "discovery-engine-v2-ground-truth",
+  "cases": {
+    "response_to_path": {
+      "expected_dependency_edges": [
+        {
+          "producer_finding_id": "HAR-0000",
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_path"
+        }
+      ],
+      "expected_inferred_resource_reference_count": 1,
+      "expected_max_workflow_nodes": 2
+    },
+    "response_to_json_body": {
+      "expected_dependency_edges": [
+        {
+          "producer_finding_id": "HAR-0000",
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_json_body"
+        }
+      ],
+      "expected_inferred_resource_reference_count": 0,
+      "expected_max_workflow_nodes": 2
+    },
+    "three_operation_workflow": {
+      "expected_dependency_edges": [
+        {
+          "producer_finding_id": "HAR-0000",
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_json_body"
+        },
+        {
+          "producer_finding_id": "HAR-0001",
+          "consumer_finding_id": "HAR-0002",
+          "correlation_kind": "response_to_path"
+        }
+      ],
+      "expected_inferred_resource_reference_count": 1,
+      "expected_max_workflow_nodes": 3
+    },
+    "partial_workflow": {
+      "expected_dependency_edges": [
+        {
+          "producer_finding_id": "HAR-0000",
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_json_body"
+        }
+      ],
+      "expected_inferred_resource_reference_count": 0,
+      "expected_max_workflow_nodes": 2,
+      "expected_status": "partial_trace"
+    },
+    "coincidental_field_name": {
+      "expected_dependency_edges": [],
+      "expected_inferred_resource_reference_count": 0,
+      "expected_max_workflow_nodes": 1,
+      "expected_status": "unlinked"
+    },
+    "nonmatching_resource_reference": {
+      "expected_dependency_edges": [],
+      "expected_inferred_resource_reference_count": 0,
+      "expected_max_workflow_nodes": 1,
+      "expected_status": "unknown_no_conflict_claim"
+    }
+  }
+}
