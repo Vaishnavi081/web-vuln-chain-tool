@@ -55,16 +55,17 @@ def test_bounded_membership_interaction_capture_is_private_and_profile_free(tmp_
         ]
         is False
     )
-    assert discovery["resource_relationships"]["evidence"][0]["basis"] == "observed"
+    assert discovery["resource_relationships"]["evidence"] == []
+    assert discovery["analysis"]["proposals"][0]["resource_relationship"]["status"] == "unknown"
     assert discovery["analysis"]["proposals"][0]["validation_eligible"] is False
     assert (
         discovery["analysis"]["proposals"][0]["reason_codes"][0]
-        == "OBSERVED_CROSS_PRINCIPAL_RESOURCE_REFERENCE"
+        == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
     )
-    assert (
-        discovery["resource_relationships"]["evidence"][0]["left_resource_ref"]
-        == discovery["resource_relationships"]["evidence"][0]["right_resource_ref"]
-    )
+    assert discovery["analysis"]["proposals"][0]["lifecycle"]["semantic_assessment"] == "unknown"
+    assert "observed_value_flow" in {
+        signal["kind"] for signal in discovery["analysis"]["proposals"][0]["trigger_signals"]
+    }
 
     artifacts = "\n".join(path.read_text() for path in output_dir.glob("*.json"))
     for prohibited in (

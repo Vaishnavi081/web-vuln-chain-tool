@@ -9,10 +9,10 @@ import json
 import re
 
 from evidence.records import OperationInventory
-from evidence.relationships import ResourceRelationshipClaim
 
 
-_VALUE_REF = re.compile(r"R-[A-Za-z0-9_-]{1,64}\Z")
+_VALUE_REF = re.compile(r"(?:R|VC)-[A-Za-z0-9_-]{1,64}\Z")
+_LINK_ID = re.compile(r"(?:IL|DC)-[A-Za-z0-9_-]{1,64}\Z")
 _SOURCES = {"response_json", "request_path_segment"}
 
 
@@ -41,11 +41,23 @@ class InteractionLink:
     capture_order_relation: str
     producer_completed_at: str
     consumer_started_at: str
+    evidence_kind: str = "observed_value_flow"
+    resource_identity_status: str = "not_established"
+
+    def __post_init__(self):
+        if not _LINK_ID.fullmatch(self.link_id) or not _VALUE_REF.fullmatch(self.value_ref):
+            raise ValueError("interaction link IDs and value references must be opaque")
+        if (not self.producer_location.startswith("response_json:")
+                or not self.consumer_location.startswith("request_path_segment[")):
+            raise ValueError("interaction link must connect a response value to a path value")
+        if self.evidence_kind != "observed_value_flow":
+            raise ValueError("interaction links can establish value flow only")
+        if self.resource_identity_status != "not_established":
+            raise ValueError("value flow cannot establish resource identity")
 
 
 @dataclass(frozen=True)
 class InteractionLinkDerivation:
-    claims: tuple[ResourceRelationshipClaim, ...]
     links: tuple[InteractionLink, ...]
     diagnostics: dict[str, int]
 
@@ -195,19 +207,7 @@ def derive_response_to_path_links(
             )
         )
 
-    claims = tuple(
-        ResourceRelationshipClaim(
-            left_observation_id=item.producer_observation_id,
-            right_observation_id=item.consumer_observation_id,
-            left_resource_ref=item.value_ref,
-            right_resource_ref=item.value_ref,
-            comparison="same_resource",
-            basis="observed",
-        )
-        for item in links
-    )
     return InteractionLinkDerivation(
-        claims=claims,
         links=tuple(links),
         diagnostics={
             "occurrence_count": len(unique),

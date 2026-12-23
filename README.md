@@ -87,11 +87,15 @@ as supported while omitting the reverse direction. Since its input already
 contained the locally extracted dependency, this is not evidence of
 independent AI relationship discovery. Existing retrieval coverage was empty,
 so no distinct RAG request was sent.
-The follow-up generic interaction-value extractor and replay now produce one
-incomplete IDOR candidate from response-to-path recurrence and distinct
-principal contexts, without fixture-specific field-name cues. Authorization
-policy and impact remain unresolved, and validation was not run. Details and
-hash-bound replay artifacts are in
+The follow-up generic interaction-value extractor and replay now produce a
+typed response-to-path value-flow link. Value flow alone leaves resource
+identity and authorization policy unresolved. The ordinary passive HAR
+normalizer now exposes these typed links to the profile-independent
+`analyze_passive_candidates` API, and a separate local export-ticket workflow
+checks that a benign cross-principal handoff remains semantically unknown and
+ineligible for validation. Details are in
+[docs/interaction-value-flow-semantics-v2.md](docs/interaction-value-flow-semantics-v2.md).
+The earlier candidate replay remains available as historical evidence in
 [docs/generic-interaction-evidence-candidate-replay-v1.md](docs/generic-interaction-evidence-candidate-replay-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.

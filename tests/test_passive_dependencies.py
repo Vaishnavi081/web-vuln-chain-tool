@@ -1,11 +1,19 @@
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from datetime import datetime, timezone
 import json
 from pathlib import Path
+from threading import Thread
+from time import sleep
+from urllib.request import Request, urlopen
 
 from evidence.passive_dependencies import (
     infer_passive_dependencies_from_har,
     longest_workflow_paths,
 )
+from evidence.candidates import analyze_passive_candidates
+from evidence.records import build_operation_inventory
+from evidence.relationships import build_resource_relationship_model
+from fixtures.phase12.export_ticket_handoff import ExportTicketServer
 from normalize.imported_specs import import_har
 
 
@@ -34,14 +42,92 @@ def test_unique_response_to_path_is_a_candidate_without_resource_identity_claim(
         "HAR-0000", "HAR-0001"
     )
     assert edge.correlation_kind == "response_to_path"
-    assert edge.interpretation == "resource_reference_candidate"
+    assert edge.interpretation == "response_value_to_path_value_flow"
     assert edge.resource_identity_status == "not_established"
     assert edge.capture_order_relation == "producer_before_consumer"
     assert edge.timing_source == "har_startedDateTime_plus_time"
     assert result.resource_claims == ()
+    assert len(result.interaction_links) == 1
+    assert result.interaction_links[0].evidence_kind == "observed_value_flow"
+    assert result.interaction_links[0].resource_identity_status == "not_established"
     assert result.inventory.operations[1].route_template == "/v2/inspect/{opaque}"
     assert result.diagnostics["matched_reference_values_retained"] is False
     assert "obj-K7P4" not in json.dumps(asdict(result), sort_keys=True)
+
+
+def test_independent_export_ticket_workflow_reaches_normal_candidate_api(tmp_path):
+    server = ExportTicketServer(("127.0.0.1", 0))
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    entries = []
+    try:
+        origin = f"http://127.0.0.1:{server.server_port}"
+        for method, route, principal in (("POST", "/exports/prepare", "P-exporter"),):
+            started = datetime.now(timezone.utc)
+            with urlopen(Request(origin + route, method=method,
+                                 headers={"X-Capture-Principal": principal}), timeout=2) as response:
+                status = response.status
+                body = response.read().decode()
+            completed = datetime.now(timezone.utc)
+            entries.append((method, origin + route, status, body, started, completed, principal))
+        ticket = json.loads(entries[0][3])["handoff"]["ticket"]
+        sleep(0.01)
+        route = f"/exports/download/{ticket}"
+        started = datetime.now(timezone.utc)
+        with urlopen(Request(origin + route, method="GET",
+                             headers={"X-Capture-Principal": "P-recipient"}), timeout=2) as response:
+            status = response.status
+            body = response.read().decode()
+        completed = datetime.now(timezone.utc)
+        entries.append(("GET", origin + route, status, body, started, completed,
+                        "P-recipient"))
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+    path = tmp_path / "export-ticket-workflow.har"
+    path.write_text(json.dumps({"log": {"version": "1.2", "entries": [
+        {
+            "startedDateTime": start.isoformat().replace("+00:00", "Z"),
+            "time": (completed - start).total_seconds() * 1000,
+            "request": {
+                "method": method,
+                "url": url,
+                "headers": [{"name": "X-Capture-Principal", "value": principal}],
+            },
+            "response": {"status": status, "content": {
+                "mimeType": "application/json", "text": body,
+            }},
+        }
+        for method, url, status, body, start, completed, principal in entries
+    ]}}))
+
+    passive = infer_passive_dependencies_from_har(path, origin)
+    contexts = {
+        f"HAR-{index:04d}": item[6] for index, item in enumerate(entries)
+    }
+    inventory = build_operation_inventory([
+        replace(item, principal_ref=contexts[item.source_reference])
+        for item in passive.inventory.observations
+    ])
+    passive = replace(
+        passive,
+        inventory=inventory,
+        resource_relationships=build_resource_relationship_model(inventory),
+    )
+    analysis = analyze_passive_candidates(passive)
+
+    candidate, = analysis.proposals
+    assert candidate.family == "multi_session_idor_read"
+    assert candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+    assert candidate.lifecycle.semantic_assessment == "unknown"
+    assert candidate.resource_relationship.status == "unknown"
+    assert candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+    assert candidate.validation_eligible is False
+    assert "relationship.resource_identity" in candidate.missing_prerequisites
+    assert "the shared value identifies a protected application resource" in candidate.missing_semantic_evidence
+    assert ticket not in json.dumps(asdict(passive), sort_keys=True)
 
 
 def test_unique_response_to_json_body_is_a_generic_dependency_candidate():

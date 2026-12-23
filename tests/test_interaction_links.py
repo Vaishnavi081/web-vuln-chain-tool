@@ -4,6 +4,8 @@ from evidence.interaction_links import (
     InteractionValueOccurrence,
     derive_response_to_path_links,
 )
+from evidence.candidates import analyze_offline_candidates
+from evidence.diagnostics import assess_contract_readiness
 from evidence.records import build_operation_inventory, observation_from_finding
 from evidence.relationships import build_resource_relationship_model
 
@@ -34,7 +36,7 @@ def _occurrence(
     )
 
 
-def test_response_value_to_later_path_derives_resource_link_without_name_cues():
+def test_response_value_to_later_path_derives_value_flow_without_claiming_resource_identity():
     create = _observation(
         "F-501",
         "/publish",
@@ -75,13 +77,28 @@ def test_response_value_to_later_path_derives_resource_link_without_name_cues():
         derivation.links[0].producer_operation_id
         != derivation.links[0].consumer_operation_id
     )
-    model = build_resource_relationship_model(inventory, derivation.claims)
+    model = build_resource_relationship_model(inventory)
     relation = model.assess(
         derivation.links[0].producer_operation_id,
         derivation.links[0].consumer_operation_id,
     )
-    assert relation.status == "observed"
-    assert relation.principal_context_relation == "distinct_references"
+    assert relation.status == "unknown"
+    assert relation.principal_context_relation == "unknown"
+    assert derivation.links[0].evidence_kind == "observed_value_flow"
+    assert derivation.links[0].resource_identity_status == "not_established"
+
+    candidate, = analyze_offline_candidates(
+        inventory,
+        assess_contract_readiness(inventory),
+        model,
+        derivation.links,
+    ).proposals
+    assert candidate.resource_relationship.status == "unknown"
+    assert candidate.lifecycle.semantic_assessment == "unknown"
+    assert candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+    assert candidate.interaction_link_ids == (derivation.links[0].link_id,)
+    assert candidate.validation_eligible is False
+    assert "relationship.resource_identity" in candidate.missing_prerequisites
 
 
 def test_ambiguous_or_overlapping_value_recurrence_does_not_create_link():

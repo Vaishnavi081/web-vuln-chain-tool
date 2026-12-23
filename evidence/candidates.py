@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from hashlib import sha256
 import json
 
 from evidence.diagnostics import DiscoveryReadiness
 from evidence.records import ApplicationOperation, EvidenceObservation, OperationInventory
+from evidence.interaction_links import InteractionLink
 from evidence.relationships import (ResourceRelationshipAssessment, ResourceRelationshipModel,
                                     build_resource_relationship_model)
 
@@ -54,6 +56,7 @@ class CandidateProposal:
     validation_eligible: bool
     lifecycle: CandidateLifecycle
     resource_relationship: ResourceRelationshipAssessment
+    interaction_link_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -111,7 +114,8 @@ def _role_signals(operation: ApplicationOperation, observations: dict[str, Evide
 
 def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, ApplicationOperation], ...],
               missing: tuple[str, ...], signals: tuple[TriggerSignal, ...],
-              semantic: bool, relationship: ResourceRelationshipAssessment) -> CandidateProposal:
+              semantic: bool, relationship: ResourceRelationshipAssessment,
+              interaction_link_ids: tuple[str, ...] = ()) -> CandidateProposal:
     operation_roles = tuple((role, operation.operation_id) for role, operation in roles)
     record = json.dumps([family, operation_roles], separators=(",", ":"))
     candidate_id = "CP-" + sha256(record.encode()).hexdigest()[:16]
@@ -123,7 +127,18 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
                             "a protected operation demonstrates elevated access")
         reason = "ACCOUNT_AND_PRIVILEGE_EVIDENCE"
     else:
-        if (relationship.status == "observed"
+        if interaction_link_ids:
+            assumptions = (
+                "recorded observations contain a response-to-path value flow",
+                "the linked operation contexts refer to distinct principals",
+            )
+            missing_semantic = (
+                "the shared value identifies a protected application resource",
+                "the consuming principal is outside that resource's authorization boundary",
+                "the observed read violates the application's intended access policy",
+            )
+            reason = "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+        elif (relationship.status == "observed"
                 and relationship.principal_context_relation == "distinct_references"):
             assumptions = (
                 "the response-to-path value flow identifies an application resource",
@@ -142,7 +157,8 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
                                 "two distinct principals can exercise the read",
                                 "a cross-principal read demonstrates an authorization failure")
             reason = "OBJECT_AND_OWNER_EVIDENCE"
-    semantic_assessment = ("conflicting" if relationship.status == "conflicting"
+    semantic_assessment = ("unknown" if interaction_link_ids
+                           else "conflicting" if relationship.status == "conflicting"
                            else "suggested" if semantic or relationship.status in {"observed", "documented"}
                            else "unknown")
     uncertainty = ("conflicting_evidence" if semantic_assessment == "conflicting"
@@ -157,7 +173,59 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
         CandidateLifecycle("matched", semantic_assessment,
                            "incomplete", "ineligible", "not_attempted"),
         relationship,
+        interaction_link_ids,
     )
+
+
+def _validate_interaction_links(
+        inventory: OperationInventory,
+        links: tuple[InteractionLink, ...] | list[InteractionLink],
+) -> tuple[InteractionLink, ...]:
+    """Bind value-flow records to real, same-origin transaction observations."""
+    observation_by_id = {item.observation_id: item for item in inventory.observations}
+    operation_by_id = {item.operation_id: item for item in inventory.operations}
+    bound_operation = {
+        observation_id: operation.operation_id
+        for operation in inventory.operations
+        for observation_id in operation.observation_ids
+    }
+    validated = {}
+    for link in links:
+        if not isinstance(link, InteractionLink):
+            raise TypeError("interaction evidence must be typed value-flow links")
+        producer = observation_by_id.get(link.producer_observation_id)
+        consumer = observation_by_id.get(link.consumer_observation_id)
+        producer_operation = operation_by_id.get(link.producer_operation_id)
+        consumer_operation = operation_by_id.get(link.consumer_operation_id)
+        if (producer is None or consumer is None or producer_operation is None
+                or consumer_operation is None
+                or bound_operation.get(link.producer_observation_id) != link.producer_operation_id
+                or bound_operation.get(link.consumer_observation_id) != link.consumer_operation_id
+                or link.producer_operation_id == link.consumer_operation_id):
+            raise ValueError("interaction link must cite two bound, distinct operations")
+        if (producer.observation_mode != "recorded_transaction"
+                or consumer.observation_mode != "recorded_transaction"):
+            raise ValueError("observed value flow requires recorded transactions")
+        if producer_operation.origin != consumer_operation.origin:
+            raise ValueError("interaction link cannot cross application origins")
+        if link.capture_order_relation != "producer_before_consumer":
+            raise ValueError("interaction link must establish producer-before-consumer order")
+        try:
+            completed = datetime.fromisoformat(link.producer_completed_at.replace("Z", "+00:00"))
+            started = datetime.fromisoformat(link.consumer_started_at.replace("Z", "+00:00"))
+        except (AttributeError, ValueError) as exc:
+            raise ValueError("interaction link timestamps must be valid ISO values") from exc
+        if (completed.tzinfo is None or started.tzinfo is None or completed > started):
+            raise ValueError("interaction link timing must be timezone-aware and non-overlapping")
+        if (not isinstance(link.link_id, str) or not link.link_id
+                or not isinstance(link.value_ref, str) or not link.value_ref
+                or not link.producer_location or not link.consumer_location):
+            raise ValueError("interaction link identifiers and locations are required")
+        prior = validated.get(link.link_id)
+        if prior is not None and prior != link:
+            raise ValueError("interaction link ID has conflicting evidence")
+        validated[link.link_id] = link
+    return tuple(validated[key] for key in sorted(validated))
 
 
 def _reject(family: str, roles: tuple[tuple[str, ApplicationOperation], ...],
@@ -175,7 +243,9 @@ def _reject(family: str, roles: tuple[tuple[str, ApplicationOperation], ...],
 
 def analyze_offline_candidates(inventory: OperationInventory,
                                readiness: DiscoveryReadiness,
-                               relationships: ResourceRelationshipModel | None = None) -> CandidateAnalysis:
+                               relationships: ResourceRelationshipModel | None = None,
+                               interaction_links: tuple[InteractionLink, ...]
+                               | list[InteractionLink] = ()) -> CandidateAnalysis:
     """Assess bounded method-compatible pairs and retain rejection reasons."""
     if readiness.operations != inventory.operations:
         raise ValueError("readiness and inventory must describe the same operations")
@@ -186,6 +256,7 @@ def analyze_offline_candidates(inventory: OperationInventory,
             or relationships.principal_contexts != tuple(sorted(
                 (item.observation_id, item.principal_ref) for item in inventory.observations))):
         raise ValueError("resource relationships must describe the same inventory")
+    interaction_links = _validate_interaction_links(inventory, interaction_links)
     operations = tuple(sorted(inventory.operations, key=lambda item: (
         item.origin, item.route_template, item.method, item.operation_id)))
     proposals: list[CandidateProposal] = []
@@ -200,10 +271,34 @@ def analyze_offline_candidates(inventory: OperationInventory,
         nonlocal omitted
         relationship = relationships.assess(roles[0][1].operation_id,
                                              roles[1][1].operation_id)
+        flow_links = tuple(
+            item for item in interaction_links
+            if (item.producer_operation_id, item.consumer_operation_id)
+            == (roles[0][1].operation_id, roles[1][1].operation_id)
+        )
+        context_by_observation = {
+            item.observation_id: item.principal_ref for item in inventory.observations
+        }
+        known_flow_contexts = [
+            (context_by_observation[item.producer_observation_id],
+             context_by_observation[item.consumer_observation_id])
+            for item in flow_links
+            if context_by_observation[item.producer_observation_id]
+            and context_by_observation[item.consumer_observation_id]
+        ]
+        observed_cross_principal_value_flow = (
+            family == "multi_session_idor_read"
+            and bool(known_flow_contexts)
+            and len(known_flow_contexts) == len(flow_links)
+            and all(left != right for left, right in known_flow_contexts)
+        )
         observed_cross_principal_resource = (
             family == "multi_session_idor_read"
             and relationship.status == "observed"
             and relationship.principal_context_relation == "distinct_references"
+        )
+        has_observed_cross_principal_dependency = (
+            observed_cross_principal_resource or observed_cross_principal_value_flow
         )
         actual = [_declared_roles(operation, observations) for _, operation in roles]
         conflicting = any(len(found) > 1 or (found and expected not in found)
@@ -214,7 +309,7 @@ def analyze_offline_candidates(inventory: OperationInventory,
         if conflicting:
             reasons.append("CONFLICTING_OPERATION_ROLE")
         for signals, code in zip(requirements, missing_codes):
-            if not signals and not observed_cross_principal_resource:
+            if not signals and not has_observed_cross_principal_dependency:
                 reasons.append(code)
         if not reasons and family_counts.get(family, 0) >= _MAX_PER_FAMILY:
             reasons.append("PROPOSAL_LIMIT_REACHED")
@@ -229,7 +324,32 @@ def analyze_offline_candidates(inventory: OperationInventory,
         signal_set = ({signal for group in requirements for signal in group}
                       | {signal for (_, operation), expected in zip(roles, expected_roles)
                          for signal in _role_signals(operation, observations, expected)})
-        if observed_cross_principal_resource:
+        selected_link_ids: tuple[str, ...] = ()
+        if observed_cross_principal_value_flow:
+            selected_link_ids = tuple(sorted(item.link_id for item in flow_links))
+            signal_set.update(
+                TriggerSignal("observed_value_flow", link_id,
+                              tuple(sorted({
+                                  observation_id
+                                  for item in flow_links if item.link_id == link_id
+                                  for observation_id in (item.producer_observation_id,
+                                                         item.consumer_observation_id)
+                              })))
+                for link_id in selected_link_ids
+            )
+            signal_set.add(TriggerSignal("distinct_principal_contexts",
+                                         "distinct_references",
+                                         tuple(sorted({
+                                             observation_id for item in flow_links
+                                             for observation_id in (item.producer_observation_id,
+                                                                    item.consumer_observation_id)
+                                         }))))
+            missing_prereqs = (
+                "relationship.resource_identity",
+                "relationship.authorization_boundary",
+                "effect.authorization_impact",
+            )
+        elif observed_cross_principal_resource:
             signal_set.update(
                 TriggerSignal("observed_same_resource", evidence_id,
                               relationship.observation_ids)
@@ -245,7 +365,7 @@ def analyze_offline_candidates(inventory: OperationInventory,
         signals = tuple(sorted(signal_set,
                                key=lambda signal: (signal.kind, signal.value, signal.observation_ids)))
         proposals.append(_proposal(family, contracts[family], roles, missing_prereqs,
-                                   signals, semantic, relationship))
+                                   signals, semantic, relationship, selected_link_ids))
         family_counts[family] = family_counts.get(family, 0) + 1
 
     for registration in operations:
@@ -325,3 +445,27 @@ def generate_offline_candidates(inventory: OperationInventory,
                                 readiness: DiscoveryReadiness) -> tuple[CandidateProposal, ...]:
     """Preserve the v1 proposal API while exposing v1.1 analysis separately."""
     return analyze_offline_candidates(inventory, readiness).proposals
+
+
+def analyze_passive_candidates(passive_result, readiness: DiscoveryReadiness | None = None
+                               ) -> CandidateAnalysis:
+    """Run the ordinary passive candidate API on a normalized HAR result.
+
+    The HAR parser owns value correlation and temporal evidence. This adapter
+    carries its typed response-to-path links into candidate assessment without
+    converting them into resource-identity claims.
+    """
+    from evidence.passive_dependencies import PassiveDependencyResult
+
+    if not isinstance(passive_result, PassiveDependencyResult):
+        raise TypeError("passive_result must come from passive HAR normalization")
+    if readiness is None:
+        from evidence.diagnostics import assess_contract_readiness
+
+        readiness = assess_contract_readiness(passive_result.inventory)
+    return analyze_offline_candidates(
+        passive_result.inventory,
+        readiness,
+        passive_result.resource_relationships,
+        passive_result.interaction_links,
+    )

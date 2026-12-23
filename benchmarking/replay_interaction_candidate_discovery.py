@@ -14,25 +14,23 @@ sys.path.insert(0, str(ROOT))
 
 from evidence.candidates import analyze_offline_candidates  # noqa: E402
 from evidence.diagnostics import assess_contract_readiness  # noqa: E402
+from evidence.interaction_links import InteractionLink  # noqa: E402
 from evidence.records import EvidenceObservation, build_operation_inventory  # noqa: E402
-from evidence.relationships import (  # noqa: E402
-    ResourceRelationshipClaim,
-    build_resource_relationship_model,
-)
+from evidence.relationships import build_resource_relationship_model  # noqa: E402
 from benchmarking.live_candidate_discovery_eval import (  # noqa: E402
     _route_matches,
     _validate_ground_truth,
 )
 
 
-RUN_DIR = ROOT / "data/live_candidate_discovery_v3/runs/tenant-membership-live-02"
+RUN_DIR = ROOT / "data/live_candidate_discovery_v3/runs/tenant-membership-live-03"
 DISCOVERY_PATH = RUN_DIR / "discovery-frozen.json"
 CAPTURE_PATH = RUN_DIR / "interaction-capture.json"
 GROUND_TRUTH_PATH = (
     ROOT
     / "data/live_candidate_discovery_v3/tenant-membership-interaction-ground-truth-v1.json"
 )
-OUTPUT_PATH = RUN_DIR / "candidate-replay-v1.json"
+OUTPUT_PATH = RUN_DIR / "candidate-replay-v2.json"
 
 
 def _sha256(path: Path) -> str:
@@ -79,20 +77,10 @@ def replay_frozen(
     ground_truth = _validate_ground_truth(json.loads(ground_truth_bytes))
     observations = [EvidenceObservation(**item) for item in snapshot["observations"]]
     inventory = build_operation_inventory(observations)
-    claims = [
-        ResourceRelationshipClaim(
-            left_observation_id=item["left_observation_id"],
-            right_observation_id=item["right_observation_id"],
-            left_resource_ref=item["left_resource_ref"],
-            right_resource_ref=item["right_resource_ref"],
-            comparison=item["comparison"],
-            basis=item["basis"],
-        )
-        for item in snapshot["resource_relationships"]["evidence"]
-    ]
-    relationships = build_resource_relationship_model(inventory, claims)
+    relationships = build_resource_relationship_model(inventory)
+    links = tuple(InteractionLink(**item) for item in snapshot.get("interaction_links", []))
     analysis = analyze_offline_candidates(
-        inventory, assess_contract_readiness(inventory), relationships
+        inventory, assess_contract_readiness(inventory), relationships, links
     )
     operations = {
         item.operation_id: {
@@ -144,7 +132,7 @@ def replay_frozen(
         "ground_truth_modified": False,
         "validation_contract_modified": False,
         "validation_requests_dispatched": 0,
-        "interaction_link_evidence": [asdict(item) for item in relationships.evidence],
+        "interaction_link_evidence": [asdict(item) for item in links],
         "candidate_count": len(analysis.proposals),
         "matched_count": len(matched_indices),
         "false_positive_count": sum(
@@ -157,10 +145,12 @@ def replay_frozen(
         "diagnostics": {
             "request_budget_used": capture["request_ledger"]["total_http_requests"],
             "request_ledger_status": capture["request_ledger"]["status"],
-            "same_resource_evidence_count": len(relationships.evidence),
+            "resource_identity_evidence_count": len(relationships.evidence),
+            "observed_value_flow_count": len(links),
             "distinct_principal_relationship_count": sum(
-                item.resource_relationship.principal_context_relation
-                == "distinct_references"
+                "distinct_principal_contexts" in {
+                    signal.kind for signal in item.trigger_signals
+                }
                 for item in analysis.proposals
             ),
         },

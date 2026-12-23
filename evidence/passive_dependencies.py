@@ -18,6 +18,7 @@ from urllib.parse import unquote, urlsplit
 
 from evidence.records import OperationInventory, build_operation_inventory, observation_from_finding
 from evidence.relationships import ResourceRelationshipModel, build_resource_relationship_model
+from evidence.interaction_links import InteractionLink
 from normalize.imported_specs import import_har
 
 _MAX_FILE_BYTES = 16 * 1024 * 1024
@@ -75,6 +76,8 @@ class OperationDependencyCandidate:
     capture_order_relation: str = "producer_before_consumer"
     timing_source: str = "har_startedDateTime_plus_time"
     evidence_basis: str = "passive_exact_value_recurrence"
+    producer_completed_at: str | None = None
+    consumer_started_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,7 @@ class PassiveDependencyResult:
     dependency_candidates: tuple[OperationDependencyCandidate, ...]
     resource_relationships: ResourceRelationshipModel
     diagnostics: dict
+    interaction_links: tuple[InteractionLink, ...] = ()
 
     @property
     def dependencies(self) -> tuple[OperationDependencyCandidate, ...]:
@@ -297,10 +301,10 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
     """Extract exact response-value recurrences from a local HAR.
 
     Matched values remain local to this call. A response-to-path recurrence is
-    interpreted as a resource-reference candidate. A response-to-JSON-body
-    recurrence is a generic producer-consumer candidate. Neither establishes
-    resource identity. Entry order is retained separately from timestamp
-    support and never establishes a dependency by itself.
+    typed as an observed value flow, with resource identity left unresolved. A
+    response-to-JSON-body recurrence is a generic producer-consumer candidate.
+    Entry order is retained separately from timestamp support and never
+    establishes a dependency by itself.
     """
     artifact = Path(path)
     if artifact.stat().st_size > _MAX_FILE_BYTES:
@@ -537,7 +541,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
             )
             dependency_id = "DC-" + sha256(candidate_identity.encode()).hexdigest()[:16]
             interpretation = (
-                "resource_reference_candidate" if kind == "response_to_path"
+                "response_value_to_path_value_flow" if kind == "response_to_path"
                 else "producer_consumer_dependency_candidate"
             )
             candidates.append(OperationDependencyCandidate(
@@ -556,9 +560,31 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
                 "not_established",
                 "producer_response_completed_before_consumer_request",
                 item["capture_order_relation"],
+                producer_completed_at=producer_timing.completed_text,
+                consumer_started_at=consumer_timing.started_text,
             ))
 
     relationship_model = build_resource_relationship_model(inventory, [])
+    interaction_links = tuple(
+        InteractionLink(
+            link_id=item.dependency_id,
+            producer_operation_id=item.producer_operation_id,
+            consumer_operation_id=item.consumer_operation_id,
+            producer_observation_id=item.producer_observation_id,
+            consumer_observation_id=item.consumer_observation_id,
+            producer_location=item.producer_location,
+            consumer_location=item.consumer_location,
+            value_ref=item.value_correlation_id,
+            capture_order_relation=item.capture_order_relation,
+            producer_completed_at=item.producer_completed_at,
+            consumer_started_at=item.consumer_started_at,
+        )
+        for item in candidates
+        if item.correlation_kind == "response_to_path"
+        and item.capture_order_relation == "producer_before_consumer"
+        and item.producer_completed_at is not None
+        and item.consumer_started_at is not None
+    )
     status_counts: dict[str, int] = {}
     for correlation in correlations:
         status_counts[correlation.status] = status_counts.get(correlation.status, 0) + 1
@@ -584,6 +610,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         tuple(sorted(candidates, key=lambda item: item.dependency_id)),
         relationship_model,
         diagnostics,
+        interaction_links,
     )
 
 

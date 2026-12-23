@@ -432,11 +432,11 @@ def run_capture(
         interaction_derivation = derive_response_to_path_links(
             inventory, value_occurrences
         )
-        relationships = build_resource_relationship_model(
-            inventory, interaction_derivation.claims
-        )
+        relationships = build_resource_relationship_model(inventory)
         readiness = assess_contract_readiness(inventory)
-        analysis = analyze_offline_candidates(inventory, readiness, relationships)
+        analysis = analyze_offline_candidates(
+            inventory, readiness, relationships, interaction_derivation.links
+        )
         dependencies = [asdict(item) for item in interaction_derivation.links]
         snapshot = {
             "schema_version": 1,

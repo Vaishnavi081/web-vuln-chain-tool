@@ -7,7 +7,7 @@ from benchmarking.replay_interaction_candidate_discovery import (
 )
 
 
-def test_original_frozen_capture_replays_to_an_incomplete_generic_candidate(tmp_path):
+def test_generic_interaction_capture_replays_to_an_incomplete_value_flow_candidate(tmp_path):
     input_hashes = {
         path: sha256(path.read_bytes()).hexdigest()
         for path in (CAPTURE_PATH, DISCOVERY_PATH)
@@ -24,8 +24,12 @@ def test_original_frozen_capture_replays_to_an_incomplete_generic_candidate(tmp_
     candidate = result["candidates"][0]
     assert candidate["status"] == "incomplete"
     assert candidate["validation_eligible"] is False
-    assert candidate["reason_codes"][0] == "OBSERVED_CROSS_PRINCIPAL_RESOURCE_REFERENCE"
-    assert "relationship.authorization_boundary" in candidate["missing_prerequisites"]
+    assert candidate["reason_codes"][0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+    assert candidate["lifecycle"]["semantic_assessment"] == "unknown"
+    assert candidate["resource_relationship"]["status"] == "unknown"
+    assert "relationship.resource_identity" in candidate["missing_prerequisites"]
+    assert result["diagnostics"]["resource_identity_evidence_count"] == 0
+    assert result["diagnostics"]["observed_value_flow_count"] == 1
 
     assert input_hashes == {
         path: sha256(path.read_bytes()).hexdigest() for path in input_hashes
