@@ -68,6 +68,11 @@ AI-only proposals, and local retrieval is documented in
 The factorized v2 research design separates field meaning, directed workflow
 evidence, security-effect claims, and offline retrieval scoring in
 [docs/privilege-semantic-factorized-evaluation-v2.md](docs/privilege-semantic-factorized-evaluation-v2.md).
+The second profile-free live scanner capture, on the tenant-membership IDOR
+fixture, is documented in
+[docs/live-candidate-discovery-evaluation-v2.md](docs/live-candidate-discovery-evaluation-v2.md).
+The follow-up directional ground-truth design and its separate scorer are in
+[docs/privilege-semantic-directional-evaluation-v3.md](docs/privilege-semantic-directional-evaluation-v3.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

@@ -168,10 +168,10 @@ abstentions or model outputs.
 
 The comparison uses only cases completed in both conditions.
 
-| Task | Paired cases | AI-only | AI plus RAG | Correct abstentions |
+| Task | Paired cases | AI-only | AI plus RAG | Correct abstentions under v2 labels |
 | --- | ---: | --- | --- | ---: |
 | Field labels | 4 | 3/4 correct, 1 false positive | 4/4 correct, 0 false positives | 0 in both |
-| Workflow direction and status | 7 | 1/7 exact, 6 false positives | 1/7 exact, 6 false positives | 0 in both |
+| Workflow direction and status | 7 | 1/7 exact, 6 non-exact rows | 1/7 exact, 6 non-exact rows | 0 in both |
 
 All four paired field cases are constructed metadata cases. The captured live
 `membership.access` field case completed in AI-only and was classified as
@@ -188,7 +188,18 @@ as `contradicted`, so the exact scorer counted the response as a mismatch. This
 reveals a direction-label distinction to clarify in a future corpus version.
 The current metrics are retained without changing labels after the run.
 
-No correct abstentions were recorded for the expected workflow relationships.
+The v2 exact-key scorer called six rows false positives. A follow-up audit found
+that five of them were model rows with the explicit `insufficient` status. They
+were abstentions with a direction or status that differed from the single v2
+ground-truth row. The sixth was the reverse edge supported by the constructed
+dependency. The count of six is a non-exact-row count, not a false-positive
+proposal rate. The separate
+[`workflow-score-interpretation-audit.json`](../data/privilege_semantics_v2/results/workflow-score-interpretation-audit.json)
+preserves this distinction. V2 correct-abstention totals also use exact v2
+labels, so zero should not be read as evidence that Gemini produced no
+abstention outputs.
+
+No correct abstentions were recorded under the exact v2 label-matching rule.
 Every completed workflow response marked the security effect `unobserved`, so
 the model made no security-effect claims in these completed responses. The
 field and workflow scores remain separate from that effect assessment.

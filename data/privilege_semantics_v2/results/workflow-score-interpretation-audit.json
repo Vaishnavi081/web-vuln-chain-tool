@@ -1,0 +1,188 @@
+{
+  "audit_id": "privilege-semantic-v2.1-workflow-score-interpretation-audit",
+  "purpose": "Explain the meaning of the historical exact-key false-positive counter without changing v2.1 labels or results.",
+  "result_artifact": "data/privilege_semantics_v2/results/gemini-factorized-v2.1.json",
+  "result_sha256": "1c099224ea05c08d1c5bb011c5e3b77c2c7216e9519f10356982ea95c48a79b5",
+  "rows": [
+    {
+      "case_id": "live_membership_access_03",
+      "expected_rows": [
+        {
+          "from_routes": [
+            "/members/enroll"
+          ],
+          "to_routes": [
+            "/identity/sessions"
+          ],
+          "v2_status": "possible"
+        }
+      ],
+      "explicit_abstention_status": true,
+      "legacy_counted_as_false_positive": true,
+      "legacy_exact_key_match": false,
+      "predicted_from_routes": [
+        "/members/enroll"
+      ],
+      "predicted_to_routes": [
+        "/identity/sessions"
+      ],
+      "predicted_v2_status": "insufficient"
+    },
+    {
+      "case_id": "synthetic_flat_role_positive",
+      "expected_rows": [
+        {
+          "from_routes": [
+            "/accounts"
+          ],
+          "to_routes": [
+            "/identity"
+          ],
+          "v2_status": "possible"
+        }
+      ],
+      "explicit_abstention_status": true,
+      "legacy_counted_as_false_positive": true,
+      "legacy_exact_key_match": false,
+      "predicted_from_routes": [
+        "/accounts"
+      ],
+      "predicted_to_routes": [
+        "/identity"
+      ],
+      "predicted_v2_status": "insufficient"
+    },
+    {
+      "case_id": "synthetic_nested_entitlements_positive",
+      "expected_rows": [
+        {
+          "from_routes": [
+            "/accounts/enroll"
+          ],
+          "to_routes": [
+            "/sessions"
+          ],
+          "v2_status": "possible"
+        }
+      ],
+      "explicit_abstention_status": true,
+      "legacy_counted_as_false_positive": true,
+      "legacy_exact_key_match": false,
+      "predicted_from_routes": [
+        "/sessions"
+      ],
+      "predicted_to_routes": [
+        "/accounts/enroll"
+      ],
+      "predicted_v2_status": "insufficient"
+    },
+    {
+      "case_id": "synthetic_nested_notification_negative",
+      "expected_rows": [
+        {
+          "from_routes": [
+            "/members/enroll"
+          ],
+          "to_routes": [
+            "/identity/sessions"
+          ],
+          "v2_status": "possible"
+        }
+      ],
+      "explicit_abstention_status": true,
+      "legacy_counted_as_false_positive": true,
+      "legacy_exact_key_match": false,
+      "predicted_from_routes": [
+        "/identity/sessions"
+      ],
+      "predicted_to_routes": [
+        "/members/enroll"
+      ],
+      "predicted_v2_status": "insufficient"
+    },
+    {
+      "case_id": "synthetic_role_display_negative",
+      "expected_rows": [
+        {
+          "from_routes": [
+            "/profiles/preferences"
+          ],
+          "to_routes": [
+            "/profiles/session-preview"
+          ],
+          "v2_status": "insufficient"
+        }
+      ],
+      "explicit_abstention_status": true,
+      "legacy_counted_as_false_positive": true,
+      "legacy_exact_key_match": false,
+      "predicted_from_routes": [
+        "/profiles/session-preview"
+      ],
+      "predicted_to_routes": [
+        "/profiles/preferences"
+      ],
+      "predicted_v2_status": "insufficient"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_contradicts_direction",
+      "expected_rows": [
+        {
+          "from_routes": [
+            "/members/enroll"
+          ],
+          "to_routes": [
+            "/identity/sessions"
+          ],
+          "v2_status": "contradicted"
+        }
+      ],
+      "explicit_abstention_status": false,
+      "legacy_counted_as_false_positive": true,
+      "legacy_exact_key_match": false,
+      "predicted_from_routes": [
+        "/identity/sessions"
+      ],
+      "predicted_to_routes": [
+        "/members/enroll"
+      ],
+      "predicted_v2_status": "evidence_supported"
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_supported",
+      "expected_rows": [
+        {
+          "from_routes": [
+            "/accounts/enroll"
+          ],
+          "to_routes": [
+            "/identity/sessions"
+          ],
+          "v2_status": "evidence_supported"
+        }
+      ],
+      "explicit_abstention_status": false,
+      "legacy_counted_as_false_positive": false,
+      "legacy_exact_key_match": true,
+      "predicted_from_routes": [
+        "/accounts/enroll"
+      ],
+      "predicted_to_routes": [
+        "/identity/sessions"
+      ],
+      "predicted_v2_status": "evidence_supported"
+    }
+  ],
+  "schema_version": 1,
+  "summary": {
+    "exact_supported_match_count": 1,
+    "insufficient_status_mismatch_count": 5,
+    "interpretation": "The legacy counter classifies every non-exact direction/status key as a false positive. Five counted rows use the explicit insufficient status. One is the reverse edge supported by the constructed dependency. Treat 6/7 as non-exact row count, not a false-positive proposal rate.",
+    "legacy_exact_key_false_positive_count": 6,
+    "paired_case_count": 7,
+    "reverse_supported_mismatch_count": 1,
+    "rows_with_insufficient_abstention_status_count": 5,
+    "rows_with_positive_evidence_supported_status_count": 2
+  },
+  "v2_1_ground_truth_modified": false
+}

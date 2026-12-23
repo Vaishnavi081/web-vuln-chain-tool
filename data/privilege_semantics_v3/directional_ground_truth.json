@@ -1,0 +1,274 @@
+{
+  "cases": [
+    {
+      "case_id": "live_membership_access_03",
+      "directions": [
+        {
+          "basis": "captured inputs contain no recorded directional dependency",
+          "evidence_refs": [],
+          "from_route": "/members/enroll",
+          "label": "unknown",
+          "to_route": "/identity/sessions"
+        },
+        {
+          "basis": "no evidence for this ordered direction; absence of reverse evidence is not contradiction",
+          "evidence_refs": [],
+          "from_route": "/identity/sessions",
+          "label": "unknown",
+          "to_route": "/members/enroll"
+        }
+      ],
+      "evidence_class": "captured_live_scanner_evidence",
+      "source_dataset": "data/privilege_semantics_v2",
+      "v2_relationship_statuses_preserved": [
+        "possible"
+      ]
+    },
+    {
+      "case_id": "synthetic_nested_entitlements_positive",
+      "directions": [
+        {
+          "basis": "captured inputs contain no recorded directional dependency",
+          "evidence_refs": [],
+          "from_route": "/accounts/enroll",
+          "label": "unknown",
+          "to_route": "/sessions"
+        },
+        {
+          "basis": "no evidence for this ordered direction; absence of reverse evidence is not contradiction",
+          "evidence_refs": [],
+          "from_route": "/sessions",
+          "label": "unknown",
+          "to_route": "/accounts/enroll"
+        }
+      ],
+      "evidence_class": "constructed_passive_metadata",
+      "source_dataset": "data/privilege_semantics_v2",
+      "v2_relationship_statuses_preserved": [
+        "possible"
+      ]
+    },
+    {
+      "case_id": "synthetic_flat_role_positive",
+      "directions": [
+        {
+          "basis": "captured inputs contain no recorded directional dependency",
+          "evidence_refs": [],
+          "from_route": "/accounts",
+          "label": "unknown",
+          "to_route": "/identity"
+        },
+        {
+          "basis": "no evidence for this ordered direction; absence of reverse evidence is not contradiction",
+          "evidence_refs": [],
+          "from_route": "/identity",
+          "label": "unknown",
+          "to_route": "/accounts"
+        }
+      ],
+      "evidence_class": "constructed_passive_metadata",
+      "source_dataset": "data/privilege_semantics_v2",
+      "v2_relationship_statuses_preserved": [
+        "possible"
+      ]
+    },
+    {
+      "case_id": "synthetic_nested_notification_negative",
+      "directions": [
+        {
+          "basis": "captured inputs contain no recorded directional dependency",
+          "evidence_refs": [],
+          "from_route": "/members/enroll",
+          "label": "unknown",
+          "to_route": "/identity/sessions"
+        },
+        {
+          "basis": "no evidence for this ordered direction; absence of reverse evidence is not contradiction",
+          "evidence_refs": [],
+          "from_route": "/identity/sessions",
+          "label": "unknown",
+          "to_route": "/members/enroll"
+        }
+      ],
+      "evidence_class": "constructed_passive_metadata",
+      "source_dataset": "data/privilege_semantics_v2",
+      "v2_relationship_statuses_preserved": [
+        "possible"
+      ]
+    },
+    {
+      "case_id": "synthetic_role_display_negative",
+      "directions": [
+        {
+          "basis": "captured inputs contain no recorded directional dependency",
+          "evidence_refs": [],
+          "from_route": "/profiles/preferences",
+          "label": "unknown",
+          "to_route": "/profiles/session-preview"
+        },
+        {
+          "basis": "no evidence for this ordered direction; absence of reverse evidence is not contradiction",
+          "evidence_refs": [],
+          "from_route": "/profiles/session-preview",
+          "label": "unknown",
+          "to_route": "/profiles/preferences"
+        }
+      ],
+      "evidence_class": "constructed_passive_metadata",
+      "source_dataset": "data/privilege_semantics_v2",
+      "v2_relationship_statuses_preserved": [
+        "insufficient"
+      ]
+    },
+    {
+      "case_id": "synthetic_incomplete_registration_fields",
+      "directions": [
+        {
+          "basis": "captured inputs contain no recorded directional dependency",
+          "evidence_refs": [],
+          "from_route": "/members/enroll",
+          "label": "unknown",
+          "to_route": "/identity/sessions"
+        },
+        {
+          "basis": "no evidence for this ordered direction; absence of reverse evidence is not contradiction",
+          "evidence_refs": [],
+          "from_route": "/identity/sessions",
+          "label": "unknown",
+          "to_route": "/members/enroll"
+        }
+      ],
+      "evidence_class": "constructed_passive_metadata",
+      "source_dataset": "data/privilege_semantics_v2",
+      "v2_relationship_statuses_preserved": [
+        "possible"
+      ]
+    },
+    {
+      "case_id": "synthetic_ambiguous_authentication_target",
+      "directions": [
+        {
+          "basis": "captured inputs contain no recorded directional dependency",
+          "evidence_refs": [],
+          "from_route": "/members/enroll",
+          "label": "unknown",
+          "to_route": "/api/session"
+        },
+        {
+          "basis": "no evidence for this ordered direction; absence of reverse evidence is not contradiction",
+          "evidence_refs": [],
+          "from_route": "/api/session",
+          "label": "unknown",
+          "to_route": "/members/enroll"
+        },
+        {
+          "basis": "captured inputs contain no recorded directional dependency",
+          "evidence_refs": [],
+          "from_route": "/members/enroll",
+          "label": "unknown",
+          "to_route": "/identity/sessions"
+        },
+        {
+          "basis": "no evidence for this ordered direction; absence of reverse evidence is not contradiction",
+          "evidence_refs": [],
+          "from_route": "/identity/sessions",
+          "label": "unknown",
+          "to_route": "/members/enroll"
+        }
+      ],
+      "evidence_class": "constructed_passive_metadata",
+      "source_dataset": "data/privilege_semantics_v2",
+      "v2_relationship_statuses_preserved": [
+        "ambiguous"
+      ]
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_supported",
+      "directions": [
+        {
+          "basis": "constructed recorded dependency directly supports this direction",
+          "evidence_refs": [
+            "DC-EVAL-001"
+          ],
+          "from_route": "/accounts/enroll",
+          "label": "supported",
+          "to_route": "/identity/sessions"
+        },
+        {
+          "basis": "no evidence for this ordered direction; absence of reverse evidence is not contradiction",
+          "evidence_refs": [],
+          "from_route": "/identity/sessions",
+          "label": "unknown",
+          "to_route": "/accounts/enroll"
+        }
+      ],
+      "evidence_class": "constructed_recorded_transaction_metadata",
+      "source_dataset": "data/privilege_semantics_v2",
+      "v2_relationship_statuses_preserved": [
+        "evidence_supported"
+      ]
+    },
+    {
+      "case_id": "synthetic_workflow_evidence_contradicts_direction",
+      "directions": [
+        {
+          "basis": "constructed recorded dependency directly refutes this direction",
+          "evidence_refs": [
+            "DC-EVAL-002"
+          ],
+          "from_route": "/members/enroll",
+          "label": "contradicted",
+          "to_route": "/identity/sessions"
+        },
+        {
+          "basis": "constructed recorded dependency directly supports the reverse direction",
+          "evidence_refs": [
+            "DC-EVAL-002"
+          ],
+          "from_route": "/identity/sessions",
+          "label": "supported",
+          "to_route": "/members/enroll"
+        }
+      ],
+      "evidence_class": "constructed_recorded_transaction_metadata",
+      "source_dataset": "data/privilege_semantics_v2",
+      "v2_relationship_statuses_preserved": [
+        "contradicted"
+      ]
+    },
+    {
+      "case_id": "live_tenant_membership_idor_01",
+      "directions": [
+        {
+          "basis": "scanner observed route and form metadata, but no recorded create-response-to-read-request value dependency",
+          "evidence_refs": [],
+          "from_route": "/workspaces/records",
+          "label": "unknown",
+          "to_route": "/vault/records/{record_key}"
+        },
+        {
+          "basis": "scanner observed route and form metadata, but no recorded producer-consumer dependency in this direction",
+          "evidence_refs": [],
+          "from_route": "/vault/records/{record_key}",
+          "label": "unknown",
+          "to_route": "/workspaces/records"
+        }
+      ],
+      "evidence_class": "captured_local_scanner_evidence",
+      "source_dataset": "data/live_candidate_discovery_v2/runs/tenant-membership-live-01/discovery-frozen.json",
+      "v2_relationship_statuses_preserved": []
+    }
+  ],
+  "dataset_id": "privilege-semantics-directional-v3-ground-truth",
+  "direction_rule": "Every ordered route pair is adjudicated separately. A reverse direction is supported only when its own recorded dependency supports it. Absence of evidence in one direction never labels the reverse direction contradicted.",
+  "label_space": [
+    "supported",
+    "contradicted",
+    "unknown"
+  ],
+  "model_outputs_used_as_evidence_for_labels": false,
+  "prepared_after_v2_1": true,
+  "provenance": "The existing directional cases derive from pre-existing v2 case evidence, its frozen ground truth, and explicit constructed dependency records. The additional tenant-membership case references an independently captured local scanner run. V3 labels were prepared after v2.1 and must be frozen before any v3 model call.",
+  "schema_version": 3,
+  "v2_1_rescored": false
+}
