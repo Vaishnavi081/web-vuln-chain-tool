@@ -1,0 +1,32 @@
+from hashlib import sha256
+
+from benchmarking.replay_interaction_candidate_discovery import (
+    CAPTURE_PATH,
+    DISCOVERY_PATH,
+    replay_frozen,
+)
+
+
+def test_original_frozen_capture_replays_to_an_incomplete_generic_candidate(tmp_path):
+    input_hashes = {
+        path: sha256(path.read_bytes()).hexdigest()
+        for path in (CAPTURE_PATH, DISCOVERY_PATH)
+    }
+    result = replay_frozen(output_path=tmp_path / "candidate-replay.json")
+
+    assert result["replayed_same_frozen_capture"] is True
+    assert result["input_discovery_sha256"] == input_hashes[DISCOVERY_PATH]
+    assert result["input_interaction_capture_sha256"] == input_hashes[CAPTURE_PATH]
+    assert result["candidate_count"] == 1
+    assert result["matched_count"] == 1
+    assert result["false_positive_count"] == 0
+    assert result["validation_requests_dispatched"] == 0
+    candidate = result["candidates"][0]
+    assert candidate["status"] == "incomplete"
+    assert candidate["validation_eligible"] is False
+    assert candidate["reason_codes"][0] == "OBSERVED_CROSS_PRINCIPAL_RESOURCE_REFERENCE"
+    assert "relationship.authorization_boundary" in candidate["missing_prerequisites"]
+
+    assert input_hashes == {
+        path: sha256(path.read_bytes()).hexdigest() for path in input_hashes
+    }

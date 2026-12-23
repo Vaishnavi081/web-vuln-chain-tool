@@ -123,12 +123,25 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
                             "a protected operation demonstrates elevated access")
         reason = "ACCOUNT_AND_PRIVILEGE_EVIDENCE"
     else:
-        assumptions = ("object and owner fields refer to the same resource",
-                       "the two operations form a create and read workflow")
-        missing_semantic = ("the created object is bound to the reading principal",
-                            "two distinct principals can exercise the read",
-                            "a cross-principal read demonstrates an authorization failure")
-        reason = "OBJECT_AND_OWNER_EVIDENCE"
+        if (relationship.status == "observed"
+                and relationship.principal_context_relation == "distinct_references"):
+            assumptions = (
+                "the response-to-path value flow identifies an application resource",
+                "the recorded operation contexts represent distinct principals",
+            )
+            missing_semantic = (
+                "the shared value is an object reference rather than another workflow token",
+                "the consuming principal is outside the resource's authorization boundary",
+                "the observed read violates the application's intended access policy",
+            )
+            reason = "OBSERVED_CROSS_PRINCIPAL_RESOURCE_REFERENCE"
+        else:
+            assumptions = ("object and owner fields refer to the same resource",
+                           "the two operations form a create and read workflow")
+            missing_semantic = ("the created object is bound to the reading principal",
+                                "two distinct principals can exercise the read",
+                                "a cross-principal read demonstrates an authorization failure")
+            reason = "OBJECT_AND_OWNER_EVIDENCE"
     semantic_assessment = ("conflicting" if relationship.status == "conflicting"
                            else "suggested" if semantic or relationship.status in {"observed", "documented"}
                            else "unknown")
@@ -185,6 +198,13 @@ def analyze_offline_candidates(inventory: OperationInventory,
                expected_roles: tuple[str, ...], requirements: tuple[tuple[TriggerSignal, ...], ...],
                missing_codes: tuple[str, ...], missing_prereqs: tuple[str, ...]) -> None:
         nonlocal omitted
+        relationship = relationships.assess(roles[0][1].operation_id,
+                                             roles[1][1].operation_id)
+        observed_cross_principal_resource = (
+            family == "multi_session_idor_read"
+            and relationship.status == "observed"
+            and relationship.principal_context_relation == "distinct_references"
+        )
         actual = [_declared_roles(operation, observations) for _, operation in roles]
         conflicting = any(len(found) > 1 or (found and expected not in found)
                           for found, expected in zip(actual, expected_roles))
@@ -194,7 +214,7 @@ def analyze_offline_candidates(inventory: OperationInventory,
         if conflicting:
             reasons.append("CONFLICTING_OPERATION_ROLE")
         for signals, code in zip(requirements, missing_codes):
-            if not signals:
+            if not signals and not observed_cross_principal_resource:
                 reasons.append(code)
         if not reasons and family_counts.get(family, 0) >= _MAX_PER_FAMILY:
             reasons.append("PROPOSAL_LIMIT_REACHED")
@@ -206,12 +226,24 @@ def analyze_offline_candidates(inventory: OperationInventory,
                 omitted += 1
             return
         semantic = all(expected in found for found, expected in zip(actual, expected_roles))
-        signals = tuple(sorted({signal for group in requirements for signal in group}
-                               | {signal for (_, operation), expected in zip(roles, expected_roles)
-                                  for signal in _role_signals(operation, observations, expected)},
+        signal_set = ({signal for group in requirements for signal in group}
+                      | {signal for (_, operation), expected in zip(roles, expected_roles)
+                         for signal in _role_signals(operation, observations, expected)})
+        if observed_cross_principal_resource:
+            signal_set.update(
+                TriggerSignal("observed_same_resource", evidence_id,
+                              relationship.observation_ids)
+                for evidence_id in relationship.supporting_evidence_ids
+            )
+            signal_set.add(TriggerSignal("distinct_principal_contexts",
+                                         relationship.principal_context_relation,
+                                         relationship.observation_ids))
+            missing_prereqs = (
+                "relationship.authorization_boundary",
+                "effect.authorization_impact",
+            )
+        signals = tuple(sorted(signal_set,
                                key=lambda signal: (signal.kind, signal.value, signal.observation_ids)))
-        relationship = relationships.assess(roles[0][1].operation_id,
-                                             roles[1][1].operation_id)
         proposals.append(_proposal(family, contracts[family], roles, missing_prereqs,
                                    signals, semantic, relationship))
         family_counts[family] = family_counts.get(family, 0) + 1

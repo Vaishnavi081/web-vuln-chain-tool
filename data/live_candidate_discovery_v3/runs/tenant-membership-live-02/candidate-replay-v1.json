@@ -1,0 +1,147 @@
+{
+  "baseline_run_id": "a356cb28-ffd1-4e24-804a-0b2e59ad63bd",
+  "candidate_count": 1,
+  "candidate_results": [
+    {
+      "candidate_id": "CP-a9f3a4bc576caf7a",
+      "matched_label_index": 0,
+      "result": "matched"
+    }
+  ],
+  "candidates": [
+    {
+      "assumptions": [
+        "the response-to-path value flow identifies an application resource",
+        "the recorded operation contexts represent distinct principals"
+      ],
+      "candidate_id": "CP-a9f3a4bc576caf7a",
+      "contract_id": "cross-account-object-read-v1",
+      "family": "multi_session_idor_read",
+      "lifecycle": {
+        "evidence_completeness": "incomplete",
+        "semantic_assessment": "suggested",
+        "structural_assessment": "matched",
+        "validation_eligibility": "ineligible",
+        "validation_outcome": "not_attempted"
+      },
+      "missing_prerequisites": [
+        "relationship.authorization_boundary",
+        "effect.authorization_impact"
+      ],
+      "missing_semantic_evidence": [
+        "the shared value is an object reference rather than another workflow token",
+        "the consuming principal is outside the resource's authorization boundary",
+        "the observed read violates the application's intended access policy"
+      ],
+      "observation_ids": [
+        "EO-ab4187767c434cca",
+        "EO-e68198060751b4d7"
+      ],
+      "operation_roles": [
+        [
+          "possible_object_create",
+          "OP-cb179ed9bc51eb64"
+        ],
+        [
+          "possible_object_read",
+          "OP-f890e314534d5002"
+        ]
+      ],
+      "reason_codes": [
+        "OBSERVED_CROSS_PRINCIPAL_RESOURCE_REFERENCE",
+        "FINAL_EFFECT_UNVERIFIED",
+        "SHARED_RESOURCE_REFERENCE_OBSERVED"
+      ],
+      "resource_relationship": {
+        "claim_evidence": [
+          {
+            "basis": "observed",
+            "comparison": "same_resource",
+            "evidence_id": "RR-2c7ca27ec6af9f15",
+            "left_observation_id": "EO-e68198060751b4d7",
+            "left_operation_id": "OP-cb179ed9bc51eb64",
+            "left_resource_ref": "R-fedd2bdbed284eae",
+            "right_observation_id": "EO-ab4187767c434cca",
+            "right_operation_id": "OP-f890e314534d5002",
+            "right_resource_ref": "R-fedd2bdbed284eae"
+          }
+        ],
+        "contradicting_evidence_ids": [],
+        "left_operation_id": "OP-cb179ed9bc51eb64",
+        "observation_ids": [
+          "EO-ab4187767c434cca",
+          "EO-e68198060751b4d7"
+        ],
+        "principal_context_relation": "distinct_references",
+        "reason_codes": [
+          "SHARED_RESOURCE_REFERENCE_OBSERVED"
+        ],
+        "right_operation_id": "OP-f890e314534d5002",
+        "status": "observed",
+        "supporting_evidence_ids": [
+          "RR-2c7ca27ec6af9f15"
+        ]
+      },
+      "status": "incomplete",
+      "trigger_signals": [
+        {
+          "kind": "distinct_principal_contexts",
+          "observation_ids": [
+            "EO-ab4187767c434cca",
+            "EO-e68198060751b4d7"
+          ],
+          "value": "distinct_references"
+        },
+        {
+          "kind": "observed_same_resource",
+          "observation_ids": [
+            "EO-ab4187767c434cca",
+            "EO-e68198060751b4d7"
+          ],
+          "value": "RR-2c7ca27ec6af9f15"
+        }
+      ],
+      "uncertainty": "semantic_suggested",
+      "validation_eligible": false
+    }
+  ],
+  "diagnostics": {
+    "distinct_principal_relationship_count": 1,
+    "request_budget_used": 6,
+    "request_ledger_status": "complete",
+    "same_resource_evidence_count": 1
+  },
+  "false_positive_count": 0,
+  "fixture_modified": false,
+  "ground_truth_dataset_id": "tenant-membership-live-interactions-ground-truth-v1",
+  "ground_truth_modified": false,
+  "ground_truth_sha256": "919efd9a2975ba6e325e7f2dfbf149015933cf6a48d56948feaeea02d61ec94d",
+  "input_discovery_sha256": "8e3b6c99a6a9e00e357a138e1c9462f5e05b829e5b0a505ded99096b8c6aef52",
+  "input_interaction_capture_sha256": "77da7d1034bb6fa6752dbd715284b406356e7ee6fbb4fe612089735ea89c34a7",
+  "interaction_link_evidence": [
+    {
+      "basis": "observed",
+      "comparison": "same_resource",
+      "evidence_id": "RR-2c7ca27ec6af9f15",
+      "left_observation_id": "EO-e68198060751b4d7",
+      "left_operation_id": "OP-cb179ed9bc51eb64",
+      "left_resource_ref": "R-fedd2bdbed284eae",
+      "right_observation_id": "EO-ab4187767c434cca",
+      "right_operation_id": "OP-f890e314534d5002",
+      "right_resource_ref": "R-fedd2bdbed284eae"
+    }
+  ],
+  "label_results": [
+    {
+      "label_index": 0,
+      "status": "matched"
+    }
+  ],
+  "matched_count": 1,
+  "profile_loaded": false,
+  "rejection_count": 8,
+  "replayed_same_frozen_capture": true,
+  "schema_version": 1,
+  "validation_contract_modified": false,
+  "validation_requests_dispatched": 0
+}

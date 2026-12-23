@@ -1,0 +1,72 @@
+{
+  "capture_artifact": {
+    "path": "interaction-capture.json",
+    "sha256": "d143b5fc2e50d4738ae54bdb40827ee82805cb9ec14c8edb1e17d58dd7f08783"
+  },
+  "discovery": {
+    "abstained_relationship_count": 0,
+    "acquisition_or_normalization_limited_relationship_count": 0,
+    "candidate_count": 1,
+    "candidate_results": [
+      {
+        "candidate_id": "CP-a9f3a4bc576caf7a",
+        "matched_label_index": 0,
+        "result": "matched",
+        "signature": {
+          "family": "multi_session_idor_read",
+          "roles": {
+            "possible_object_create": {
+              "method": "POST",
+              "route": "/workspaces/records"
+            },
+            "possible_object_read": {
+              "method": "GET",
+              "route": "/vault/records/{record_key}"
+            }
+          }
+        }
+      }
+    ],
+    "end_to_end_recall": 1.0,
+    "false_positive_count": 0,
+    "ground_truth_relationship_count": 1,
+    "label_results": [
+      {
+        "label_index": 0,
+        "rejection_reason_codes": [],
+        "status": "matched"
+      }
+    ],
+    "matched_count": 1,
+    "missed_count": 0,
+    "observable_relationship_count": 1,
+    "omitted_rejection_count": 0,
+    "precision": 1.0,
+    "recall_on_observable_relationships": 1.0,
+    "rejection_count": 8,
+    "rejection_reason_counts": {
+      "AUTHENTICATION_CREDENTIAL_ABSENT": 2,
+      "AUTHENTICATION_IDENTITY_ABSENT": 2,
+      "OBJECT_ID_FIELD_ABSENT": 2,
+      "OWNER_FIELD_ABSENT": 2,
+      "PRIVILEGE_SIGNAL_UNRECOGNIZED": 6,
+      "REGISTRATION_CREDENTIAL_ABSENT": 2,
+      "REGISTRATION_IDENTITY_ABSENT": 2
+    },
+    "unmatched_observable_relationship_count": 0
+  },
+  "discovery_artifact": {
+    "path": "discovery-frozen.json",
+    "sha256": "fbc5fe0f350dcf4d84a01f37dfdd8a02475bd506678f17f1f9d9cd5979c7f6fb"
+  },
+  "earliest_failure_stage": null,
+  "profile_loaded": false,
+  "request_budget": {
+    "ledger_status": "complete",
+    "limit": 6,
+    "used": 6
+  },
+  "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+  "schema_version": 1,
+  "validation_requests_dispatched": 0
+}

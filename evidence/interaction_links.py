@@ -1,0 +1,220 @@
+"""Derive opaque response-to-path links from recorded interaction evidence."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from hashlib import sha256
+import json
+import re
+
+from evidence.records import OperationInventory
+from evidence.relationships import ResourceRelationshipClaim
+
+
+_VALUE_REF = re.compile(r"R-[A-Za-z0-9_-]{1,64}\Z")
+_SOURCES = {"response_json", "request_path_segment"}
+
+
+@dataclass(frozen=True)
+class InteractionValueOccurrence:
+    """A value location with a one-run opaque reference and request timing."""
+
+    observation_id: str
+    value_ref: str
+    source: str
+    location: str
+    request_started_at: str
+    request_completed_at: str
+
+
+@dataclass(frozen=True)
+class InteractionLink:
+    link_id: str
+    producer_operation_id: str
+    consumer_operation_id: str
+    producer_observation_id: str
+    consumer_observation_id: str
+    producer_location: str
+    consumer_location: str
+    value_ref: str
+    capture_order_relation: str
+    producer_completed_at: str
+    consumer_started_at: str
+
+
+@dataclass(frozen=True)
+class InteractionLinkDerivation:
+    claims: tuple[ResourceRelationshipClaim, ...]
+    links: tuple[InteractionLink, ...]
+    diagnostics: dict[str, int]
+
+
+def _timestamp(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("interaction timestamps must include a timezone")
+    return parsed
+
+
+def derive_response_to_path_links(
+    inventory: OperationInventory,
+    occurrences: tuple[InteractionValueOccurrence, ...]
+    | list[InteractionValueOccurrence],
+) -> InteractionLinkDerivation:
+    """Link a unique completed response value to a later request path value.
+
+    Exact value recurrence alone is insufficient. A link is emitted only when
+    one recorded response and one later path occurrence share an opaque value
+    reference, belong to different operations on the same origin, and have
+    non-overlapping request lifetimes. No route or field-name vocabulary is
+    used to select the resource identifier.
+    """
+    observations = {item.observation_id: item for item in inventory.observations}
+    operation_by_observation = {
+        observation_id: operation
+        for operation in inventory.operations
+        for observation_id in operation.observation_ids
+    }
+    unique: dict[tuple[str, str, str, str], InteractionValueOccurrence] = {}
+    for item in occurrences:
+        if not isinstance(item, InteractionValueOccurrence):
+            raise TypeError("interaction occurrences must be typed records")
+        if item.source not in _SOURCES or not _VALUE_REF.fullmatch(item.value_ref):
+            raise ValueError(
+                "interaction occurrence has an invalid source or opaque reference"
+            )
+        if (
+            not isinstance(item.location, str)
+            or not item.location
+            or len(item.location) > 200
+        ):
+            raise ValueError("interaction occurrence location is invalid")
+        if item.source == "response_json" and not item.location.startswith(
+            "response_json:"
+        ):
+            raise ValueError("response occurrence needs a response JSON location")
+        if item.source == "request_path_segment" and not re.fullmatch(
+            r"request_path_segment\[\d+\]", item.location
+        ):
+            raise ValueError("path occurrence needs a request path segment location")
+        observation = observations.get(item.observation_id)
+        operation = operation_by_observation.get(item.observation_id)
+        if (
+            observation is None
+            or operation is None
+            or observation.observation_mode != "recorded_transaction"
+        ):
+            raise ValueError(
+                "interaction occurrence must cite a recorded bound observation"
+            )
+        if item.source == "response_json":
+            response_path = item.location.removeprefix("response_json:")
+            if response_path not in observation.response_fields:
+                raise ValueError(
+                    "response occurrence must cite an observed response field"
+                )
+        else:
+            segment_index = int(
+                item.location.removeprefix("request_path_segment[").removesuffix("]")
+            )
+            if segment_index >= len((observation.route_template or "").split("/")):
+                raise ValueError(
+                    "path occurrence segment is outside its route template"
+                )
+        started = _timestamp(item.request_started_at)
+        completed = _timestamp(item.request_completed_at)
+        if completed < started:
+            raise ValueError("request completion cannot precede request start")
+        key = (item.observation_id, item.value_ref, item.source, item.location)
+        unique[key] = item
+
+    by_reference: dict[str, list[InteractionValueOccurrence]] = {}
+    for item in unique.values():
+        by_reference.setdefault(item.value_ref, []).append(item)
+
+    links: list[InteractionLink] = []
+    ambiguous_reference_count = 0
+    overlapping_or_unordered_pair_count = 0
+    unrelated_or_same_operation_pair_count = 0
+    for value_ref, records in sorted(by_reference.items()):
+        producers = [item for item in records if item.source == "response_json"]
+        consumers = [item for item in records if item.source == "request_path_segment"]
+        if not producers or not consumers:
+            continue
+        candidates = []
+        for producer in producers:
+            producer_operation = operation_by_observation[producer.observation_id]
+            producer_completed = _timestamp(producer.request_completed_at)
+            for consumer in consumers:
+                consumer_operation = operation_by_observation[consumer.observation_id]
+                consumer_started = _timestamp(consumer.request_started_at)
+                if producer_operation.origin != consumer_operation.origin:
+                    unrelated_or_same_operation_pair_count += 1
+                    continue
+                if producer_operation.operation_id == consumer_operation.operation_id:
+                    unrelated_or_same_operation_pair_count += 1
+                    continue
+                if producer_completed > consumer_started:
+                    overlapping_or_unordered_pair_count += 1
+                    continue
+                candidates.append(
+                    (producer, consumer, producer_operation, consumer_operation)
+                )
+        if len(candidates) != 1:
+            if len(candidates) > 1:
+                ambiguous_reference_count += 1
+            continue
+        producer, consumer, producer_operation, consumer_operation = candidates[0]
+        record = [
+            value_ref,
+            producer.observation_id,
+            consumer.observation_id,
+            producer.location,
+            consumer.location,
+        ]
+        link_id = (
+            "IL-"
+            + sha256(json.dumps(record, separators=(",", ":")).encode()).hexdigest()[
+                :16
+            ]
+        )
+        links.append(
+            InteractionLink(
+                link_id=link_id,
+                producer_operation_id=producer_operation.operation_id,
+                consumer_operation_id=consumer_operation.operation_id,
+                producer_observation_id=producer.observation_id,
+                consumer_observation_id=consumer.observation_id,
+                producer_location=producer.location,
+                consumer_location=consumer.location,
+                value_ref=value_ref,
+                capture_order_relation="producer_before_consumer",
+                producer_completed_at=producer.request_completed_at,
+                consumer_started_at=consumer.request_started_at,
+            )
+        )
+
+    claims = tuple(
+        ResourceRelationshipClaim(
+            left_observation_id=item.producer_observation_id,
+            right_observation_id=item.consumer_observation_id,
+            left_resource_ref=item.value_ref,
+            right_resource_ref=item.value_ref,
+            comparison="same_resource",
+            basis="observed",
+        )
+        for item in links
+    )
+    return InteractionLinkDerivation(
+        claims=claims,
+        links=tuple(links),
+        diagnostics={
+            "occurrence_count": len(unique),
+            "opaque_reference_count": len(by_reference),
+            "derived_response_to_path_link_count": len(links),
+            "ambiguous_reference_count": ambiguous_reference_count,
+            "overlapping_or_unordered_pair_count": overlapping_or_unordered_pair_count,
+            "unrelated_or_same_operation_pair_count": unrelated_or_same_operation_pair_count,
+        },
+    )

@@ -8,11 +8,12 @@ from hashlib import sha256
 import hmac
 import json
 from pathlib import Path
+import re
 import secrets
 import sys
 import time
 from threading import Thread
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 import argparse
 
@@ -22,12 +23,15 @@ sys.path.insert(0, str(ROOT))
 from config.scope import ScopeContract, scoped_session  # noqa: E402
 from evidence.candidates import analyze_offline_candidates  # noqa: E402
 from evidence.diagnostics import assess_contract_readiness  # noqa: E402
+from evidence.interaction_links import (  # noqa: E402
+    InteractionValueOccurrence,
+    derive_response_to_path_links,
+)
 from evidence.records import (  # noqa: E402
     EvidenceObservation,
     build_operation_inventory,
 )
 from evidence.relationships import (  # noqa: E402
-    ResourceRelationshipClaim,
     build_resource_relationship_model,
 )
 from fixtures.phase12.tenant_membership_idor import TenantMembershipIdorServer  # noqa: E402
@@ -97,6 +101,51 @@ def _json_paths(value: object, prefix: str = "") -> list[str]:
     return sorted(set(paths))
 
 
+_SENSITIVE_VALUE_PATH = re.compile(
+    r"(?:auth|cookie|password|passwd|secret|token|csrf|email|phone|session|credential|api[_-]?key)",
+    re.IGNORECASE,
+)
+
+
+def _response_scalar_values(value: object, prefix: str = ""):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            path = f"{prefix}.{key}" if prefix else str(key)
+            if not _SENSITIVE_VALUE_PATH.search(path):
+                yield from _response_scalar_values(child, path)
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from _response_scalar_values(child, f"{prefix}[{index}]")
+    elif isinstance(value, str) and value:
+        yield prefix, value
+    elif isinstance(value, int) and not isinstance(value, bool):
+        yield prefix, str(value)
+
+
+def _value_occurrences(path: str, payload: dict, salt: bytes) -> list[dict]:
+    occurrences = []
+    for location, value in _response_scalar_values(payload):
+        if len(value) <= 256:
+            occurrences.append(
+                {
+                    "value_ref": _opaque_ref("R", value, salt),
+                    "source": "response_json",
+                    "location": "response_json:" + location,
+                }
+            )
+    for index, segment in enumerate(urlsplit(path).path.split("/")):
+        segment = unquote(segment)
+        if segment and len(segment) <= 256:
+            occurrences.append(
+                {
+                    "value_ref": _opaque_ref("R", segment, salt),
+                    "source": "request_path_segment",
+                    "location": f"request_path_segment[{index}]",
+                }
+            )
+    return occurrences
+
+
 def _redacted_route(path: str) -> str:
     prefix = "/vault/records/"
     return "/vault/records/{record_key}" if path.startswith(prefix) else path
@@ -123,138 +172,6 @@ def _operation_ids(inventory) -> dict[tuple[str, str], str]:
         (item.method, item.route_template): item.operation_id
         for item in inventory.operations
     }
-
-
-def _captured_dependencies(events: list[dict], inventory) -> list[dict]:
-    event_by_id = {item["event_id"]: item for item in events}
-    observation_by_source = {
-        item.source_reference: item for item in inventory.observations
-    }
-    operation_by_observation = {
-        observation_id: operation
-        for operation in inventory.operations
-        for observation_id in operation.observation_ids
-    }
-    owner_register = event_by_id["TX-001"]
-    actor_register = event_by_id["TX-002"]
-    owner_login = event_by_id["TX-003"]
-    actor_login = event_by_id["TX-004"]
-    owner_create = event_by_id["TX-005"]
-    actor_read = event_by_id["TX-006"]
-    pairs = [
-        (
-            "DC-LIVE-OWNER-HANDLE",
-            owner_register,
-            owner_login,
-            "request:handle",
-            "request:handle",
-            "request_field_value_reuse",
-            owner_register["handle_ref"],
-            "Owner handle was submitted at registration and successful session creation.",
-        ),
-        (
-            "DC-LIVE-OWNER-PASSPHRASE",
-            owner_register,
-            owner_login,
-            "request:passphrase",
-            "request:passphrase",
-            "request_field_value_reuse",
-            owner_register["passphrase_ref"],
-            "Owner passphrase was submitted at registration and successful session creation.",
-        ),
-        (
-            "DC-LIVE-ACTOR-HANDLE",
-            actor_register,
-            actor_login,
-            "request:handle",
-            "request:handle",
-            "request_field_value_reuse",
-            actor_register["handle_ref"],
-            "Actor handle was submitted at registration and successful session creation.",
-        ),
-        (
-            "DC-LIVE-ACTOR-PASSPHRASE",
-            actor_register,
-            actor_login,
-            "request:passphrase",
-            "request:passphrase",
-            "request_field_value_reuse",
-            actor_register["passphrase_ref"],
-            "Actor passphrase was submitted at registration and successful session creation.",
-        ),
-        (
-            "DC-LIVE-OWNER-SESSION-CREATE",
-            owner_login,
-            owner_create,
-            "response:session.credentials.token",
-            "request:header.Authorization",
-            "session_token_to_authorization_header",
-            owner_login["session_ref"],
-            "The owner session returned by authentication was used for record creation.",
-        ),
-        (
-            "DC-LIVE-ACTOR-SESSION-READ",
-            actor_login,
-            actor_read,
-            "response:session.credentials.token",
-            "request:header.Authorization",
-            "session_token_to_authorization_header",
-            actor_login["session_ref"],
-            "The distinct actor session returned by authentication was used for the protected read.",
-        ),
-        (
-            "DC-LIVE-RESOURCE-REFERENCE",
-            owner_create,
-            actor_read,
-            "response:record.key",
-            "request:path_segment[3]",
-            "response_value_to_path_segment",
-            owner_create["resource_ref"],
-            "The record key returned by owner creation was consumed as the actor read path segment. The read returned the same record with status 200.",
-        ),
-    ]
-    dependencies = []
-    for (
-        dependency_id,
-        producer_event,
-        consumer_event,
-        producer_location,
-        consumer_location,
-        correlation_kind,
-        value_ref,
-        interpretation,
-    ) in pairs:
-        producer_observation = observation_by_source[producer_event["event_id"]]
-        consumer_observation = observation_by_source[consumer_event["event_id"]]
-        producer_operation = operation_by_observation[
-            producer_observation.observation_id
-        ]
-        consumer_operation = operation_by_observation[
-            consumer_observation.observation_id
-        ]
-        dependencies.append(
-            {
-                "dependency_id": dependency_id,
-                "producer_operation_id": producer_operation.operation_id,
-                "consumer_operation_id": consumer_operation.operation_id,
-                "producer_observation_id": producer_observation.observation_id,
-                "consumer_observation_id": consumer_observation.observation_id,
-                "producer_location": producer_location,
-                "consumer_location": consumer_location,
-                "correlation_kind": correlation_kind,
-                "interpretation": interpretation,
-                "resource_identity_status": "observed_same_resource"
-                if dependency_id == "DC-LIVE-RESOURCE-REFERENCE"
-                else "not_assessed",
-                "temporal_basis": "recorded_event_timestamps",
-                "capture_order_relation": "producer_before_consumer",
-                "timing_source": "scoped_python_request_start_and_completion",
-                "value_ref": value_ref,
-                "producer_completed_at": producer_event["completed_at"],
-                "consumer_started_at": consumer_event["started_at"],
-            }
-        )
-    return dependencies
 
 
 def run_capture(
@@ -336,6 +253,7 @@ def run_capture(
             "principal_ref": principal_ref,
             "session_ref": session_ref,
             "response_bytes": len(response.content),
+            "value_occurrences": _value_occurrences(path, payload, value_salt),
         }
         events.append(event)
         return event, payload
@@ -424,7 +342,6 @@ def run_capture(
         )
         created_record = created_payload["record"]
         resource_key = created_record["key"]
-        owner_create["resource_ref"] = _opaque_ref("R", resource_key, value_salt)
 
         actor_read, read_payload = send(
             "TX-006",
@@ -437,7 +354,6 @@ def run_capture(
             session_ref=actor_session_ref,
         )
         read_record = read_payload["record"]
-        actor_read["resource_ref"] = _opaque_ref("R", read_record["key"], value_salt)
 
         effect_checks = {
             "owner_actor_principal_refs_distinct": owner_ref != actor_ref,
@@ -500,28 +416,28 @@ def run_capture(
                 )
             )
         inventory = build_operation_inventory(observations)
-        create_observation_id = next(
-            item.observation_id
-            for item in observations
-            if item.source_reference == "TX-005"
+        observation_by_source = {item.source_reference: item for item in observations}
+        value_occurrences = [
+            InteractionValueOccurrence(
+                observation_id=observation_by_source[event["event_id"]].observation_id,
+                value_ref=occurrence["value_ref"],
+                source=occurrence["source"],
+                location=occurrence["location"],
+                request_started_at=event["started_at"],
+                request_completed_at=event["completed_at"],
+            )
+            for event in events
+            for occurrence in event["value_occurrences"]
+        ]
+        interaction_derivation = derive_response_to_path_links(
+            inventory, value_occurrences
         )
-        read_observation_id = next(
-            item.observation_id
-            for item in observations
-            if item.source_reference == "TX-006"
+        relationships = build_resource_relationship_model(
+            inventory, interaction_derivation.claims
         )
-        resource_claim = ResourceRelationshipClaim(
-            left_observation_id=create_observation_id,
-            right_observation_id=read_observation_id,
-            left_resource_ref=owner_create["resource_ref"],
-            right_resource_ref=actor_read["resource_ref"],
-            comparison="same_resource",
-            basis="observed",
-        )
-        relationships = build_resource_relationship_model(inventory, [resource_claim])
         readiness = assess_contract_readiness(inventory)
         analysis = analyze_offline_candidates(inventory, readiness, relationships)
-        dependencies = _captured_dependencies(events, inventory)
+        dependencies = [asdict(item) for item in interaction_derivation.links]
         snapshot = {
             "schema_version": 1,
             "run_id": run_id,
@@ -535,7 +451,8 @@ def run_capture(
                 "operations": [asdict(item) for item in inventory.operations]
             },
             "resource_relationships": asdict(relationships),
-            "captured_dependencies": dependencies,
+            "interaction_links": dependencies,
+            "interaction_derivation_diagnostics": interaction_derivation.diagnostics,
             "effect_checks": effect_checks,
             "analysis": {
                 "proposals": [asdict(item) for item in analysis.proposals],
@@ -649,11 +566,13 @@ def run_capture(
                 {
                     key: value
                     for key, value in event.items()
-                    if key not in {"handle_ref", "passphrase_ref", "resource_ref"}
+                    if key != "value_occurrences"
                 }
                 for event in events
             ],
-            "dependencies": dependencies,
+            "value_occurrences": [asdict(item) for item in value_occurrences],
+            "interaction_links": dependencies,
+            "interaction_derivation_diagnostics": interaction_derivation.diagnostics,
             "effect_checks": effect_checks,
             "scanner_capture_comparison": {
                 "baseline_path": str(SCANNER_BASELINE_PATH.relative_to(ROOT)),
@@ -681,7 +600,7 @@ def run_capture(
             },
             "deterministic_discovery": discovery_score,
             "profile_loaded": False,
-            "candidate_logic_changed": False,
+            "candidate_logic_changed": True,
             "validation_after_capture": False,
         }
         capture_sha256 = _write_new_json(

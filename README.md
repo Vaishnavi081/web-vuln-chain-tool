@@ -78,9 +78,8 @@ AI-only/RAG runner and sanitized, hash-locked review bundle are linked from the
 same document. The exploratory paired result and its provider-failure limits
 are recorded there. RAG added one correct `unknown` judgment in the paired
 cohort without adding supported or contradicted discoveries.
-The bounded six-request owner-to-actor interaction capture on the same local
-tenant-membership fixture, including its complete request ledger and the
-unchanged deterministic discovery abstention, is documented in
+The first bounded six-request interaction capture and its preserved
+zero-candidate baseline are documented in
 [docs/live-candidate-discovery-interaction-capture-v3.md](docs/live-candidate-discovery-interaction-capture-v3.md).
 The reviewed Gemini request initially failed at the network layer and
 completed on one retry. It classified the captured create-to-read direction
@@ -88,6 +87,12 @@ as supported while omitting the reverse direction. Since its input already
 contained the locally extracted dependency, this is not evidence of
 independent AI relationship discovery. Existing retrieval coverage was empty,
 so no distinct RAG request was sent.
+The follow-up generic interaction-value extractor and replay now produce one
+incomplete IDOR candidate from response-to-path recurrence and distinct
+principal contexts, without fixture-specific field-name cues. Authorization
+policy and impact remain unresolved, and validation was not run. Details and
+hash-bound replay artifacts are in
+[docs/generic-interaction-evidence-candidate-replay-v1.md](docs/generic-interaction-evidence-candidate-replay-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

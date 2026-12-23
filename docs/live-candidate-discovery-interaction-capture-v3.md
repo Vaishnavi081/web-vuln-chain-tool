@@ -128,3 +128,8 @@ second time without retrieved material would not test a distinct RAG
 condition. The AI result therefore has no paired RAG comparison. Previous
 approval for the v3 synthetic/scanner bundle does not cover these newly
 captured interactions.
+
+The follow-up generic value-flow extractor and candidate-stage replay are
+documented in
+[`generic-interaction-evidence-candidate-replay-v1.md`](generic-interaction-evidence-candidate-replay-v1.md).
+The original zero-candidate artifact above remains unchanged.

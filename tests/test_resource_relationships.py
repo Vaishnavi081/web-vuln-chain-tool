@@ -85,8 +85,85 @@ def test_principal_references_are_context_only():
     assert model.assess(*ids).principal_context_relation == "distinct_references"
     candidate, = analyze_offline_candidates(
         inventory, assess_contract_readiness(inventory), model).proposals
-    assert "relationship.distinct_principals" in candidate.missing_prerequisites
+    assert "distinct_principal_contexts" in {signal.kind for signal in candidate.trigger_signals}
+    assert "relationship.authorization_boundary" in candidate.missing_prerequisites
     assert candidate.validation_eligible is False
+
+
+def test_recorded_cross_principal_resource_reference_proposes_without_field_name_cues():
+    create = replace(
+        _observation("F-401", "/entries", "POST", response=("entry.reference",)),
+        observation_id="EO-entry-owner", principal_ref="P-owner", session_ref="S-owner",
+    )
+    read = replace(
+        _observation("F-402", "/viewer/{opaque}", "GET",
+                     response=("entry.createdBy.actor",)),
+        observation_id="EO-entry-reader", principal_ref="P-reader", session_ref="S-reader",
+    )
+    inventory = build_operation_inventory([create, read])
+    model = build_resource_relationship_model(inventory, [_claim(create, read)])
+
+    candidate, = analyze_offline_candidates(
+        inventory, assess_contract_readiness(inventory), model
+    ).proposals
+
+    assert candidate.family == "multi_session_idor_read"
+    assert candidate.status == "incomplete"
+    assert candidate.validation_eligible is False
+    assert candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_RESOURCE_REFERENCE"
+    assert {signal.kind for signal in candidate.trigger_signals} == {
+        "observed_same_resource", "distinct_principal_contexts",
+    }
+    assert candidate.missing_prerequisites == (
+        "relationship.authorization_boundary", "effect.authorization_impact",
+    )
+    assert "the shared value is an object reference rather than another workflow token" in candidate.missing_semantic_evidence
+
+
+def test_non_observed_cross_principal_relationship_does_not_bypass_field_gate():
+    create = replace(
+        _observation("F-411", "/entries", "POST", source="openapi",
+                     response=("entry.reference",)),
+        observation_id="EO-create-owner", principal_ref="P-owner",
+    )
+    read = replace(
+        _observation("F-412", "/viewer/{reference}", "GET", source="openapi",
+                     response=("entry.createdBy.actor",)),
+        observation_id="EO-read-actor", principal_ref="P-reader",
+    )
+    inventory = build_operation_inventory([create, read])
+    documented = build_resource_relationship_model(
+        inventory, [_claim(create, read, basis="documented")]
+    )
+
+    analysis = analyze_offline_candidates(
+        inventory, assess_contract_readiness(inventory), documented
+    )
+
+    assert analysis.proposals == ()
+    assert any({"OBJECT_ID_FIELD_ABSENT", "OWNER_FIELD_ABSENT"}
+               <= set(item.reason_codes) for item in analysis.rejections)
+
+
+def test_same_or_unknown_principal_context_does_not_create_generic_idor_candidate():
+    for principal_refs in ((None, None), ("P-same", "P-same")):
+        create = replace(
+            _observation("F-421", "/entries", "POST", response=("entry.reference",)),
+            observation_id="EO-create", principal_ref=principal_refs[0],
+        )
+        read = replace(
+            _observation("F-422", "/viewer/{reference}", "GET",
+                         response=("entry.createdBy.actor",)),
+            observation_id="EO-read", principal_ref=principal_refs[1],
+        )
+        inventory = build_operation_inventory([create, read])
+        model = build_resource_relationship_model(inventory, [_claim(create, read)])
+
+        analysis = analyze_offline_candidates(
+            inventory, assess_contract_readiness(inventory), model
+        )
+
+        assert analysis.proposals == ()
 
 
 def test_claims_require_opaque_refs_bound_operations_and_appropriate_sources():

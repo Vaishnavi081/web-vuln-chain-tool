@@ -1,0 +1,755 @@
+{
+  "candidate_logic_changed": true,
+  "deterministic_discovery": {
+    "abstained_relationship_count": 0,
+    "acquisition_or_normalization_limited_relationship_count": 0,
+    "candidate_count": 1,
+    "candidate_results": [
+      {
+        "candidate_id": "CP-a9f3a4bc576caf7a",
+        "matched_label_index": 0,
+        "result": "matched",
+        "signature": {
+          "family": "multi_session_idor_read",
+          "roles": {
+            "possible_object_create": {
+              "method": "POST",
+              "route": "/workspaces/records"
+            },
+            "possible_object_read": {
+              "method": "GET",
+              "route": "/vault/records/{record_key}"
+            }
+          }
+        }
+      }
+    ],
+    "end_to_end_recall": 1.0,
+    "false_positive_count": 0,
+    "ground_truth_relationship_count": 1,
+    "label_results": [
+      {
+        "label_index": 0,
+        "rejection_reason_codes": [],
+        "status": "matched"
+      }
+    ],
+    "matched_count": 1,
+    "missed_count": 0,
+    "observable_relationship_count": 1,
+    "omitted_rejection_count": 0,
+    "precision": 1.0,
+    "recall_on_observable_relationships": 1.0,
+    "rejection_count": 8,
+    "rejection_reason_counts": {
+      "AUTHENTICATION_CREDENTIAL_ABSENT": 2,
+      "AUTHENTICATION_IDENTITY_ABSENT": 2,
+      "OBJECT_ID_FIELD_ABSENT": 2,
+      "OWNER_FIELD_ABSENT": 2,
+      "PRIVILEGE_SIGNAL_UNRECOGNIZED": 6,
+      "REGISTRATION_CREDENTIAL_ABSENT": 2,
+      "REGISTRATION_IDENTITY_ABSENT": 2
+    },
+    "unmatched_observable_relationship_count": 0
+  },
+  "discovery_artifact": {
+    "immutable_before_scoring": true,
+    "path": "discovery-frozen.json",
+    "sha256": "fbc5fe0f350dcf4d84a01f37dfdd8a02475bd506678f17f1f9d9cd5979c7f6fb"
+  },
+  "effect_checks": {
+    "actor_read_returned_created_record": true,
+    "actor_read_returned_owner_identity": true,
+    "actor_read_status_200": true,
+    "actor_registration_matches_actor_session": true,
+    "created_record_owner_matches_owner": true,
+    "owner_actor_principal_refs_distinct": true,
+    "owner_registration_matches_owner_session": true
+  },
+  "events": [
+    {
+      "actor_role": "owner",
+      "completed_at": "2026-12-23T09:38:24.627731+00:00",
+      "event_id": "TX-001",
+      "handle_ref": "V-23d10d7331b0e018",
+      "header_names": [],
+      "method": "POST",
+      "passphrase_ref": "V-d619c9b1ffdd6b5c",
+      "principal_ref": "P-397e3a07c9f0530f",
+      "request_fields": [
+        "handle",
+        "passphrase"
+      ],
+      "response_bytes": 24,
+      "response_fields": [
+        "member.key"
+      ],
+      "route_template": "/members",
+      "session_ref": null,
+      "started_at": "2026-12-23T09:38:24.625708+00:00",
+      "status_code": 201
+    },
+    {
+      "actor_role": "actor",
+      "completed_at": "2026-12-23T09:38:24.733180+00:00",
+      "event_id": "TX-002",
+      "handle_ref": "V-43ab434b9e95cca0",
+      "header_names": [],
+      "method": "POST",
+      "passphrase_ref": "V-b04f32410ca61b5e",
+      "principal_ref": "P-007edcab21515a34",
+      "request_fields": [
+        "handle",
+        "passphrase"
+      ],
+      "response_bytes": 24,
+      "response_fields": [
+        "member.key"
+      ],
+      "route_template": "/members",
+      "session_ref": null,
+      "started_at": "2026-12-23T09:38:24.627775+00:00",
+      "status_code": 201
+    },
+    {
+      "actor_role": "owner",
+      "completed_at": "2026-12-23T09:38:24.839110+00:00",
+      "event_id": "TX-003",
+      "header_names": [],
+      "method": "POST",
+      "principal_ref": "P-397e3a07c9f0530f",
+      "request_fields": [
+        "handle",
+        "passphrase"
+      ],
+      "response_bytes": 109,
+      "response_fields": [
+        "session.credentials.token",
+        "session.subject.key",
+        "session.subject.kind"
+      ],
+      "route_template": "/auth/tokens",
+      "session_ref": "S-0d134b51932da609",
+      "started_at": "2026-12-23T09:38:24.733250+00:00",
+      "status_code": 200
+    },
+    {
+      "actor_role": "actor",
+      "completed_at": "2026-12-23T09:38:24.944789+00:00",
+      "event_id": "TX-004",
+      "header_names": [],
+      "method": "POST",
+      "principal_ref": "P-007edcab21515a34",
+      "request_fields": [
+        "handle",
+        "passphrase"
+      ],
+      "response_bytes": 109,
+      "response_fields": [
+        "session.credentials.token",
+        "session.subject.key",
+        "session.subject.kind"
+      ],
+      "route_template": "/auth/tokens",
+      "session_ref": "S-e10ed88162c4448c",
+      "started_at": "2026-12-23T09:38:24.839203+00:00",
+      "status_code": 200
+    },
+    {
+      "actor_role": "owner",
+      "completed_at": "2026-12-23T09:38:25.049695+00:00",
+      "event_id": "TX-005",
+      "header_names": [
+        "Authorization"
+      ],
+      "method": "POST",
+      "principal_ref": "P-397e3a07c9f0530f",
+      "request_fields": [
+        "caption"
+      ],
+      "response_bytes": 125,
+      "response_fields": [
+        "record.audit.createdBy.subject",
+        "record.caption",
+        "record.key",
+        "record.workspace"
+      ],
+      "route_template": "/workspaces/records",
+      "session_ref": "S-0d134b51932da609",
+      "started_at": "2026-12-23T09:38:24.944894+00:00",
+      "status_code": 201
+    },
+    {
+      "actor_role": "actor",
+      "completed_at": "2026-12-23T09:38:25.153858+00:00",
+      "event_id": "TX-006",
+      "header_names": [
+        "Authorization"
+      ],
+      "method": "GET",
+      "principal_ref": "P-007edcab21515a34",
+      "request_fields": [],
+      "response_bytes": 125,
+      "response_fields": [
+        "record.audit.createdBy.subject",
+        "record.caption",
+        "record.key",
+        "record.workspace"
+      ],
+      "route_template": "/vault/records/{record_key}",
+      "session_ref": "S-e10ed88162c4448c",
+      "started_at": "2026-12-23T09:38:25.049858+00:00",
+      "status_code": 200
+    }
+  ],
+  "ground_truth_dataset_id": "tenant-membership-live-interactions-ground-truth-v1",
+  "ground_truth_preexisted_capture": true,
+  "ground_truth_sha256": "919efd9a2975ba6e325e7f2dfbf149015933cf6a48d56948feaeea02d61ec94d",
+  "interaction_derivation_diagnostics": {
+    "ambiguous_reference_count": 0,
+    "derived_response_to_path_link_count": 1,
+    "occurrence_count": 21,
+    "opaque_reference_count": 11,
+    "overlapping_or_unordered_pair_count": 0,
+    "unrelated_or_same_operation_pair_count": 1
+  },
+  "interaction_links": [
+    {
+      "capture_order_relation": "producer_before_consumer",
+      "consumer_location": "request_path_segment[3]",
+      "consumer_observation_id": "EO-dfea5f2d3a26e51b",
+      "consumer_operation_id": "OP-f890e314534d5002",
+      "consumer_started_at": "2026-12-23T09:38:25.049858+00:00",
+      "link_id": "IL-3c7f096dd6f95c11",
+      "producer_completed_at": "2026-12-23T09:38:25.049695+00:00",
+      "producer_location": "response_json:record.key",
+      "producer_observation_id": "EO-e5ffd2d352e2d43c",
+      "producer_operation_id": "OP-cb179ed9bc51eb64",
+      "value_ref": "R-6d0793768e9b27d3"
+    }
+  ],
+  "interaction_plan": [
+    "register owner",
+    "register actor",
+    "authenticate owner",
+    "authenticate actor",
+    "create as owner",
+    "read same resource as actor"
+  ],
+  "privacy": {
+    "raw_credentials_tokens_object_ids_and_caption_persisted": false,
+    "response_bodies_persisted": false,
+    "target_origin_persisted": false,
+    "value_references": "run-local HMAC identifiers; HMAC key discarded"
+  },
+  "profile_loaded": false,
+  "request_ledger": {
+    "completed_count": 6,
+    "dispatched_count": 6,
+    "events": [
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_attempted",
+        "lifecycle": "attempted",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "44787be4-624d-4d1e-8cb1-dd4e6c3b9e38",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:24.626305+00:00",
+        "url_or_route": "https://application.invalid/members"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": true,
+        "event": "request_dispatched",
+        "lifecycle": "dispatched",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "44787be4-624d-4d1e-8cb1-dd4e6c3b9e38",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:24.626406+00:00",
+        "url_or_route": "https://application.invalid/members"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 24,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_completed",
+        "lifecycle": "completed",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "44787be4-624d-4d1e-8cb1-dd4e6c3b9e38",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": 201,
+        "ts": "2026-12-23T09:38:24.627709+00:00",
+        "url_or_route": "https://application.invalid/members"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_attempted",
+        "lifecycle": "attempted",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "cd7ef158-c534-4f6a-ae0c-896b6fca3d30",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:24.627930+00:00",
+        "url_or_route": "https://application.invalid/members"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": true,
+        "event": "request_dispatched",
+        "lifecycle": "dispatched",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "cd7ef158-c534-4f6a-ae0c-896b6fca3d30",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:24.731583+00:00",
+        "url_or_route": "https://application.invalid/members"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 24,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_completed",
+        "lifecycle": "completed",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "cd7ef158-c534-4f6a-ae0c-896b6fca3d30",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": 201,
+        "ts": "2026-12-23T09:38:24.733148+00:00",
+        "url_or_route": "https://application.invalid/members"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_attempted",
+        "lifecycle": "attempted",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "d46e2969-f7b7-415c-ab53-a73aa5dd30a9",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:24.733497+00:00",
+        "url_or_route": "https://application.invalid/auth/tokens"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": true,
+        "event": "request_dispatched",
+        "lifecycle": "dispatched",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "d46e2969-f7b7-415c-ab53-a73aa5dd30a9",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:24.836834+00:00",
+        "url_or_route": "https://application.invalid/auth/tokens"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 109,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_completed",
+        "lifecycle": "completed",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "d46e2969-f7b7-415c-ab53-a73aa5dd30a9",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": 200,
+        "ts": "2026-12-23T09:38:24.839058+00:00",
+        "url_or_route": "https://application.invalid/auth/tokens"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_attempted",
+        "lifecycle": "attempted",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "9bd45145-f5b5-4166-863e-a6d008015d2a",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:24.839569+00:00",
+        "url_or_route": "https://application.invalid/auth/tokens"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": true,
+        "event": "request_dispatched",
+        "lifecycle": "dispatched",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "9bd45145-f5b5-4166-863e-a6d008015d2a",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:24.942053+00:00",
+        "url_or_route": "https://application.invalid/auth/tokens"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 109,
+        "bytes_out": 82,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_completed",
+        "lifecycle": "completed",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "9bd45145-f5b5-4166-863e-a6d008015d2a",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": 200,
+        "ts": "2026-12-23T09:38:24.944733+00:00",
+        "url_or_route": "https://application.invalid/auth/tokens"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 42,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_attempted",
+        "lifecycle": "attempted",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "0a8888b4-4b52-4b41-9730-0e4ef7b5e734",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:24.945404+00:00",
+        "url_or_route": "https://application.invalid/workspaces/records"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 42,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": true,
+        "event": "request_dispatched",
+        "lifecycle": "dispatched",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "0a8888b4-4b52-4b41-9730-0e4ef7b5e734",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:25.047086+00:00",
+        "url_or_route": "https://application.invalid/workspaces/records"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 125,
+        "bytes_out": 42,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_completed",
+        "lifecycle": "completed",
+        "method": "POST",
+        "outcome": "ok",
+        "request_id": "0a8888b4-4b52-4b41-9730-0e4ef7b5e734",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": 201,
+        "ts": "2026-12-23T09:38:25.049646+00:00",
+        "url_or_route": "https://application.invalid/workspaces/records"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 0,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_attempted",
+        "lifecycle": "attempted",
+        "method": "GET",
+        "outcome": "ok",
+        "request_id": "4b0abc74-f9f6-469e-9615-f1d8683e1112",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:25.050215+00:00",
+        "url_or_route": "https://application.invalid/vault/records/{record_key}"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 0,
+        "bytes_out": 0,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": true,
+        "event": "request_dispatched",
+        "lifecycle": "dispatched",
+        "method": "GET",
+        "outcome": "ok",
+        "request_id": "4b0abc74-f9f6-469e-9615-f1d8683e1112",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": null,
+        "ts": "2026-12-23T09:38:25.152152+00:00",
+        "url_or_route": "https://application.invalid/vault/records/{record_key}"
+      },
+      {
+        "actor": "python",
+        "bytes_in": 125,
+        "bytes_out": 0,
+        "component": "python:phase12_interaction_capture",
+        "counts_toward_budget": false,
+        "event": "request_completed",
+        "lifecycle": "completed",
+        "method": "GET",
+        "outcome": "ok",
+        "request_id": "4b0abc74-f9f6-469e-9615-f1d8683e1112",
+        "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+        "status_code": 200,
+        "ts": "2026-12-23T09:38:25.153824+00:00",
+        "url_or_route": "https://application.invalid/vault/records/{record_key}"
+      }
+    ],
+    "request_budget": 6,
+    "status": "complete",
+    "total_http_requests": 6
+  },
+  "run_id": "d97156f3-8aa3-41f0-96fe-0114135a4216",
+  "scanner_capture_comparison": {
+    "baseline_path": "data/live_candidate_discovery_v2/runs/tenant-membership-live-01/discovery-frozen.json",
+    "baseline_run_id": "1e0ac007-b3b3-4ebf-b8b7-0902bce049f8",
+    "interaction_observations_added_to_scanner_inventory": false,
+    "scanner_operations_remain_separate": [
+      [
+        "GET",
+        "/"
+      ],
+      [
+        "GET",
+        "/auth/tokens"
+      ],
+      [
+        "GET",
+        "/members"
+      ],
+      [
+        "GET",
+        "/vault/records/sample"
+      ],
+      [
+        "GET",
+        "/workspaces/records"
+      ],
+      [
+        "POST",
+        "/auth/tokens"
+      ],
+      [
+        "POST",
+        "/members"
+      ],
+      [
+        "POST",
+        "/workspaces/records"
+      ]
+    ]
+  },
+  "schema_version": 1,
+  "validation_after_capture": false,
+  "value_occurrences": [
+    {
+      "location": "response_json:member.key",
+      "observation_id": "EO-5af055849ecfcb23",
+      "request_completed_at": "2026-12-23T09:38:24.627731+00:00",
+      "request_started_at": "2026-12-23T09:38:24.625708+00:00",
+      "source": "response_json",
+      "value_ref": "R-397e3a07c9f0530f"
+    },
+    {
+      "location": "request_path_segment[1]",
+      "observation_id": "EO-5af055849ecfcb23",
+      "request_completed_at": "2026-12-23T09:38:24.627731+00:00",
+      "request_started_at": "2026-12-23T09:38:24.625708+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-da63eb3a980fface"
+    },
+    {
+      "location": "response_json:member.key",
+      "observation_id": "EO-aaa3345228ffe19b",
+      "request_completed_at": "2026-12-23T09:38:24.733180+00:00",
+      "request_started_at": "2026-12-23T09:38:24.627775+00:00",
+      "source": "response_json",
+      "value_ref": "R-007edcab21515a34"
+    },
+    {
+      "location": "request_path_segment[1]",
+      "observation_id": "EO-aaa3345228ffe19b",
+      "request_completed_at": "2026-12-23T09:38:24.733180+00:00",
+      "request_started_at": "2026-12-23T09:38:24.627775+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-da63eb3a980fface"
+    },
+    {
+      "location": "request_path_segment[1]",
+      "observation_id": "EO-0628c20bd7f41d5c",
+      "request_completed_at": "2026-12-23T09:38:24.839110+00:00",
+      "request_started_at": "2026-12-23T09:38:24.733250+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-d07bc303835948b1"
+    },
+    {
+      "location": "request_path_segment[2]",
+      "observation_id": "EO-0628c20bd7f41d5c",
+      "request_completed_at": "2026-12-23T09:38:24.839110+00:00",
+      "request_started_at": "2026-12-23T09:38:24.733250+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-12f94202b867b81f"
+    },
+    {
+      "location": "request_path_segment[1]",
+      "observation_id": "EO-0ef4f5e8248653e4",
+      "request_completed_at": "2026-12-23T09:38:24.944789+00:00",
+      "request_started_at": "2026-12-23T09:38:24.839203+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-d07bc303835948b1"
+    },
+    {
+      "location": "request_path_segment[2]",
+      "observation_id": "EO-0ef4f5e8248653e4",
+      "request_completed_at": "2026-12-23T09:38:24.944789+00:00",
+      "request_started_at": "2026-12-23T09:38:24.839203+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-12f94202b867b81f"
+    },
+    {
+      "location": "response_json:record.key",
+      "observation_id": "EO-e5ffd2d352e2d43c",
+      "request_completed_at": "2026-12-23T09:38:25.049695+00:00",
+      "request_started_at": "2026-12-23T09:38:24.944894+00:00",
+      "source": "response_json",
+      "value_ref": "R-6d0793768e9b27d3"
+    },
+    {
+      "location": "response_json:record.caption",
+      "observation_id": "EO-e5ffd2d352e2d43c",
+      "request_completed_at": "2026-12-23T09:38:25.049695+00:00",
+      "request_started_at": "2026-12-23T09:38:24.944894+00:00",
+      "source": "response_json",
+      "value_ref": "R-90a392f568433e00"
+    },
+    {
+      "location": "response_json:record.workspace",
+      "observation_id": "EO-e5ffd2d352e2d43c",
+      "request_completed_at": "2026-12-23T09:38:25.049695+00:00",
+      "request_started_at": "2026-12-23T09:38:24.944894+00:00",
+      "source": "response_json",
+      "value_ref": "R-0b007668ca2d7ea4"
+    },
+    {
+      "location": "response_json:record.audit.createdBy.subject",
+      "observation_id": "EO-e5ffd2d352e2d43c",
+      "request_completed_at": "2026-12-23T09:38:25.049695+00:00",
+      "request_started_at": "2026-12-23T09:38:24.944894+00:00",
+      "source": "response_json",
+      "value_ref": "R-397e3a07c9f0530f"
+    },
+    {
+      "location": "request_path_segment[1]",
+      "observation_id": "EO-e5ffd2d352e2d43c",
+      "request_completed_at": "2026-12-23T09:38:25.049695+00:00",
+      "request_started_at": "2026-12-23T09:38:24.944894+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-e357e0986e63242c"
+    },
+    {
+      "location": "request_path_segment[2]",
+      "observation_id": "EO-e5ffd2d352e2d43c",
+      "request_completed_at": "2026-12-23T09:38:25.049695+00:00",
+      "request_started_at": "2026-12-23T09:38:24.944894+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-058682e0d65bb1c5"
+    },
+    {
+      "location": "response_json:record.key",
+      "observation_id": "EO-dfea5f2d3a26e51b",
+      "request_completed_at": "2026-12-23T09:38:25.153858+00:00",
+      "request_started_at": "2026-12-23T09:38:25.049858+00:00",
+      "source": "response_json",
+      "value_ref": "R-6d0793768e9b27d3"
+    },
+    {
+      "location": "response_json:record.caption",
+      "observation_id": "EO-dfea5f2d3a26e51b",
+      "request_completed_at": "2026-12-23T09:38:25.153858+00:00",
+      "request_started_at": "2026-12-23T09:38:25.049858+00:00",
+      "source": "response_json",
+      "value_ref": "R-90a392f568433e00"
+    },
+    {
+      "location": "response_json:record.workspace",
+      "observation_id": "EO-dfea5f2d3a26e51b",
+      "request_completed_at": "2026-12-23T09:38:25.153858+00:00",
+      "request_started_at": "2026-12-23T09:38:25.049858+00:00",
+      "source": "response_json",
+      "value_ref": "R-0b007668ca2d7ea4"
+    },
+    {
+      "location": "response_json:record.audit.createdBy.subject",
+      "observation_id": "EO-dfea5f2d3a26e51b",
+      "request_completed_at": "2026-12-23T09:38:25.153858+00:00",
+      "request_started_at": "2026-12-23T09:38:25.049858+00:00",
+      "source": "response_json",
+      "value_ref": "R-397e3a07c9f0530f"
+    },
+    {
+      "location": "request_path_segment[1]",
+      "observation_id": "EO-dfea5f2d3a26e51b",
+      "request_completed_at": "2026-12-23T09:38:25.153858+00:00",
+      "request_started_at": "2026-12-23T09:38:25.049858+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-a6e7ef5eb50198f5"
+    },
+    {
+      "location": "request_path_segment[2]",
+      "observation_id": "EO-dfea5f2d3a26e51b",
+      "request_completed_at": "2026-12-23T09:38:25.153858+00:00",
+      "request_started_at": "2026-12-23T09:38:25.049858+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-058682e0d65bb1c5"
+    },
+    {
+      "location": "request_path_segment[3]",
+      "observation_id": "EO-dfea5f2d3a26e51b",
+      "request_completed_at": "2026-12-23T09:38:25.153858+00:00",
+      "request_started_at": "2026-12-23T09:38:25.049858+00:00",
+      "source": "request_path_segment",
+      "value_ref": "R-6d0793768e9b27d3"
+    }
+  ]
+}
