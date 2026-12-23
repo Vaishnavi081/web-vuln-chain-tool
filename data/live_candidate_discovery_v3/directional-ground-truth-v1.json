@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "dataset_id": "tenant-membership-live-interaction-directional-ground-truth-v1",
+  "label_space": ["supported", "contradicted", "unknown"],
+  "direction_rule": "Each ordered direction is adjudicated separately. Reverse flow is not inferred from absence of forward evidence.",
+  "prepared_before_interaction_capture": true,
+  "source": "fixtures/phase12/tenant_membership_idor.py and the pre-capture interaction plan",
+  "cases": [
+    {
+      "case_id": "live_tenant_membership_interaction_02",
+      "evidence_class": "captured_local_http_transactions",
+      "directions": [
+        {
+          "from_route": "/workspaces/records",
+          "to_route": "/vault/records/{record_key}",
+          "label": "supported",
+          "evidence_refs": ["DC-LIVE-RESOURCE-REFERENCE"],
+          "basis": "The record key returned by creation is consumed in the later read path under a distinct actor principal."
+        },
+        {
+          "from_route": "/vault/records/{record_key}",
+          "to_route": "/workspaces/records",
+          "label": "unknown",
+          "evidence_refs": [],
+          "basis": "No read-to-create producer-consumer dependency is expected or asserted."
+        }
+      ]
+    }
+  ],
+  "model_outputs_used_as_evidence_for_labels": false
+}

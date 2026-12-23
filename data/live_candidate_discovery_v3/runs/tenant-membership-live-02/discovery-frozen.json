@@ -1,0 +1,912 @@
+{
+  "acquisition_source": "bounded_python_interactions_on_local_fixture",
+  "acquisition_started_at": "2026-12-23T09:16:44.675765+00:00",
+  "analysis": {
+    "omitted_rejections": 0,
+    "proposals": [],
+    "rejections": [
+      {
+        "family": "mass_assignment_to_admin",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-105e863dc9813800",
+          "EO-5eaa770e3ee5544b",
+          "EO-6ce2577786b3a48e",
+          "EO-c8e356cf0a10f137"
+        ],
+        "operation_roles": [
+          [
+            "possible_registration",
+            "OP-504bbe8c3c7e60e1"
+          ],
+          [
+            "possible_login",
+            "OP-7ada033360f7cf28"
+          ]
+        ],
+        "reason_codes": [
+          "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "mass_assignment_to_admin",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-105e863dc9813800",
+          "EO-c8e356cf0a10f137",
+          "EO-e68198060751b4d7"
+        ],
+        "operation_roles": [
+          [
+            "possible_registration",
+            "OP-504bbe8c3c7e60e1"
+          ],
+          [
+            "possible_login",
+            "OP-cb179ed9bc51eb64"
+          ]
+        ],
+        "reason_codes": [
+          "PRIVILEGE_SIGNAL_UNRECOGNIZED",
+          "AUTHENTICATION_IDENTITY_ABSENT",
+          "AUTHENTICATION_CREDENTIAL_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "mass_assignment_to_admin",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-105e863dc9813800",
+          "EO-5eaa770e3ee5544b",
+          "EO-6ce2577786b3a48e",
+          "EO-c8e356cf0a10f137"
+        ],
+        "operation_roles": [
+          [
+            "possible_registration",
+            "OP-7ada033360f7cf28"
+          ],
+          [
+            "possible_login",
+            "OP-504bbe8c3c7e60e1"
+          ]
+        ],
+        "reason_codes": [
+          "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "mass_assignment_to_admin",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-5eaa770e3ee5544b",
+          "EO-6ce2577786b3a48e",
+          "EO-e68198060751b4d7"
+        ],
+        "operation_roles": [
+          [
+            "possible_registration",
+            "OP-7ada033360f7cf28"
+          ],
+          [
+            "possible_login",
+            "OP-cb179ed9bc51eb64"
+          ]
+        ],
+        "reason_codes": [
+          "PRIVILEGE_SIGNAL_UNRECOGNIZED",
+          "AUTHENTICATION_IDENTITY_ABSENT",
+          "AUTHENTICATION_CREDENTIAL_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "mass_assignment_to_admin",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-105e863dc9813800",
+          "EO-c8e356cf0a10f137",
+          "EO-e68198060751b4d7"
+        ],
+        "operation_roles": [
+          [
+            "possible_registration",
+            "OP-cb179ed9bc51eb64"
+          ],
+          [
+            "possible_login",
+            "OP-504bbe8c3c7e60e1"
+          ]
+        ],
+        "reason_codes": [
+          "REGISTRATION_IDENTITY_ABSENT",
+          "REGISTRATION_CREDENTIAL_ABSENT",
+          "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "mass_assignment_to_admin",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-5eaa770e3ee5544b",
+          "EO-6ce2577786b3a48e",
+          "EO-e68198060751b4d7"
+        ],
+        "operation_roles": [
+          [
+            "possible_registration",
+            "OP-cb179ed9bc51eb64"
+          ],
+          [
+            "possible_login",
+            "OP-7ada033360f7cf28"
+          ]
+        ],
+        "reason_codes": [
+          "REGISTRATION_IDENTITY_ABSENT",
+          "REGISTRATION_CREDENTIAL_ABSENT",
+          "PRIVILEGE_SIGNAL_UNRECOGNIZED"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "multi_session_idor_read",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-105e863dc9813800",
+          "EO-ab4187767c434cca",
+          "EO-c8e356cf0a10f137"
+        ],
+        "operation_roles": [
+          [
+            "possible_object_create",
+            "OP-504bbe8c3c7e60e1"
+          ],
+          [
+            "possible_object_read",
+            "OP-f890e314534d5002"
+          ]
+        ],
+        "reason_codes": [
+          "OBJECT_ID_FIELD_ABSENT",
+          "OWNER_FIELD_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "multi_session_idor_read",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-5eaa770e3ee5544b",
+          "EO-6ce2577786b3a48e",
+          "EO-ab4187767c434cca"
+        ],
+        "operation_roles": [
+          [
+            "possible_object_create",
+            "OP-7ada033360f7cf28"
+          ],
+          [
+            "possible_object_read",
+            "OP-f890e314534d5002"
+          ]
+        ],
+        "reason_codes": [
+          "OBJECT_ID_FIELD_ABSENT",
+          "OWNER_FIELD_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      },
+      {
+        "family": "multi_session_idor_read",
+        "lifecycle": {
+          "evidence_completeness": "incomplete",
+          "semantic_assessment": "unknown",
+          "structural_assessment": "partial",
+          "validation_eligibility": "ineligible",
+          "validation_outcome": "not_attempted"
+        },
+        "missing_semantic_evidence": [
+          "confirm operation purpose and shared workflow from independent evidence"
+        ],
+        "observation_ids": [
+          "EO-ab4187767c434cca",
+          "EO-e68198060751b4d7"
+        ],
+        "operation_roles": [
+          [
+            "possible_object_create",
+            "OP-cb179ed9bc51eb64"
+          ],
+          [
+            "possible_object_read",
+            "OP-f890e314534d5002"
+          ]
+        ],
+        "reason_codes": [
+          "OBJECT_ID_FIELD_ABSENT",
+          "OWNER_FIELD_ABSENT"
+        ],
+        "uncertainty": "insufficient_evidence"
+      }
+    ]
+  },
+  "captured_dependencies": [
+    {
+      "capture_order_relation": "producer_before_consumer",
+      "consumer_location": "request:handle",
+      "consumer_observation_id": "EO-c8e356cf0a10f137",
+      "consumer_operation_id": "OP-504bbe8c3c7e60e1",
+      "consumer_started_at": "2026-12-23T09:16:44.783311+00:00",
+      "correlation_kind": "request_field_value_reuse",
+      "dependency_id": "DC-LIVE-OWNER-HANDLE",
+      "interpretation": "Owner handle was submitted at registration and successful session creation.",
+      "producer_completed_at": "2026-12-23T09:16:44.677496+00:00",
+      "producer_location": "request:handle",
+      "producer_observation_id": "EO-6ce2577786b3a48e",
+      "producer_operation_id": "OP-7ada033360f7cf28",
+      "resource_identity_status": "not_assessed",
+      "temporal_basis": "recorded_event_timestamps",
+      "timing_source": "scoped_python_request_start_and_completion",
+      "value_ref": "V-7b7271f26864e788"
+    },
+    {
+      "capture_order_relation": "producer_before_consumer",
+      "consumer_location": "request:passphrase",
+      "consumer_observation_id": "EO-c8e356cf0a10f137",
+      "consumer_operation_id": "OP-504bbe8c3c7e60e1",
+      "consumer_started_at": "2026-12-23T09:16:44.783311+00:00",
+      "correlation_kind": "request_field_value_reuse",
+      "dependency_id": "DC-LIVE-OWNER-PASSPHRASE",
+      "interpretation": "Owner passphrase was submitted at registration and successful session creation.",
+      "producer_completed_at": "2026-12-23T09:16:44.677496+00:00",
+      "producer_location": "request:passphrase",
+      "producer_observation_id": "EO-6ce2577786b3a48e",
+      "producer_operation_id": "OP-7ada033360f7cf28",
+      "resource_identity_status": "not_assessed",
+      "temporal_basis": "recorded_event_timestamps",
+      "timing_source": "scoped_python_request_start_and_completion",
+      "value_ref": "V-6956af172eed7e9a"
+    },
+    {
+      "capture_order_relation": "producer_before_consumer",
+      "consumer_location": "request:handle",
+      "consumer_observation_id": "EO-105e863dc9813800",
+      "consumer_operation_id": "OP-504bbe8c3c7e60e1",
+      "consumer_started_at": "2026-12-23T09:16:44.890750+00:00",
+      "correlation_kind": "request_field_value_reuse",
+      "dependency_id": "DC-LIVE-ACTOR-HANDLE",
+      "interpretation": "Actor handle was submitted at registration and successful session creation.",
+      "producer_completed_at": "2026-12-23T09:16:44.783256+00:00",
+      "producer_location": "request:handle",
+      "producer_observation_id": "EO-5eaa770e3ee5544b",
+      "producer_operation_id": "OP-7ada033360f7cf28",
+      "resource_identity_status": "not_assessed",
+      "temporal_basis": "recorded_event_timestamps",
+      "timing_source": "scoped_python_request_start_and_completion",
+      "value_ref": "V-c2cdec65759d328b"
+    },
+    {
+      "capture_order_relation": "producer_before_consumer",
+      "consumer_location": "request:passphrase",
+      "consumer_observation_id": "EO-105e863dc9813800",
+      "consumer_operation_id": "OP-504bbe8c3c7e60e1",
+      "consumer_started_at": "2026-12-23T09:16:44.890750+00:00",
+      "correlation_kind": "request_field_value_reuse",
+      "dependency_id": "DC-LIVE-ACTOR-PASSPHRASE",
+      "interpretation": "Actor passphrase was submitted at registration and successful session creation.",
+      "producer_completed_at": "2026-12-23T09:16:44.783256+00:00",
+      "producer_location": "request:passphrase",
+      "producer_observation_id": "EO-5eaa770e3ee5544b",
+      "producer_operation_id": "OP-7ada033360f7cf28",
+      "resource_identity_status": "not_assessed",
+      "temporal_basis": "recorded_event_timestamps",
+      "timing_source": "scoped_python_request_start_and_completion",
+      "value_ref": "V-7724c5c3830e792a"
+    },
+    {
+      "capture_order_relation": "producer_before_consumer",
+      "consumer_location": "request:header.Authorization",
+      "consumer_observation_id": "EO-e68198060751b4d7",
+      "consumer_operation_id": "OP-cb179ed9bc51eb64",
+      "consumer_started_at": "2026-12-23T09:16:44.991493+00:00",
+      "correlation_kind": "session_token_to_authorization_header",
+      "dependency_id": "DC-LIVE-OWNER-SESSION-CREATE",
+      "interpretation": "The owner session returned by authentication was used for record creation.",
+      "producer_completed_at": "2026-12-23T09:16:44.890648+00:00",
+      "producer_location": "response:session.credentials.token",
+      "producer_observation_id": "EO-c8e356cf0a10f137",
+      "producer_operation_id": "OP-504bbe8c3c7e60e1",
+      "resource_identity_status": "not_assessed",
+      "temporal_basis": "recorded_event_timestamps",
+      "timing_source": "scoped_python_request_start_and_completion",
+      "value_ref": "S-37a037cdec6f35e9"
+    },
+    {
+      "capture_order_relation": "producer_before_consumer",
+      "consumer_location": "request:header.Authorization",
+      "consumer_observation_id": "EO-ab4187767c434cca",
+      "consumer_operation_id": "OP-f890e314534d5002",
+      "consumer_started_at": "2026-12-23T09:16:45.097333+00:00",
+      "correlation_kind": "session_token_to_authorization_header",
+      "dependency_id": "DC-LIVE-ACTOR-SESSION-READ",
+      "interpretation": "The distinct actor session returned by authentication was used for the protected read.",
+      "producer_completed_at": "2026-12-23T09:16:44.991407+00:00",
+      "producer_location": "response:session.credentials.token",
+      "producer_observation_id": "EO-105e863dc9813800",
+      "producer_operation_id": "OP-504bbe8c3c7e60e1",
+      "resource_identity_status": "not_assessed",
+      "temporal_basis": "recorded_event_timestamps",
+      "timing_source": "scoped_python_request_start_and_completion",
+      "value_ref": "S-ec3b88a8b2f5a7a3"
+    },
+    {
+      "capture_order_relation": "producer_before_consumer",
+      "consumer_location": "request:path_segment[3]",
+      "consumer_observation_id": "EO-ab4187767c434cca",
+      "consumer_operation_id": "OP-f890e314534d5002",
+      "consumer_started_at": "2026-12-23T09:16:45.097333+00:00",
+      "correlation_kind": "response_value_to_path_segment",
+      "dependency_id": "DC-LIVE-RESOURCE-REFERENCE",
+      "interpretation": "The record key returned by owner creation was consumed as the actor read path segment. The read returned the same record with status 200.",
+      "producer_completed_at": "2026-12-23T09:16:45.097237+00:00",
+      "producer_location": "response:record.key",
+      "producer_observation_id": "EO-e68198060751b4d7",
+      "producer_operation_id": "OP-cb179ed9bc51eb64",
+      "resource_identity_status": "observed_same_resource",
+      "temporal_basis": "recorded_event_timestamps",
+      "timing_source": "scoped_python_request_start_and_completion",
+      "value_ref": "R-fedd2bdbed284eae"
+    }
+  ],
+  "effect_checks": {
+    "actor_read_returned_created_record": true,
+    "actor_read_returned_owner_identity": true,
+    "actor_read_status_200": true,
+    "actor_registration_matches_actor_session": true,
+    "created_record_owner_matches_owner": true,
+    "owner_actor_principal_refs_distinct": true,
+    "owner_registration_matches_owner_session": true
+  },
+  "interaction_request_budget": 6,
+  "interaction_requests_used": 6,
+  "inventory": {
+    "operations": [
+      {
+        "contexts": [
+          {
+            "observation_id": "EO-105e863dc9813800",
+            "principal_ref": "P-4a856cae688ee9a8",
+            "session_ref": "S-ec3b88a8b2f5a7a3"
+          },
+          {
+            "observation_id": "EO-c8e356cf0a10f137",
+            "principal_ref": "P-51bffe60dc2b15ab",
+            "session_ref": "S-37a037cdec6f35e9"
+          }
+        ],
+        "method": "POST",
+        "observation_ids": [
+          "EO-105e863dc9813800",
+          "EO-c8e356cf0a10f137"
+        ],
+        "operation_id": "OP-504bbe8c3c7e60e1",
+        "origin": "https://application.invalid",
+        "request_field_support": [
+          {
+            "name": "handle",
+            "observation_ids": [
+              "EO-105e863dc9813800",
+              "EO-c8e356cf0a10f137"
+            ]
+          },
+          {
+            "name": "passphrase",
+            "observation_ids": [
+              "EO-105e863dc9813800",
+              "EO-c8e356cf0a10f137"
+            ]
+          }
+        ],
+        "response_field_support": [
+          {
+            "name": "session.credentials.token",
+            "observation_ids": [
+              "EO-105e863dc9813800",
+              "EO-c8e356cf0a10f137"
+            ]
+          },
+          {
+            "name": "session.subject.key",
+            "observation_ids": [
+              "EO-105e863dc9813800",
+              "EO-c8e356cf0a10f137"
+            ]
+          },
+          {
+            "name": "session.subject.kind",
+            "observation_ids": [
+              "EO-105e863dc9813800",
+              "EO-c8e356cf0a10f137"
+            ]
+          }
+        ],
+        "route_template": "/auth/tokens"
+      },
+      {
+        "contexts": [
+          {
+            "observation_id": "EO-5eaa770e3ee5544b",
+            "principal_ref": "P-4a856cae688ee9a8",
+            "session_ref": null
+          },
+          {
+            "observation_id": "EO-6ce2577786b3a48e",
+            "principal_ref": "P-51bffe60dc2b15ab",
+            "session_ref": null
+          }
+        ],
+        "method": "POST",
+        "observation_ids": [
+          "EO-5eaa770e3ee5544b",
+          "EO-6ce2577786b3a48e"
+        ],
+        "operation_id": "OP-7ada033360f7cf28",
+        "origin": "https://application.invalid",
+        "request_field_support": [
+          {
+            "name": "handle",
+            "observation_ids": [
+              "EO-5eaa770e3ee5544b",
+              "EO-6ce2577786b3a48e"
+            ]
+          },
+          {
+            "name": "passphrase",
+            "observation_ids": [
+              "EO-5eaa770e3ee5544b",
+              "EO-6ce2577786b3a48e"
+            ]
+          }
+        ],
+        "response_field_support": [
+          {
+            "name": "member.key",
+            "observation_ids": [
+              "EO-5eaa770e3ee5544b",
+              "EO-6ce2577786b3a48e"
+            ]
+          }
+        ],
+        "route_template": "/members"
+      },
+      {
+        "contexts": [
+          {
+            "observation_id": "EO-ab4187767c434cca",
+            "principal_ref": "P-4a856cae688ee9a8",
+            "session_ref": "S-ec3b88a8b2f5a7a3"
+          }
+        ],
+        "method": "GET",
+        "observation_ids": [
+          "EO-ab4187767c434cca"
+        ],
+        "operation_id": "OP-f890e314534d5002",
+        "origin": "https://application.invalid",
+        "request_field_support": [],
+        "response_field_support": [
+          {
+            "name": "record.audit.createdBy.subject",
+            "observation_ids": [
+              "EO-ab4187767c434cca"
+            ]
+          },
+          {
+            "name": "record.caption",
+            "observation_ids": [
+              "EO-ab4187767c434cca"
+            ]
+          },
+          {
+            "name": "record.key",
+            "observation_ids": [
+              "EO-ab4187767c434cca"
+            ]
+          },
+          {
+            "name": "record.workspace",
+            "observation_ids": [
+              "EO-ab4187767c434cca"
+            ]
+          }
+        ],
+        "route_template": "/vault/records/{record_key}"
+      },
+      {
+        "contexts": [
+          {
+            "observation_id": "EO-e68198060751b4d7",
+            "principal_ref": "P-51bffe60dc2b15ab",
+            "session_ref": "S-37a037cdec6f35e9"
+          }
+        ],
+        "method": "POST",
+        "observation_ids": [
+          "EO-e68198060751b4d7"
+        ],
+        "operation_id": "OP-cb179ed9bc51eb64",
+        "origin": "https://application.invalid",
+        "request_field_support": [
+          {
+            "name": "caption",
+            "observation_ids": [
+              "EO-e68198060751b4d7"
+            ]
+          }
+        ],
+        "response_field_support": [
+          {
+            "name": "record.audit.createdBy.subject",
+            "observation_ids": [
+              "EO-e68198060751b4d7"
+            ]
+          },
+          {
+            "name": "record.caption",
+            "observation_ids": [
+              "EO-e68198060751b4d7"
+            ]
+          },
+          {
+            "name": "record.key",
+            "observation_ids": [
+              "EO-e68198060751b4d7"
+            ]
+          },
+          {
+            "name": "record.workspace",
+            "observation_ids": [
+              "EO-e68198060751b4d7"
+            ]
+          }
+        ],
+        "route_template": "/workspaces/records"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "response_status",
+        "request_fields",
+        "response_fields"
+      ],
+      "field_semantics": [],
+      "method": "POST",
+      "observation_id": "EO-6ce2577786b3a48e",
+      "observation_mode": "recorded_transaction",
+      "observed_route": "/members",
+      "operation_role": null,
+      "origin": "https://application.invalid",
+      "principal_ref": "P-51bffe60dc2b15ab",
+      "request_fields": [
+        "handle",
+        "passphrase"
+      ],
+      "request_media_type": "application/json",
+      "response_fields": [
+        "member.key"
+      ],
+      "response_media_type": "application/json",
+      "response_status": 201,
+      "route_template": "/members",
+      "route_template_issue": null,
+      "session_ref": null,
+      "source": "python_interaction_capture",
+      "source_reference": "TX-001",
+      "verification_state": "recorded"
+    },
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "response_status",
+        "request_fields",
+        "response_fields"
+      ],
+      "field_semantics": [],
+      "method": "POST",
+      "observation_id": "EO-5eaa770e3ee5544b",
+      "observation_mode": "recorded_transaction",
+      "observed_route": "/members",
+      "operation_role": null,
+      "origin": "https://application.invalid",
+      "principal_ref": "P-4a856cae688ee9a8",
+      "request_fields": [
+        "handle",
+        "passphrase"
+      ],
+      "request_media_type": "application/json",
+      "response_fields": [
+        "member.key"
+      ],
+      "response_media_type": "application/json",
+      "response_status": 201,
+      "route_template": "/members",
+      "route_template_issue": null,
+      "session_ref": null,
+      "source": "python_interaction_capture",
+      "source_reference": "TX-002",
+      "verification_state": "recorded"
+    },
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "response_status",
+        "request_fields",
+        "response_fields"
+      ],
+      "field_semantics": [],
+      "method": "POST",
+      "observation_id": "EO-c8e356cf0a10f137",
+      "observation_mode": "recorded_transaction",
+      "observed_route": "/auth/tokens",
+      "operation_role": null,
+      "origin": "https://application.invalid",
+      "principal_ref": "P-51bffe60dc2b15ab",
+      "request_fields": [
+        "handle",
+        "passphrase"
+      ],
+      "request_media_type": "application/json",
+      "response_fields": [
+        "session.credentials.token",
+        "session.subject.key",
+        "session.subject.kind"
+      ],
+      "response_media_type": "application/json",
+      "response_status": 200,
+      "route_template": "/auth/tokens",
+      "route_template_issue": null,
+      "session_ref": "S-37a037cdec6f35e9",
+      "source": "python_interaction_capture",
+      "source_reference": "TX-003",
+      "verification_state": "recorded"
+    },
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "response_status",
+        "request_fields",
+        "response_fields"
+      ],
+      "field_semantics": [],
+      "method": "POST",
+      "observation_id": "EO-105e863dc9813800",
+      "observation_mode": "recorded_transaction",
+      "observed_route": "/auth/tokens",
+      "operation_role": null,
+      "origin": "https://application.invalid",
+      "principal_ref": "P-4a856cae688ee9a8",
+      "request_fields": [
+        "handle",
+        "passphrase"
+      ],
+      "request_media_type": "application/json",
+      "response_fields": [
+        "session.credentials.token",
+        "session.subject.key",
+        "session.subject.kind"
+      ],
+      "response_media_type": "application/json",
+      "response_status": 200,
+      "route_template": "/auth/tokens",
+      "route_template_issue": null,
+      "session_ref": "S-ec3b88a8b2f5a7a3",
+      "source": "python_interaction_capture",
+      "source_reference": "TX-004",
+      "verification_state": "recorded"
+    },
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "response_status",
+        "request_fields",
+        "response_fields",
+        "request_header_names"
+      ],
+      "field_semantics": [],
+      "method": "POST",
+      "observation_id": "EO-e68198060751b4d7",
+      "observation_mode": "recorded_transaction",
+      "observed_route": "/workspaces/records",
+      "operation_role": null,
+      "origin": "https://application.invalid",
+      "principal_ref": "P-51bffe60dc2b15ab",
+      "request_fields": [
+        "caption"
+      ],
+      "request_media_type": "application/json",
+      "response_fields": [
+        "record.audit.createdBy.subject",
+        "record.caption",
+        "record.key",
+        "record.workspace"
+      ],
+      "response_media_type": "application/json",
+      "response_status": 201,
+      "route_template": "/workspaces/records",
+      "route_template_issue": null,
+      "session_ref": "S-37a037cdec6f35e9",
+      "source": "python_interaction_capture",
+      "source_reference": "TX-005",
+      "verification_state": "recorded"
+    },
+    {
+      "evidence_kinds": [
+        "route",
+        "method",
+        "response_status",
+        "request_fields",
+        "response_fields",
+        "request_header_names"
+      ],
+      "field_semantics": [],
+      "method": "GET",
+      "observation_id": "EO-ab4187767c434cca",
+      "observation_mode": "recorded_transaction",
+      "observed_route": "/vault/records/{record_key}",
+      "operation_role": null,
+      "origin": "https://application.invalid",
+      "principal_ref": "P-4a856cae688ee9a8",
+      "request_fields": [],
+      "request_media_type": null,
+      "response_fields": [
+        "record.audit.createdBy.subject",
+        "record.caption",
+        "record.key",
+        "record.workspace"
+      ],
+      "response_media_type": "application/json",
+      "response_status": 200,
+      "route_template": "/vault/records/{record_key}",
+      "route_template_issue": null,
+      "session_ref": "S-ec3b88a8b2f5a7a3",
+      "source": "python_interaction_capture",
+      "source_reference": "TX-006",
+      "verification_state": "recorded"
+    }
+  ],
+  "resource_relationships": {
+    "evidence": [
+      {
+        "basis": "observed",
+        "comparison": "same_resource",
+        "evidence_id": "RR-2c7ca27ec6af9f15",
+        "left_observation_id": "EO-e68198060751b4d7",
+        "left_operation_id": "OP-cb179ed9bc51eb64",
+        "left_resource_ref": "R-fedd2bdbed284eae",
+        "right_observation_id": "EO-ab4187767c434cca",
+        "right_operation_id": "OP-f890e314534d5002",
+        "right_resource_ref": "R-fedd2bdbed284eae"
+      }
+    ],
+    "operation_ids": [
+      "OP-504bbe8c3c7e60e1",
+      "OP-7ada033360f7cf28",
+      "OP-cb179ed9bc51eb64",
+      "OP-f890e314534d5002"
+    ],
+    "principal_contexts": [
+      [
+        "EO-105e863dc9813800",
+        "P-4a856cae688ee9a8"
+      ],
+      [
+        "EO-5eaa770e3ee5544b",
+        "P-4a856cae688ee9a8"
+      ],
+      [
+        "EO-6ce2577786b3a48e",
+        "P-51bffe60dc2b15ab"
+      ],
+      [
+        "EO-ab4187767c434cca",
+        "P-4a856cae688ee9a8"
+      ],
+      [
+        "EO-c8e356cf0a10f137",
+        "P-51bffe60dc2b15ab"
+      ],
+      [
+        "EO-e68198060751b4d7",
+        "P-51bffe60dc2b15ab"
+      ]
+    ]
+  },
+  "run_id": "a356cb28-ffd1-4e24-804a-0b2e59ad63bd",
+  "schema_version": 1,
+  "target_fingerprint": "12f08e1b1d5307a0"
+}

@@ -78,6 +78,16 @@ AI-only/RAG runner and sanitized, hash-locked review bundle are linked from the
 same document. The exploratory paired result and its provider-failure limits
 are recorded there. RAG added one correct `unknown` judgment in the paired
 cohort without adding supported or contradicted discoveries.
+The bounded six-request owner-to-actor interaction capture on the same local
+tenant-membership fixture, including its complete request ledger and the
+unchanged deterministic discovery abstention, is documented in
+[docs/live-candidate-discovery-interaction-capture-v3.md](docs/live-candidate-discovery-interaction-capture-v3.md).
+The reviewed Gemini request initially failed at the network layer and
+completed on one retry. It classified the captured create-to-read direction
+as supported while omitting the reverse direction. Since its input already
+contained the locally extracted dependency, this is not evidence of
+independent AI relationship discovery. Existing retrieval coverage was empty,
+so no distinct RAG request was sent.
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

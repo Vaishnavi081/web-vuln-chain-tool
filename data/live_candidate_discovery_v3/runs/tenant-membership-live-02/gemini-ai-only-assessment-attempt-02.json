@@ -1,0 +1,89 @@
+{
+  "attempt": 2,
+  "directional_score": {
+    "accuracy": 0.5,
+    "adjudicated_direction_count": 2,
+    "case_id": "live_tenant_membership_interaction_02",
+    "correct_abstentions": 0,
+    "correct_contradicted": 0,
+    "correct_supported": 1,
+    "directions": [
+      {
+        "expected": "supported",
+        "from_route": "/workspaces/records",
+        "predicted": "supported",
+        "status": "correct",
+        "to_route": "/vault/records/{record_key}"
+      },
+      {
+        "expected": "unknown",
+        "from_route": "/vault/records/{record_key}",
+        "predicted": null,
+        "status": "omitted",
+        "to_route": "/workspaces/records"
+      }
+    ],
+    "exact_label_matches": 1,
+    "false_contradiction_claims": 0,
+    "false_supported_claims": 0,
+    "incorrect_abstentions": 0,
+    "missed_contradicted_directions": 0,
+    "missed_supported_directions": 0,
+    "omitted_direction_count": 1,
+    "scored_prediction_count": 1,
+    "supported_precision": 1.0,
+    "supported_prediction_count": 1,
+    "supported_recall": 1.0,
+    "unadjudicated_prediction_count": 0,
+    "unadjudicated_predictions": []
+  },
+  "ground_truth_sha256": "d7376cf4f9eecc3b92036278435ad0885aa24bc2fc80fd618cc6aca135a720f4",
+  "max_tokens": 1600,
+  "model": "gemini-3.1-flash-lite",
+  "outputs": [
+    {
+      "case_id": "live_tenant_membership_interaction_02",
+      "condition": "ai_only",
+      "evidence_reference_issues": [],
+      "operation_routes": {
+        "OP-cb179ed9bc51eb64": "/workspaces/records",
+        "OP-f890e314534d5002": "/vault/records/{record_key}"
+      },
+      "output_sha256": "d3f90a79ea9e1c6f43a228cdf8c1ab42601a6164f6daedf0df9d365386523e13",
+      "parsed": {
+        "directed_relationships": [
+          {
+            "dependency_refs": [
+              "DC-LIVE-RESOURCE-REFERENCE"
+            ],
+            "documentation_refs": [],
+            "from_operation_id": "OP-cb179ed9bc51eb64",
+            "label": "supported",
+            "missing_evidence": [],
+            "observation_refs": [
+              "EO-e68198060751b4d7",
+              "EO-ab4187767c434cca"
+            ],
+            "rationale": "The producer operation OP-cb179ed9bc51eb64 generates a record key in its response, which is subsequently consumed by OP-f890e314534d5002 as a path parameter to retrieve the same resource.",
+            "to_operation_id": "OP-f890e314534d5002",
+            "uncertainty": "low"
+          }
+        ]
+      },
+      "prompt_sha256": "62181a508ebd29242b2f4bddd3103173d0e40e8eb2609500352fea5ba62292b4",
+      "retrieved_document_ids": [],
+      "status": "completed"
+    }
+  ],
+  "payload_sha256": "bfb78edbeae20eed50e06aecb9a19d1ee0c0432cfc6a2edda48f1aed850c286f",
+  "prompt_version": "privilege-semantics-directional-v3",
+  "provider": "gemini",
+  "retries": 0,
+  "retrieval": {
+    "matched_document_count": 0,
+    "rag_condition_run": false,
+    "reason": "No existing corpus document matched the captured create/read operation metadata."
+  },
+  "schema_version": 1,
+  "timeout_seconds": 120
+}

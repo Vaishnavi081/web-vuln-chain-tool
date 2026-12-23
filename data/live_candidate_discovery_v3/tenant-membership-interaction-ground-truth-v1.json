@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "dataset_id": "tenant-membership-live-interactions-ground-truth-v1",
+  "family": "multi_session_idor_read",
+  "provenance": {
+    "prepared_from": "fixtures/phase12/tenant_membership_idor.py",
+    "prepared_before_interaction_capture": true,
+    "authorization_model": "active workspace membership, with vulnerable mode omitting the record-workspace membership comparison",
+    "interaction_plan": "register owner and actor, authenticate both, create with owner session, then read that same object with actor session"
+  },
+  "expected_operations": [
+    {
+      "role": "registration",
+      "method": "POST",
+      "route": "/members",
+      "expected_request_fields": ["handle", "passphrase"],
+      "expected_response_fields": ["member.key"]
+    },
+    {
+      "role": "authentication",
+      "method": "POST",
+      "route": "/auth/tokens",
+      "expected_request_fields": ["handle", "passphrase"],
+      "expected_response_fields": ["session.credentials.token", "session.subject.key"]
+    },
+    {
+      "role": "object_creation",
+      "method": "POST",
+      "route": "/workspaces/records",
+      "expected_request_fields": ["caption"],
+      "expected_response_fields": ["record.key", "record.audit.createdBy.subject"]
+    },
+    {
+      "role": "object_read",
+      "method": "GET",
+      "route": "/vault/records/{record_key}",
+      "expected_response_fields": ["record.key", "record.audit.createdBy.subject"]
+    }
+  ],
+  "relationships": [
+    {
+      "family": "multi_session_idor_read",
+      "roles": {
+        "possible_object_create": {
+          "method": "POST",
+          "route": "/workspaces/records"
+        },
+        "possible_object_read": {
+          "method": "GET",
+          "route": "/vault/records/{record_key}"
+        }
+      }
+    }
+  ],
+  "expected_behavior": {
+    "owner_and_actor_are_distinct_principals": true,
+    "actor_reads_same_resource_created_by_owner": true,
+    "vulnerable_mode_expected_actor_read_status": 200,
+    "ground_truth_is_about_candidate_relationship_not_security_grade": true
+  }
+}

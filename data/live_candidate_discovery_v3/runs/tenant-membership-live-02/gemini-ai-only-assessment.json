@@ -1,0 +1,27 @@
+{
+  "directional_score": null,
+  "ground_truth_sha256": "d7376cf4f9eecc3b92036278435ad0885aa24bc2fc80fd618cc6aca135a720f4",
+  "max_tokens": 1600,
+  "model": "gemini-3.1-flash-lite",
+  "outputs": [
+    {
+      "case_id": "live_tenant_membership_interaction_02",
+      "condition": "ai_only",
+      "error_code": "network_error",
+      "prompt_sha256": "62181a508ebd29242b2f4bddd3103173d0e40e8eb2609500352fea5ba62292b4",
+      "status": "network_failure"
+    }
+  ],
+  "payload_sha256": "bfb78edbeae20eed50e06aecb9a19d1ee0c0432cfc6a2edda48f1aed850c286f",
+  "prompt_version": "privilege-semantics-directional-v3",
+  "provider": "gemini",
+  "retries": 0,
+  "retrieval": {
+    "corpus": "existing reviewed semantic-evaluation corpus",
+    "matched_document_count": 0,
+    "rag_condition_run": false,
+    "reason": "No existing corpus document matched the captured create/read operation metadata. A duplicate request would add no retrieval evidence."
+  },
+  "schema_version": 1,
+  "timeout_seconds": 120
+}

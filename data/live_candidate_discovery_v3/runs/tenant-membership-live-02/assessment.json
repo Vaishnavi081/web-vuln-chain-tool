@@ -1,0 +1,56 @@
+{
+  "capture_artifact": {
+    "path": "interaction-capture.json",
+    "sha256": "77da7d1034bb6fa6752dbd715284b406356e7ee6fbb4fe612089735ea89c34a7"
+  },
+  "discovery": {
+    "abstained_relationship_count": 1,
+    "acquisition_or_normalization_limited_relationship_count": 0,
+    "candidate_count": 0,
+    "candidate_results": [],
+    "end_to_end_recall": 0.0,
+    "false_positive_count": 0,
+    "ground_truth_relationship_count": 1,
+    "label_results": [
+      {
+        "label_index": 0,
+        "rejection_reason_codes": [
+          "OBJECT_ID_FIELD_ABSENT",
+          "OWNER_FIELD_ABSENT"
+        ],
+        "status": "abstained"
+      }
+    ],
+    "matched_count": 0,
+    "missed_count": 0,
+    "observable_relationship_count": 1,
+    "omitted_rejection_count": 0,
+    "precision": null,
+    "recall_on_observable_relationships": 0.0,
+    "rejection_count": 9,
+    "rejection_reason_counts": {
+      "AUTHENTICATION_CREDENTIAL_ABSENT": 2,
+      "AUTHENTICATION_IDENTITY_ABSENT": 2,
+      "OBJECT_ID_FIELD_ABSENT": 3,
+      "OWNER_FIELD_ABSENT": 3,
+      "PRIVILEGE_SIGNAL_UNRECOGNIZED": 6,
+      "REGISTRATION_CREDENTIAL_ABSENT": 2,
+      "REGISTRATION_IDENTITY_ABSENT": 2
+    },
+    "unmatched_observable_relationship_count": 1
+  },
+  "discovery_artifact": {
+    "path": "discovery-frozen.json",
+    "sha256": "8e3b6c99a6a9e00e357a138e1c9462f5e05b829e5b0a505ded99096b8c6aef52"
+  },
+  "earliest_failure_stage": "discovery",
+  "profile_loaded": false,
+  "request_budget": {
+    "ledger_status": "complete",
+    "limit": 6,
+    "used": 6
+  },
+  "run_id": "a356cb28-ffd1-4e24-804a-0b2e59ad63bd",
+  "schema_version": 1,
+  "validation_requests_dispatched": 0
+}
