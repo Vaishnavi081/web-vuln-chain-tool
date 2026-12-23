@@ -47,6 +47,9 @@ Separate route-artifact and profile diagnostics, including the combined E1 resul
 [docs/phase12-nested-tenant-diagnostics.md](docs/phase12-nested-tenant-diagnostics.md).
 The controlled same-resource unauthenticated-baseline replay reached E2; its evidence and remaining route-discovery limits are recorded in that diagnostic and
 [reports/phase12/nested-tenant-unauth-baseline-evidence.json](reports/phase12/nested-tenant-unauth-baseline-evidence.json).
+Phase 12 reports label E0–E2 as chain-evidence grades and keep route coverage and ledger completeness separate.
+The next IDOR evaluation uses a distinct workspace-membership authorization model; its staged live runs are in
+[docs/phase12-tenant-membership-evaluation.md](docs/phase12-tenant-membership-evaluation.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

@@ -27,7 +27,8 @@
       }
     ],
     "outcome": {
-      "evidence_grade": "E2",
+      "chain_evidence_grade": "E2",
+      "evidence_grade_scope": "chain_evidence_only",
       "primary_stage": "validation",
       "reason_code": "VAL_VERIFIED"
     },

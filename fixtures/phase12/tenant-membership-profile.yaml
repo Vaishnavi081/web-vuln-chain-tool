@@ -1,0 +1,23 @@
+adapter: tenant-membership-reference
+registration_domain: example.test
+registration_repeat_field: null
+idor_workflow:
+  register_path: /members
+  login_path: /auth/tokens
+  create_mode: request
+  create_path: /workspaces/records
+  object_path: /vault/records/{record_key}
+  identity_field: handle
+  password_field: passphrase
+  identity_template: phase12-membership-{run}-{principal}
+  auth_header: Authorization
+  auth_prefix: 'Session '
+  token_path: session.credentials.token
+  registration_id_path: member.key
+  principal_id_source: login
+  principal_id_path: session.subject.key
+  principal_role_path: session.subject.kind
+  object_id_path: record.key
+  owner_id_path: record.audit.createdBy.subject
+  marker_path: record.caption
+  marker_field: caption

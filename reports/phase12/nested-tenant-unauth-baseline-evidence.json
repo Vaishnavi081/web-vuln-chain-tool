@@ -1,4 +1,5 @@
 {
+  "assessment_sha256": "55c1d523a5ae29964205aad007f9cc93b082e4d330fddc191f64d97f60d6096b",
   "audit_started_count": 10,
   "baseline": {
     "authorization_sent": false,
@@ -19,9 +20,10 @@
   "experiment": "routes-profile-unauthenticated-baseline",
   "final_scope_total": 10,
   "fixture_source_sha256": "573f864aceef9c365f6589bff4c926a5c28ab87800f524bbeb5ef92bf4d1978e",
+  "grade_scope": "chain_evidence_only; route coverage and event-ledger completeness are separate measures",
   "hypothesis_count": 1,
   "imported_openapi_route_count": 4,
-  "input_sha256": "8f63ce108feb317c9866cc5273e39e6c177c42a7611055f2019bd74e1654469a",
+  "input_sha256": "9f9e2c69ed641ca50ead2f84693d7f1d889ba9cd9a83591a3c82a90d185507c2",
   "kill_switch_active": false,
   "observed_scanner_operations": [
     {

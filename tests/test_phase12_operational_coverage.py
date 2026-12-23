@@ -40,6 +40,28 @@ def test_declared_observed_and_shared_counter_are_separate_claims():
     assert report["failure_stages"] == {"route_discovery": 1}
 
 
+def test_chain_evidence_grade_does_not_overstate_pipeline_completeness():
+    record = _record()
+    record["observed_operations"] = [
+        {"actor": "scanner:katana", "method": "GET", "route": "/"},
+    ]
+    record["outcome"] = {
+        "reason_code": "VAL_VERIFIED", "primary_stage": "validation",
+        "chain_evidence_grade": "E2",
+        "evidence_grade_scope": "chain_evidence_only",
+    }
+
+    report = build_report([record], b"one verified chain; incomplete route coverage")
+    row = report["runs"][0]
+
+    assert report["evidence_grade_scope"] == "chain_evidence_only"
+    assert row["chain_evidence_grade"] == row["evidence_grade"] == "E2"
+    assert row["evidence_grade_scope"] == "chain_evidence_only"
+    assert row["covered_declared"] == []
+    assert row["missing_declared"] == [["GET", "/records/{id}"], ["POST", "/accounts"]]
+    assert row["event_ledger_status"] == "unknown_no_event_ledger"
+
+
 def test_unknown_family_or_reason_code_cannot_be_scored():
     record = _record()
     record["family"] = "new_family"

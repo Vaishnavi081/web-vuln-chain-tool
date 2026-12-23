@@ -1,0 +1,478 @@
+[
+  {
+    "declared_operations": [
+      {
+        "method": "POST",
+        "route": "/members"
+      },
+      {
+        "method": "POST",
+        "route": "/auth/tokens"
+      },
+      {
+        "method": "POST",
+        "route": "/workspaces/records"
+      },
+      {
+        "method": "GET",
+        "route": "/vault/records/{record_key}"
+      }
+    ],
+    "family": "multi_session_idor_read",
+    "observed_operations": [
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/members"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/auth/tokens"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/workspaces/records"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/vault/records/sample"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/workspaces/records"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/auth/tokens"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/members"
+      }
+    ],
+    "outcome": {
+      "chain_evidence_grade": "NA",
+      "evidence_grade_scope": "chain_evidence_only",
+      "primary_stage": "profile_binding",
+      "reason_code": "ABS_NO_PROFILE"
+    },
+    "run_id": "b24df45ccfeb4c6f8f57459dff7b931b",
+    "scope_summary": {
+      "allowed_origin_count": 1,
+      "allowed_scanners": [
+        "katana"
+      ],
+      "audit_log_enabled": true,
+      "budget_exhausted": false,
+      "denied_path_count": 0,
+      "kill_switch_active": false,
+      "kill_switch_enabled": true,
+      "max_response_bytes": 8388608,
+      "max_run_seconds": 100,
+      "max_total_response_bytes": 67108864,
+      "python_http_request_budget": 45,
+      "python_http_requests": 1,
+      "python_requests_per_second": 20.0,
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5
+      },
+      "requests_per_second": 20.0,
+      "scanner_budget_exhausted": false,
+      "scanner_request_counts": {
+        "arjun": 0,
+        "ffuf": 0,
+        "katana": 5,
+        "nuclei": 0
+      },
+      "scanner_requests_per_second": {
+        "arjun": 5,
+        "ffuf": 5,
+        "katana": 5,
+        "nuclei": 20
+      },
+      "scanner_runs": [
+        {
+          "elapsed_seconds": 11.746,
+          "outcome": "completed",
+          "return_code": 0,
+          "scanner": "katana"
+        }
+      ],
+      "total_http_request_budget": 45,
+      "total_http_requests": 6,
+      "total_response_bytes": 1401,
+      "validation_request_reserve": 11
+    },
+    "target_fingerprint": "cefd04ca187ea3fd262801ebe68772fb1c9cfe881f6b0b67ebff5ec32b85e392"
+  },
+  {
+    "declared_operations": [
+      {
+        "method": "POST",
+        "route": "/members"
+      },
+      {
+        "method": "POST",
+        "route": "/auth/tokens"
+      },
+      {
+        "method": "POST",
+        "route": "/workspaces/records"
+      },
+      {
+        "method": "GET",
+        "route": "/vault/records/{record_key}"
+      }
+    ],
+    "family": "multi_session_idor_read",
+    "observed_operations": [
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/members"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/auth/tokens"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/workspaces/records"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/vault/records/sample"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/workspaces/records"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/auth/tokens"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/members"
+      }
+    ],
+    "outcome": {
+      "chain_evidence_grade": "NA",
+      "evidence_grade_scope": "chain_evidence_only",
+      "primary_stage": "profile_binding",
+      "reason_code": "ABS_NO_PROFILE"
+    },
+    "run_id": "68db0cd3eefb4ec1bb18ed06a8a89385",
+    "scope_summary": {
+      "allowed_origin_count": 1,
+      "allowed_scanners": [
+        "katana"
+      ],
+      "audit_log_enabled": true,
+      "budget_exhausted": false,
+      "denied_path_count": 0,
+      "kill_switch_active": false,
+      "kill_switch_enabled": true,
+      "max_response_bytes": 8388608,
+      "max_run_seconds": 100,
+      "max_total_response_bytes": 67108864,
+      "python_http_request_budget": 45,
+      "python_http_requests": 1,
+      "python_requests_per_second": 20.0,
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5
+      },
+      "requests_per_second": 20.0,
+      "scanner_budget_exhausted": false,
+      "scanner_request_counts": {
+        "arjun": 0,
+        "ffuf": 0,
+        "katana": 5,
+        "nuclei": 0
+      },
+      "scanner_requests_per_second": {
+        "arjun": 5,
+        "ffuf": 5,
+        "katana": 5,
+        "nuclei": 20
+      },
+      "scanner_runs": [
+        {
+          "elapsed_seconds": 11.727,
+          "outcome": "completed",
+          "return_code": 0,
+          "scanner": "katana"
+        }
+      ],
+      "total_http_request_budget": 45,
+      "total_http_requests": 6,
+      "total_response_bytes": 1401,
+      "validation_request_reserve": 11
+    },
+    "target_fingerprint": "ff7963a5af74ff03a398ab9cdc003e016b177114adac8ea4a9c4d96afefb285c"
+  },
+  {
+    "declared_operations": [
+      {
+        "method": "POST",
+        "route": "/members"
+      },
+      {
+        "method": "POST",
+        "route": "/auth/tokens"
+      },
+      {
+        "method": "POST",
+        "route": "/workspaces/records"
+      },
+      {
+        "method": "GET",
+        "route": "/vault/records/{record_key}"
+      }
+    ],
+    "family": "multi_session_idor_read",
+    "observed_operations": [
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/members"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/auth/tokens"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/workspaces/records"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/vault/records/sample"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/workspaces/records"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/auth/tokens"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/members"
+      }
+    ],
+    "outcome": {
+      "chain_evidence_grade": "E2",
+      "evidence_grade_scope": "chain_evidence_only",
+      "primary_stage": "validation",
+      "reason_code": "VAL_VERIFIED"
+    },
+    "run_id": "0c833178e80f4e6c9a7c1838ce33fbd2",
+    "scope_summary": {
+      "allowed_origin_count": 1,
+      "allowed_scanners": [
+        "katana"
+      ],
+      "audit_log_enabled": true,
+      "budget_exhausted": false,
+      "denied_path_count": 0,
+      "kill_switch_active": false,
+      "kill_switch_enabled": true,
+      "max_response_bytes": 8388608,
+      "max_run_seconds": 100,
+      "max_total_response_bytes": 67108864,
+      "python_http_request_budget": 45,
+      "python_http_requests": 9,
+      "python_requests_per_second": 20.0,
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5,
+        "validator": 7,
+        "validator_unauthenticated_idor_baseline": 1
+      },
+      "requests_per_second": 20.0,
+      "scanner_budget_exhausted": false,
+      "scanner_request_counts": {
+        "arjun": 0,
+        "ffuf": 0,
+        "katana": 5,
+        "nuclei": 0
+      },
+      "scanner_requests_per_second": {
+        "arjun": 5,
+        "ffuf": 5,
+        "katana": 5,
+        "nuclei": 20
+      },
+      "scanner_runs": [
+        {
+          "elapsed_seconds": 11.574,
+          "outcome": "completed",
+          "return_code": 0,
+          "scanner": "katana"
+        }
+      ],
+      "total_http_request_budget": 45,
+      "total_http_requests": 14,
+      "total_response_bytes": 2067,
+      "validation_request_reserve": 11
+    },
+    "target_fingerprint": "c22c221dc9091d85757862e0c1c95bb9c50fe9a6300609e1082ab8db56cbf108"
+  },
+  {
+    "declared_operations": [
+      {
+        "method": "POST",
+        "route": "/members"
+      },
+      {
+        "method": "POST",
+        "route": "/auth/tokens"
+      },
+      {
+        "method": "POST",
+        "route": "/workspaces/records"
+      },
+      {
+        "method": "GET",
+        "route": "/vault/records/{record_key}"
+      }
+    ],
+    "family": "multi_session_idor_read",
+    "observed_operations": [
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/members"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/auth/tokens"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "POST",
+        "route": "/workspaces/records"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/vault/records/sample"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/workspaces/records"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/auth/tokens"
+      },
+      {
+        "actor": "scanner:katana",
+        "method": "GET",
+        "route": "/members"
+      }
+    ],
+    "outcome": {
+      "chain_evidence_grade": "E1",
+      "evidence_grade_scope": "chain_evidence_only",
+      "primary_stage": "validation",
+      "reason_code": "VAL_NEGATIVE_CONTROL"
+    },
+    "run_id": "da7b11844e174305bbf42bba64ce7d37",
+    "scope_summary": {
+      "allowed_origin_count": 1,
+      "allowed_scanners": [
+        "katana"
+      ],
+      "audit_log_enabled": true,
+      "budget_exhausted": false,
+      "denied_path_count": 0,
+      "kill_switch_active": false,
+      "kill_switch_enabled": true,
+      "max_response_bytes": 8388608,
+      "max_run_seconds": 100,
+      "max_total_response_bytes": 67108864,
+      "python_http_request_budget": 45,
+      "python_http_requests": 9,
+      "python_requests_per_second": 20.0,
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5,
+        "validator": 7,
+        "validator_unauthenticated_idor_baseline": 1
+      },
+      "requests_per_second": 20.0,
+      "scanner_budget_exhausted": false,
+      "scanner_request_counts": {
+        "arjun": 0,
+        "ffuf": 0,
+        "katana": 5,
+        "nuclei": 0
+      },
+      "scanner_requests_per_second": {
+        "arjun": 5,
+        "ffuf": 5,
+        "katana": 5,
+        "nuclei": 20
+      },
+      "scanner_runs": [
+        {
+          "elapsed_seconds": 11.73,
+          "outcome": "completed",
+          "return_code": 0,
+          "scanner": "katana"
+        }
+      ],
+      "total_http_request_budget": 45,
+      "total_http_requests": 14,
+      "total_response_bytes": 1984,
+      "validation_request_reserve": 11
+    },
+    "target_fingerprint": "affa088a8ef55914a07b13f89df3990ac09d93eedb8cf522aa7911f3b2936860"
+  }
+]

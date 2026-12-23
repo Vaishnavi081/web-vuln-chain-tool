@@ -1,0 +1,305 @@
+{
+  "assessment_sha256": "95212a1a0ff03623b23b2221a0f999e644cb94a70e633f2bf768158cb51e438e",
+  "authorization_design": "active workspace membership; vulnerable mode checks for any active membership but omits the resource-workspace relationship; negative control enforces that relationship",
+  "evaluation_results": [
+    {
+      "audit_request_started": 6,
+      "chain_evidence_grade": "NA",
+      "confirmed_count": 0,
+      "event_ledger_status": "unknown; complete attempted/dispatched/completed lifecycle not captured",
+      "experiment": "default",
+      "final_scope_total": 6,
+      "fixture_source_sha256": "38cfefb8c84b7bde47dc954128627f26b37e71d7831fc157837e2bd226e9e54e",
+      "hypothesis_count": 0,
+      "hypothesis_status": null,
+      "openapi_operations_imported": 0,
+      "primary_stage": "profile_binding",
+      "private_audit_sha256": "61cb506166064a731f27f02305b819a55b10065736b0e74b360b2521e531ce12",
+      "private_report_sha256": "f17728a922e4239cb8d36f4aade7afeee74057d398b035c1006dd7d5db8804b0",
+      "profile_input": "auto_default",
+      "profile_sha256": null,
+      "reason_code": "ABS_NO_PROFILE",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5
+      },
+      "route_artifact_input": "none",
+      "route_artifact_sha256": null,
+      "run_id": "b24df45ccfeb4c6f8f57459dff7b931b",
+      "scanner_observed_operations": [
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/members"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/auth/tokens"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/workspaces/records"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/vault/records/sample"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/workspaces/records"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/auth/tokens"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/members"
+        }
+      ],
+      "top_scope_total": 6,
+      "validation_request_reserve": 11
+    },
+    {
+      "audit_request_started": 6,
+      "chain_evidence_grade": "NA",
+      "confirmed_count": 0,
+      "event_ledger_status": "unknown; complete attempted/dispatched/completed lifecycle not captured",
+      "experiment": "routes-only",
+      "final_scope_total": 6,
+      "fixture_source_sha256": "38cfefb8c84b7bde47dc954128627f26b37e71d7831fc157837e2bd226e9e54e",
+      "hypothesis_count": 0,
+      "hypothesis_status": null,
+      "openapi_operations_imported": 4,
+      "primary_stage": "profile_binding",
+      "private_audit_sha256": "d2aec061684e8b596d1605d7f56dae318b905886f8e45073a95f06e0a4a530fc",
+      "private_report_sha256": "2dde61f877bb4d52383191b3ed6d9320747d6167632383c2678b4d0bb30a9f77",
+      "profile_input": "auto_default",
+      "profile_sha256": null,
+      "reason_code": "ABS_NO_PROFILE",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5
+      },
+      "route_artifact_input": "explicit_independent_openapi",
+      "route_artifact_sha256": "ce787b0d33e90408c201ed8448f4cf5f79404609664eadbc856e1accb20be682",
+      "run_id": "68db0cd3eefb4ec1bb18ed06a8a89385",
+      "scanner_observed_operations": [
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/members"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/auth/tokens"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/workspaces/records"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/vault/records/sample"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/workspaces/records"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/auth/tokens"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/members"
+        }
+      ],
+      "top_scope_total": 6,
+      "validation_request_reserve": 11
+    },
+    {
+      "audit_request_started": 14,
+      "chain_evidence_grade": "E2",
+      "confirmed_count": 1,
+      "event_ledger_status": "unknown; complete attempted/dispatched/completed lifecycle not captured",
+      "experiment": "profile-only",
+      "final_scope_total": 14,
+      "fixture_source_sha256": "38cfefb8c84b7bde47dc954128627f26b37e71d7831fc157837e2bd226e9e54e",
+      "hypothesis_count": 1,
+      "hypothesis_status": "confirmed",
+      "openapi_operations_imported": 0,
+      "primary_stage": "validation",
+      "private_audit_sha256": "62af2b6ade528ce20e3b175e01c9a6628bb9b3b95181ca645a66b3fbaf2de9ea",
+      "private_report_sha256": "85e1901fa5926f466059b6bd58939138db6fb8a099558a0fc45443471501a0d3",
+      "profile_input": "explicit_independent_profile",
+      "profile_sha256": "c24d6148ea65acba7759308a298e154535fb4a39a59ed418a39743661198840d",
+      "reason_code": "VAL_VERIFIED",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5,
+        "validator": 7,
+        "validator_unauthenticated_idor_baseline": 1
+      },
+      "route_artifact_input": "none",
+      "route_artifact_sha256": null,
+      "run_id": "0c833178e80f4e6c9a7c1838ce33fbd2",
+      "scanner_observed_operations": [
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/members"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/auth/tokens"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/workspaces/records"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/vault/records/sample"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/workspaces/records"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/auth/tokens"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/members"
+        }
+      ],
+      "top_scope_total": 14,
+      "validation_request_reserve": 11
+    },
+    {
+      "audit_request_started": 14,
+      "chain_evidence_grade": "E1",
+      "confirmed_count": 0,
+      "event_ledger_status": "unknown; complete attempted/dispatched/completed lifecycle not captured",
+      "experiment": "profile-only-negative-control",
+      "final_scope_total": 14,
+      "fixture_source_sha256": "38cfefb8c84b7bde47dc954128627f26b37e71d7831fc157837e2bd226e9e54e",
+      "hypothesis_count": 1,
+      "hypothesis_status": "failed",
+      "openapi_operations_imported": 0,
+      "primary_stage": "validation",
+      "private_audit_sha256": "cefb5cf2b7f1108b0cb9580d2bf4a7762f1e954228e07453eb2899c15975b562",
+      "private_report_sha256": "6ae83da576718d6c256ec474d2e4fa28779ac9493da0b658a917cd52ea5bb3cb",
+      "profile_input": "explicit_independent_profile",
+      "profile_sha256": "c24d6148ea65acba7759308a298e154535fb4a39a59ed418a39743661198840d",
+      "reason_code": "VAL_NEGATIVE_CONTROL",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5,
+        "validator": 7,
+        "validator_unauthenticated_idor_baseline": 1
+      },
+      "route_artifact_input": "none",
+      "route_artifact_sha256": null,
+      "run_id": "da7b11844e174305bbf42bba64ce7d37",
+      "scanner_observed_operations": [
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/members"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/auth/tokens"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "POST",
+          "route": "/workspaces/records"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/vault/records/sample"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/workspaces/records"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/auth/tokens"
+        },
+        {
+          "actor": "scanner:katana",
+          "method": "GET",
+          "route": "/members"
+        }
+      ],
+      "top_scope_total": 14,
+      "validation_request_reserve": 11
+    }
+  ],
+  "fixture": "tenant-membership-reference",
+  "fixture_source_sha256": "38cfefb8c84b7bde47dc954128627f26b37e71d7831fc157837e2bd226e9e54e",
+  "grade_scope": "chain_evidence_only; route coverage and event-ledger completeness are separate measures",
+  "input_sha256": "be72bde277c9d69fa32c53dad3176aec804ffc90b83e59e54069f8939641f103",
+  "negative_control": {
+    "actor_read_status": 403,
+    "confirmed": 0,
+    "reason_code": "VAL_NEGATIVE_CONTROL"
+  },
+  "owner_id_equality_used_for_authorization": false,
+  "profile_only_positive_run": {
+    "chain_evidence_grade": "E2",
+    "confirmed": true,
+    "route_artifact_used": false,
+    "scanner_covered_declared_operations": 4
+  },
+  "profile_sha256": "c24d6148ea65acba7759308a298e154535fb4a39a59ed418a39743661198840d",
+  "route_artifact_sha256": "ce787b0d33e90408c201ed8448f4cf5f79404609664eadbc856e1accb20be682",
+  "schema_version": 1
+}

@@ -200,6 +200,7 @@ def assess(record: dict) -> dict:
         raise ValueError("unknown Phase 12 reason code")
     if stage is not None and stage not in STAGES:
         raise ValueError("unknown Phase 12 failure stage")
+    chain_grade = outcome.get("chain_evidence_grade", outcome.get("evidence_grade"))
     return {
         "schema_version": 1,
         "run_id": record.get("run_id"), "family": record["family"],
@@ -220,7 +221,13 @@ def assess(record: dict) -> dict:
         "total_http_requests": total,
         "request_counts_by_component": counts,
         "reason_code": code, "primary_stage": stage,
-        "evidence_grade": outcome.get("evidence_grade"),
+        # This grade evaluates evidence for the proposed chain only. Route
+        # coverage and request-ledger status above remain separate measures;
+        # it is not a pipeline completeness score.
+        "chain_evidence_grade": chain_grade,
+        "evidence_grade_scope": "chain_evidence_only",
+        # Keep the old field for existing Phase 12 report consumers.
+        "evidence_grade": chain_grade,
     }
 
 
@@ -233,6 +240,7 @@ def build_report(records: list[dict], source_bytes: bytes) -> dict:
         "route_coverage_statuses": dict(Counter(row["route_coverage_status"] for row in rows)),
         "request_accounting_statuses": dict(Counter(row["request_accounting_status"] for row in rows)),
         "event_ledger_statuses": dict(Counter(row["event_ledger_status"] for row in rows)),
+        "evidence_grade_scope": "chain_evidence_only",
         "reason_codes": dict(Counter(row["reason_code"] for row in rows if row["reason_code"])),
         "failure_stages": dict(Counter(row["primary_stage"] for row in rows if row["primary_stage"])),
         "runs": rows,

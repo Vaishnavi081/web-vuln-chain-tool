@@ -1,0 +1,61 @@
+openapi: 3.0.3
+info:
+  title: Workspace record reference routes
+  version: 1.0.0
+paths:
+  /members:
+    post:
+      operationId: createWorkspaceMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle, passphrase]
+              properties:
+                handle: {type: string}
+                passphrase: {type: string}
+      responses:
+        '201': {description: Member created}
+  /auth/tokens:
+    post:
+      operationId: createSessionToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle, passphrase]
+              properties:
+                handle: {type: string}
+                passphrase: {type: string}
+      responses:
+        '200': {description: Session created}
+  /workspaces/records:
+    post:
+      operationId: createWorkspaceRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [caption]
+              properties:
+                caption: {type: string}
+      responses:
+        '201': {description: Record created}
+  /vault/records/{record_key}:
+    get:
+      operationId: readWorkspaceRecord
+      parameters:
+        - name: record_key
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200': {description: Record returned}
+        '401': {description: Session required}
+        '403': {description: Workspace membership denied}

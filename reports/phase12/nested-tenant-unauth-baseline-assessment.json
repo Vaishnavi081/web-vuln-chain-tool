@@ -2,6 +2,7 @@
   "event_ledger_statuses": {
     "unknown_no_event_ledger": 1
   },
+  "evidence_grade_scope": "chain_evidence_only",
   "failure_stages": {
     "validation": 1
   },
@@ -19,6 +20,7 @@
     {
       "accounting_claim": "supplied_records_consistent_only",
       "ambiguous_observed": [],
+      "chain_evidence_grade": "E2",
       "covered_declared": [],
       "declared_operations": [
         [
@@ -46,6 +48,7 @@
         "in_flight": null
       },
       "evidence_grade": "E2",
+      "evidence_grade_scope": "chain_evidence_only",
       "extra_observed": [
         [
           "GET",
@@ -94,5 +97,5 @@
     }
   ],
   "schema_version": 1,
-  "source_sha256": "8f63ce108feb317c9866cc5273e39e6c177c42a7611055f2019bd74e1654469a"
+  "source_sha256": "9f9e2c69ed641ca50ead2f84693d7f1d889ba9cd9a83591a3c82a90d185507c2"
 }

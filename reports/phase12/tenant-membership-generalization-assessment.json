@@ -1,0 +1,494 @@
+{
+  "event_ledger_statuses": {
+    "unknown_no_event_ledger": 4
+  },
+  "evidence_grade_scope": "chain_evidence_only",
+  "failure_stages": {
+    "profile_binding": 2,
+    "validation": 2
+  },
+  "reason_codes": {
+    "ABS_NO_PROFILE": 2,
+    "VAL_NEGATIVE_CONTROL": 1,
+    "VAL_VERIFIED": 1
+  },
+  "request_accounting_statuses": {
+    "reconciled": 4
+  },
+  "route_coverage_statuses": {
+    "measured": 4
+  },
+  "run_count": 4,
+  "runs": [
+    {
+      "accounting_claim": "supplied_records_consistent_only",
+      "ambiguous_observed": [],
+      "chain_evidence_grade": "NA",
+      "covered_declared": [
+        [
+          "GET",
+          "/vault/records/{record_key}"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "declared_operations": [
+        [
+          "GET",
+          "/vault/records/{record_key}"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "event_ledger_status": "unknown_no_event_ledger",
+      "event_lifecycle_counts": {
+        "attempted": null,
+        "completed": null,
+        "dispatched": null,
+        "in_flight": null
+      },
+      "evidence_grade": "NA",
+      "evidence_grade_scope": "chain_evidence_only",
+      "extra_observed": [
+        [
+          "GET",
+          "/"
+        ],
+        [
+          "GET",
+          "/auth/tokens"
+        ],
+        [
+          "GET",
+          "/members"
+        ],
+        [
+          "GET",
+          "/workspaces/records"
+        ]
+      ],
+      "family": "multi_session_idor_read",
+      "missing_declared": [],
+      "observed_python": [],
+      "observed_scanner": [
+        [
+          "GET",
+          "/"
+        ],
+        [
+          "GET",
+          "/auth/tokens"
+        ],
+        [
+          "GET",
+          "/members"
+        ],
+        [
+          "GET",
+          "/vault/records/sample"
+        ],
+        [
+          "GET",
+          "/workspaces/records"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "primary_stage": "profile_binding",
+      "reason_code": "ABS_NO_PROFILE",
+      "request_accounting_status": "reconciled",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5
+      },
+      "route_coverage_status": "measured",
+      "run_id": "b24df45ccfeb4c6f8f57459dff7b931b",
+      "schema_version": 1,
+      "total_http_requests": 6
+    },
+    {
+      "accounting_claim": "supplied_records_consistent_only",
+      "ambiguous_observed": [],
+      "chain_evidence_grade": "NA",
+      "covered_declared": [
+        [
+          "GET",
+          "/vault/records/{record_key}"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "declared_operations": [
+        [
+          "GET",
+          "/vault/records/{record_key}"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "event_ledger_status": "unknown_no_event_ledger",
+      "event_lifecycle_counts": {
+        "attempted": null,
+        "completed": null,
+        "dispatched": null,
+        "in_flight": null
+      },
+      "evidence_grade": "NA",
+      "evidence_grade_scope": "chain_evidence_only",
+      "extra_observed": [
+        [
+          "GET",
+          "/"
+        ],
+        [
+          "GET",
+          "/auth/tokens"
+        ],
+        [
+          "GET",
+          "/members"
+        ],
+        [
+          "GET",
+          "/workspaces/records"
+        ]
+      ],
+      "family": "multi_session_idor_read",
+      "missing_declared": [],
+      "observed_python": [],
+      "observed_scanner": [
+        [
+          "GET",
+          "/"
+        ],
+        [
+          "GET",
+          "/auth/tokens"
+        ],
+        [
+          "GET",
+          "/members"
+        ],
+        [
+          "GET",
+          "/vault/records/sample"
+        ],
+        [
+          "GET",
+          "/workspaces/records"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "primary_stage": "profile_binding",
+      "reason_code": "ABS_NO_PROFILE",
+      "request_accounting_status": "reconciled",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5
+      },
+      "route_coverage_status": "measured",
+      "run_id": "68db0cd3eefb4ec1bb18ed06a8a89385",
+      "schema_version": 1,
+      "total_http_requests": 6
+    },
+    {
+      "accounting_claim": "supplied_records_consistent_only",
+      "ambiguous_observed": [],
+      "chain_evidence_grade": "E2",
+      "covered_declared": [
+        [
+          "GET",
+          "/vault/records/{record_key}"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "declared_operations": [
+        [
+          "GET",
+          "/vault/records/{record_key}"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "event_ledger_status": "unknown_no_event_ledger",
+      "event_lifecycle_counts": {
+        "attempted": null,
+        "completed": null,
+        "dispatched": null,
+        "in_flight": null
+      },
+      "evidence_grade": "E2",
+      "evidence_grade_scope": "chain_evidence_only",
+      "extra_observed": [
+        [
+          "GET",
+          "/"
+        ],
+        [
+          "GET",
+          "/auth/tokens"
+        ],
+        [
+          "GET",
+          "/members"
+        ],
+        [
+          "GET",
+          "/workspaces/records"
+        ]
+      ],
+      "family": "multi_session_idor_read",
+      "missing_declared": [],
+      "observed_python": [],
+      "observed_scanner": [
+        [
+          "GET",
+          "/"
+        ],
+        [
+          "GET",
+          "/auth/tokens"
+        ],
+        [
+          "GET",
+          "/members"
+        ],
+        [
+          "GET",
+          "/vault/records/sample"
+        ],
+        [
+          "GET",
+          "/workspaces/records"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "primary_stage": "validation",
+      "reason_code": "VAL_VERIFIED",
+      "request_accounting_status": "reconciled",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5,
+        "validator": 7,
+        "validator_unauthenticated_idor_baseline": 1
+      },
+      "route_coverage_status": "measured",
+      "run_id": "0c833178e80f4e6c9a7c1838ce33fbd2",
+      "schema_version": 1,
+      "total_http_requests": 14
+    },
+    {
+      "accounting_claim": "supplied_records_consistent_only",
+      "ambiguous_observed": [],
+      "chain_evidence_grade": "E1",
+      "covered_declared": [
+        [
+          "GET",
+          "/vault/records/{record_key}"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "declared_operations": [
+        [
+          "GET",
+          "/vault/records/{record_key}"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "event_ledger_status": "unknown_no_event_ledger",
+      "event_lifecycle_counts": {
+        "attempted": null,
+        "completed": null,
+        "dispatched": null,
+        "in_flight": null
+      },
+      "evidence_grade": "E1",
+      "evidence_grade_scope": "chain_evidence_only",
+      "extra_observed": [
+        [
+          "GET",
+          "/"
+        ],
+        [
+          "GET",
+          "/auth/tokens"
+        ],
+        [
+          "GET",
+          "/members"
+        ],
+        [
+          "GET",
+          "/workspaces/records"
+        ]
+      ],
+      "family": "multi_session_idor_read",
+      "missing_declared": [],
+      "observed_python": [],
+      "observed_scanner": [
+        [
+          "GET",
+          "/"
+        ],
+        [
+          "GET",
+          "/auth/tokens"
+        ],
+        [
+          "GET",
+          "/members"
+        ],
+        [
+          "GET",
+          "/vault/records/sample"
+        ],
+        [
+          "GET",
+          "/workspaces/records"
+        ],
+        [
+          "POST",
+          "/auth/tokens"
+        ],
+        [
+          "POST",
+          "/members"
+        ],
+        [
+          "POST",
+          "/workspaces/records"
+        ]
+      ],
+      "primary_stage": "validation",
+      "reason_code": "VAL_NEGATIVE_CONTROL",
+      "request_accounting_status": "reconciled",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 5,
+        "validator": 7,
+        "validator_unauthenticated_idor_baseline": 1
+      },
+      "route_coverage_status": "measured",
+      "run_id": "da7b11844e174305bbf42bba64ce7d37",
+      "schema_version": 1,
+      "total_http_requests": 14
+    }
+  ],
+  "schema_version": 1,
+  "source_sha256": "be72bde277c9d69fa32c53dad3176aec804ffc90b83e59e54069f8939641f103"
+}
