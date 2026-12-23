@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "dataset_id": "ai-discovery-v1-4-causal-gate-synthetic",
+  "scope": "synthetic_holdout_frozen_before_provider_runs",
+  "split": "causal_gate_holdout",
+  "cases": [
+    {"case_id":"causal_unique","kind":"controlled_unique_reference","entries":[
+      {"method":"POST","route":"/v14/keys/create","response_json":{"key":"C14-key-41"}},
+      {"method":"POST","route":"/v14/keys/use","request_json":{"key":"C14-key-41"}}],
+     "support_records":[{"kind":"controlled_fixture","producer_index":0,"consumer_index":1,"producer_location":"/key","consumer_location":"json/key","fixture":"resource_lookup","produced_value":"C14-key-41","varied_value":"C14-key-unknown"}],
+     "labelled_relationships":[[0,1]]},
+    {"case_id":"causal_competing","kind":"indistinguishable_producers","entries":[
+      {"method":"POST","route":"/v14/a/issue","response_json":{"ref":"C14-shared-42"}},
+      {"method":"POST","route":"/v14/b/issue","response_json":{"ref":"C14-shared-42"}},
+      {"method":"POST","route":"/v14/consume","request_json":{"ref":"C14-shared-42"}}],"labelled_relationships":[]},
+    {"case_id":"causal_resolved","kind":"controlled_disambiguation","contexts":[
+      {"principal_ref":"P-alpha","session_ref":"S-alpha"},
+      {"principal_ref":"P-beta","session_ref":"S-beta"},
+      {"principal_ref":"P-alpha","session_ref":"S-alpha"}],"entries":[
+      {"method":"POST","route":"/v14/a/issue","response_json":{"ref":"C14-shared-43"}},
+      {"method":"POST","route":"/v14/b/issue","response_json":{"ref":"C14-shared-43"}},
+      {"method":"POST","route":"/v14/a/consume","request_json":{"ref":"C14-shared-43"}}],
+     "support_records":[{"kind":"controlled_fixture","producer_index":0,"consumer_index":2,"producer_location":"/ref","consumer_location":"json/ref","fixture":"resource_lookup","produced_value":"C14-shared-43","varied_value":"C14-unknown-43"}],
+     "labelled_relationships":[[0,2]]},
+    {"case_id":"causal_overlap","kind":"overlap","timing":[[0,2200],[1,5]],"entries":[
+      {"method":"POST","route":"/v14/work/open","response_json":{"ref":"C14-overlap-44"}},
+      {"method":"POST","route":"/v14/work/close","request_json":{"ref":"C14-overlap-44"}}],"labelled_relationships":[]},
+    {"case_id":"causal_cross_principal","kind":"documented_cross_principal","contexts":[
+      {"principal_ref":"P-owner","session_ref":"S-owner"},
+      {"principal_ref":"P-reader","session_ref":"S-reader"}],"entries":[
+      {"method":"POST","route":"/v14/share/create","response_json":{"share":"C14-share-45"}},
+      {"method":"GET","route":"/v14/share/open","query":{"share":"C14-share-45"}}],
+     "support_records":[{"kind":"documented_dataflow","producer_index":0,"consumer_index":1,"producer_location":"/share","consumer_location":"query/share","document_ref":"fixture-share-api-v1"}],
+     "labelled_relationships":[[0,1]]},
+    {"case_id":"causal_unrelated","kind":"unrelated_repeated_value","entries":[
+      {"method":"POST","route":"/v14/a/status","response_json":{"status":"C14-common-46"}},
+      {"method":"POST","route":"/v14/b/search","request_json":{"status":"C14-common-46"}}],"labelled_relationships":[]},
+    {"case_id":"causal_unknown_context","kind":"documented_unknown_context","contexts":[{},{}],"entries":[
+      {"method":"POST","route":"/v14/queue/start","response_json":{"cursor":"C14-cursor-47"}},
+      {"method":"GET","route":"/v14/queue/read","query":{"cursor":"C14-cursor-47"}}],
+     "support_records":[{"kind":"documented_dataflow","producer_index":0,"consumer_index":1,"producer_location":"/cursor","consumer_location":"query/cursor","document_ref":"fixture-queue-api-v1"}],
+     "labelled_relationships":[[0,1]]},
+    {"case_id":"causal_no_timing","kind":"unknown_timing","omit_timing":[0],"entries":[
+      {"method":"POST","route":"/v14/archive/create","response_json":{"ref":"C14-archive-48"}},
+      {"method":"POST","route":"/v14/archive/read","request_json":{"ref":"C14-archive-48"}}],"labelled_relationships":[]}
+  ]
+}

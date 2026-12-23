@@ -1,0 +1,722 @@
+{
+  "cases": [
+    {
+      "additional_correct": 0,
+      "additional_correct_with_exact_handoff_support": 0,
+      "additional_false_positives": 0,
+      "additional_pairs": [],
+      "additional_recovered_ground_truth_ids": [],
+      "ai_correct": 0,
+      "ai_false_positives": 0,
+      "ai_pairs": [],
+      "ambiguous_correlation_statuses": [],
+      "api_cost_usd": null,
+      "application_id": "synthetic-app-v1",
+      "baseline_correct": 1,
+      "case_id": "causal_unique",
+      "combined_pairs": [
+        [
+          "OP-21352dd65325fcdb",
+          "OP-789b96ae211cc012"
+        ]
+      ],
+      "coverage": {
+        "ambiguous_relationships_available": 0,
+        "ambiguous_relationships_omitted": 0,
+        "context_truncated": false,
+        "observations_available": 2,
+        "observations_included": 2,
+        "observations_omitted": 0,
+        "operations_available": 2,
+        "operations_included": 2,
+        "truncation_reasons": {}
+      },
+      "deterministic_pairs": [
+        [
+          "OP-21352dd65325fcdb",
+          "OP-789b96ae211cc012"
+        ]
+      ],
+      "discovery": {
+        "config": {
+          "enabled": true,
+          "max_proposals": 12,
+          "max_tokens": 1600,
+          "model": "openai/gpt-oss-20b",
+          "prompt_version": "semantic-discovery-v1.3",
+          "provider": "groq",
+          "retries": 0,
+          "schema_version": 1,
+          "timeout_seconds": 120
+        },
+        "error_code": "INVALID_ID",
+        "error_message": "evidence_refs contains an invalid ID",
+        "evidence_supported_proposal_count": 0,
+        "input_schema_version": 1,
+        "input_sha256": "43e17f28115a6e458ba217beb23eb9ae7d232cf7510a935aaff706c83af9bc8b",
+        "output_sha256": "cdf42052dba0e72d4d9ba064763e2c8dec63dacb3f596bf5caaee2676e664f3f",
+        "prompt_sha256": "f907606acbbf155507831e85251ffdc4ba37d7a1a6cc832001a167aa3d67c759",
+        "prompt_version": "semantic-discovery-v1.3",
+        "proposals": [],
+        "status": "invalid_response",
+        "structurally_valid_proposal_count": 0,
+        "verifications": []
+      },
+      "gated_correct": 0,
+      "gated_false_positives": 0,
+      "gated_missed": 1,
+      "gated_pairs": [],
+      "gated_unresolved": 0,
+      "ground_truth_relationships": [
+        {
+          "ground_truth_id": "GT-causal_unique-0-1",
+          "operation_pair": [
+            "OP-21352dd65325fcdb",
+            "OP-789b96ae211cc012"
+          ]
+        }
+      ],
+      "input_context_sha256": "43e17f28115a6e458ba217beb23eb9ae7d232cf7510a935aaff706c83af9bc8b",
+      "input_evidence_sha256": "c2b45fdf2107b39e3fdd81f9e3cb78f8dbcd041227751de2700402f688e8c93f",
+      "kind": "controlled_unique_reference",
+      "labelled_pairs": [
+        [
+          "OP-21352dd65325fcdb",
+          "OP-789b96ae211cc012"
+        ]
+      ],
+      "labelled_pairs_with_exact_handoff_support": [
+        [
+          "OP-21352dd65325fcdb",
+          "OP-789b96ae211cc012"
+        ]
+      ],
+      "latency_seconds": 0.5401,
+      "missed_labelled_pairs": [],
+      "missed_recovered": 0,
+      "mode": "ai_only",
+      "proposal_classifications": [],
+      "recovered_ground_truth_ids": []
+    },
+    {
+      "additional_correct": 0,
+      "additional_correct_with_exact_handoff_support": 0,
+      "additional_false_positives": 0,
+      "additional_pairs": [],
+      "additional_recovered_ground_truth_ids": [],
+      "ai_correct": 0,
+      "ai_false_positives": 0,
+      "ai_pairs": [],
+      "ambiguous_correlation_statuses": [
+        "ambiguous_multiple_producers"
+      ],
+      "api_cost_usd": null,
+      "application_id": "synthetic-app-v1",
+      "baseline_correct": 0,
+      "case_id": "causal_competing",
+      "combined_pairs": [],
+      "coverage": {
+        "ambiguous_relationships_available": 1,
+        "ambiguous_relationships_omitted": 0,
+        "context_truncated": false,
+        "observations_available": 3,
+        "observations_included": 3,
+        "observations_omitted": 0,
+        "operations_available": 3,
+        "operations_included": 3,
+        "truncation_reasons": {}
+      },
+      "deterministic_pairs": [],
+      "discovery": {
+        "config": {
+          "enabled": true,
+          "max_proposals": 12,
+          "max_tokens": 1600,
+          "model": "openai/gpt-oss-20b",
+          "prompt_version": "semantic-discovery-v1.3",
+          "provider": "groq",
+          "retries": 0,
+          "schema_version": 1,
+          "timeout_seconds": 120
+        },
+        "error_code": "INVALID_ID",
+        "error_message": "evidence_refs contains an invalid ID",
+        "evidence_supported_proposal_count": 0,
+        "input_schema_version": 1,
+        "input_sha256": "e452a700f13610d8b811edc2d53114d463b93aa35486dfb5d016c33474918ac6",
+        "output_sha256": "54d142de392bc4b509add427cf428d96b799dbec4b974b03ff1627b1ba898b4b",
+        "prompt_sha256": "58d19b2efffce453427d7cb66e96b9f92461d6a0051420f04954189f0e0b0f41",
+        "prompt_version": "semantic-discovery-v1.3",
+        "proposals": [],
+        "status": "invalid_response",
+        "structurally_valid_proposal_count": 0,
+        "verifications": []
+      },
+      "gated_correct": 0,
+      "gated_false_positives": 0,
+      "gated_missed": 0,
+      "gated_pairs": [],
+      "gated_unresolved": 0,
+      "ground_truth_relationships": [],
+      "input_context_sha256": "e452a700f13610d8b811edc2d53114d463b93aa35486dfb5d016c33474918ac6",
+      "input_evidence_sha256": "da50f5854571009036fc781b9bf4503a958cd2e512aa421805db30b90a1cdd36",
+      "kind": "indistinguishable_producers",
+      "labelled_pairs": [],
+      "labelled_pairs_with_exact_handoff_support": [],
+      "latency_seconds": 1.2274,
+      "missed_labelled_pairs": [],
+      "missed_recovered": 0,
+      "mode": "ai_only",
+      "proposal_classifications": [],
+      "recovered_ground_truth_ids": []
+    },
+    {
+      "additional_correct": 0,
+      "additional_correct_with_exact_handoff_support": 0,
+      "additional_false_positives": 0,
+      "additional_pairs": [],
+      "additional_recovered_ground_truth_ids": [],
+      "ai_correct": 0,
+      "ai_false_positives": 0,
+      "ai_pairs": [],
+      "ambiguous_correlation_statuses": [
+        "ambiguous_multiple_producers"
+      ],
+      "api_cost_usd": null,
+      "application_id": "synthetic-app-v1",
+      "baseline_correct": 0,
+      "case_id": "causal_resolved",
+      "combined_pairs": [],
+      "coverage": {
+        "ambiguous_relationships_available": 1,
+        "ambiguous_relationships_omitted": 0,
+        "context_truncated": false,
+        "observations_available": 3,
+        "observations_included": 3,
+        "observations_omitted": 0,
+        "operations_available": 3,
+        "operations_included": 3,
+        "truncation_reasons": {}
+      },
+      "deterministic_pairs": [],
+      "discovery": {
+        "config": {
+          "enabled": true,
+          "max_proposals": 12,
+          "max_tokens": 1600,
+          "model": "openai/gpt-oss-20b",
+          "prompt_version": "semantic-discovery-v1.3",
+          "provider": "groq",
+          "retries": 0,
+          "schema_version": 1,
+          "timeout_seconds": 120
+        },
+        "error_code": "INVALID_ID",
+        "error_message": "evidence_refs contains an invalid ID",
+        "evidence_supported_proposal_count": 0,
+        "input_schema_version": 1,
+        "input_sha256": "eed69704dc99bc40a183b481e81f20da49e1bc2f6e35c75a10d9aadc2c79cc32",
+        "output_sha256": "cad7c5323ea5379e891c4a5d6bc5eb4177ff2009cb0f3c7168f34e51be8652b2",
+        "prompt_sha256": "285f993ef2d17245b5b3913bb3f78c1d099d3df6d6dec3e0cc047b3d63137e39",
+        "prompt_version": "semantic-discovery-v1.3",
+        "proposals": [],
+        "status": "invalid_response",
+        "structurally_valid_proposal_count": 0,
+        "verifications": []
+      },
+      "gated_correct": 0,
+      "gated_false_positives": 0,
+      "gated_missed": 1,
+      "gated_pairs": [],
+      "gated_unresolved": 0,
+      "ground_truth_relationships": [
+        {
+          "ground_truth_id": "GT-causal_resolved-0-2",
+          "operation_pair": [
+            "OP-d3c8d8e93237d96f",
+            "OP-7273c157691dd8ed"
+          ]
+        }
+      ],
+      "input_context_sha256": "eed69704dc99bc40a183b481e81f20da49e1bc2f6e35c75a10d9aadc2c79cc32",
+      "input_evidence_sha256": "9b39e61ded62e64a9a0b44b6b311cf8660139c414d5d0da6122c5abf27b44cb6",
+      "kind": "controlled_disambiguation",
+      "labelled_pairs": [
+        [
+          "OP-d3c8d8e93237d96f",
+          "OP-7273c157691dd8ed"
+        ]
+      ],
+      "labelled_pairs_with_exact_handoff_support": [],
+      "latency_seconds": 1.2271,
+      "missed_labelled_pairs": [
+        [
+          "OP-d3c8d8e93237d96f",
+          "OP-7273c157691dd8ed"
+        ]
+      ],
+      "missed_recovered": 0,
+      "mode": "ai_only",
+      "proposal_classifications": [],
+      "recovered_ground_truth_ids": []
+    },
+    {
+      "additional_correct": 0,
+      "additional_correct_with_exact_handoff_support": 0,
+      "additional_false_positives": 0,
+      "additional_pairs": [],
+      "additional_recovered_ground_truth_ids": [],
+      "ai_correct": 0,
+      "ai_false_positives": 0,
+      "ai_pairs": [],
+      "ambiguous_correlation_statuses": [
+        "temporal_overlap"
+      ],
+      "api_cost_usd": null,
+      "application_id": "synthetic-app-v1",
+      "baseline_correct": 0,
+      "case_id": "causal_overlap",
+      "combined_pairs": [],
+      "coverage": {
+        "ambiguous_relationships_available": 1,
+        "ambiguous_relationships_omitted": 0,
+        "context_truncated": false,
+        "observations_available": 2,
+        "observations_included": 2,
+        "observations_omitted": 0,
+        "operations_available": 2,
+        "operations_included": 2,
+        "truncation_reasons": {}
+      },
+      "deterministic_pairs": [],
+      "discovery": {
+        "config": {
+          "enabled": true,
+          "max_proposals": 12,
+          "max_tokens": 1600,
+          "model": "openai/gpt-oss-20b",
+          "prompt_version": "semantic-discovery-v1.3",
+          "provider": "groq",
+          "retries": 0,
+          "schema_version": 1,
+          "timeout_seconds": 120
+        },
+        "error_code": "INVALID_ID",
+        "error_message": "evidence_refs contains an invalid ID",
+        "evidence_supported_proposal_count": 0,
+        "input_schema_version": 1,
+        "input_sha256": "485677085a26a3ace87c62549c662e8002f8af0007da2e6cc08b01b0ee690f03",
+        "output_sha256": "ffc11316861535f670e2969798422185b33d0311be8c349043605b208b5f58ed",
+        "prompt_sha256": "9bb245057cc354ab9307d356ab5b793996ab726492e3d0d4edcbaef7b4141541",
+        "prompt_version": "semantic-discovery-v1.3",
+        "proposals": [],
+        "status": "invalid_response",
+        "structurally_valid_proposal_count": 0,
+        "verifications": []
+      },
+      "gated_correct": 0,
+      "gated_false_positives": 0,
+      "gated_missed": 0,
+      "gated_pairs": [],
+      "gated_unresolved": 0,
+      "ground_truth_relationships": [],
+      "input_context_sha256": "485677085a26a3ace87c62549c662e8002f8af0007da2e6cc08b01b0ee690f03",
+      "input_evidence_sha256": "06347606a4eb5cca989f96a9cda8c61ced94cc77d351ca7bf57908188ab8c7ca",
+      "kind": "overlap",
+      "labelled_pairs": [],
+      "labelled_pairs_with_exact_handoff_support": [],
+      "latency_seconds": 0.8052,
+      "missed_labelled_pairs": [],
+      "missed_recovered": 0,
+      "mode": "ai_only",
+      "proposal_classifications": [],
+      "recovered_ground_truth_ids": []
+    },
+    {
+      "additional_correct": 0,
+      "additional_correct_with_exact_handoff_support": 0,
+      "additional_false_positives": 0,
+      "additional_pairs": [],
+      "additional_recovered_ground_truth_ids": [],
+      "ai_correct": 0,
+      "ai_false_positives": 0,
+      "ai_pairs": [],
+      "ambiguous_correlation_statuses": [],
+      "api_cost_usd": null,
+      "application_id": "synthetic-app-v1",
+      "baseline_correct": 0,
+      "case_id": "causal_cross_principal",
+      "combined_pairs": [],
+      "coverage": {
+        "ambiguous_relationships_available": 0,
+        "ambiguous_relationships_omitted": 0,
+        "context_truncated": false,
+        "observations_available": 2,
+        "observations_included": 2,
+        "observations_omitted": 0,
+        "operations_available": 2,
+        "operations_included": 2,
+        "truncation_reasons": {}
+      },
+      "deterministic_pairs": [],
+      "discovery": {
+        "config": {
+          "enabled": true,
+          "max_proposals": 12,
+          "max_tokens": 1600,
+          "model": "openai/gpt-oss-20b",
+          "prompt_version": "semantic-discovery-v1.3",
+          "provider": "groq",
+          "retries": 0,
+          "schema_version": 1,
+          "timeout_seconds": 120
+        },
+        "error_code": "transient_http_error",
+        "error_message": "Groq returned HTTP 429",
+        "evidence_supported_proposal_count": 0,
+        "input_schema_version": 1,
+        "input_sha256": "d18f9cefec5ef89cf4afd6b5f827f95bff5ec23e3a4881d3e4f2aebf4cbf534a",
+        "output_sha256": null,
+        "prompt_sha256": "141c0448f200c4ad565c965d667d08ddaff32dabca231bccd103c803c055a679",
+        "prompt_version": "semantic-discovery-v1.3",
+        "proposals": [],
+        "status": "model_unavailable",
+        "structurally_valid_proposal_count": 0,
+        "verifications": []
+      },
+      "gated_correct": 0,
+      "gated_false_positives": 0,
+      "gated_missed": 1,
+      "gated_pairs": [],
+      "gated_unresolved": 0,
+      "ground_truth_relationships": [
+        {
+          "ground_truth_id": "GT-causal_cross_principal-0-1",
+          "operation_pair": [
+            "OP-d3e37c442428d942",
+            "OP-b60aa966d9cae3aa"
+          ]
+        }
+      ],
+      "input_context_sha256": "d18f9cefec5ef89cf4afd6b5f827f95bff5ec23e3a4881d3e4f2aebf4cbf534a",
+      "input_evidence_sha256": "5ea32f1496f1a39592b395774f482d554b8b072e6b639bf11d92ba709a703c5b",
+      "kind": "documented_cross_principal",
+      "labelled_pairs": [
+        [
+          "OP-d3e37c442428d942",
+          "OP-b60aa966d9cae3aa"
+        ]
+      ],
+      "labelled_pairs_with_exact_handoff_support": [
+        [
+          "OP-d3e37c442428d942",
+          "OP-b60aa966d9cae3aa"
+        ]
+      ],
+      "latency_seconds": 0.0674,
+      "missed_labelled_pairs": [
+        [
+          "OP-d3e37c442428d942",
+          "OP-b60aa966d9cae3aa"
+        ]
+      ],
+      "missed_recovered": 0,
+      "mode": "ai_only",
+      "proposal_classifications": [],
+      "recovered_ground_truth_ids": []
+    },
+    {
+      "additional_correct": 0,
+      "additional_correct_with_exact_handoff_support": 0,
+      "additional_false_positives": 0,
+      "additional_pairs": [],
+      "additional_recovered_ground_truth_ids": [],
+      "ai_correct": 0,
+      "ai_false_positives": 0,
+      "ai_pairs": [],
+      "ambiguous_correlation_statuses": [],
+      "api_cost_usd": null,
+      "application_id": "synthetic-app-v1",
+      "baseline_correct": 0,
+      "case_id": "causal_unrelated",
+      "combined_pairs": [
+        [
+          "OP-0891f48078512968",
+          "OP-8d2e57f1e4bdb087"
+        ]
+      ],
+      "coverage": {
+        "ambiguous_relationships_available": 0,
+        "ambiguous_relationships_omitted": 0,
+        "context_truncated": false,
+        "observations_available": 2,
+        "observations_included": 2,
+        "observations_omitted": 0,
+        "operations_available": 2,
+        "operations_included": 2,
+        "truncation_reasons": {}
+      },
+      "deterministic_pairs": [
+        [
+          "OP-0891f48078512968",
+          "OP-8d2e57f1e4bdb087"
+        ]
+      ],
+      "discovery": {
+        "config": {
+          "enabled": true,
+          "max_proposals": 12,
+          "max_tokens": 1600,
+          "model": "openai/gpt-oss-20b",
+          "prompt_version": "semantic-discovery-v1.3",
+          "provider": "groq",
+          "retries": 0,
+          "schema_version": 1,
+          "timeout_seconds": 120
+        },
+        "error_code": "transient_http_error",
+        "error_message": "Groq returned HTTP 429",
+        "evidence_supported_proposal_count": 0,
+        "input_schema_version": 1,
+        "input_sha256": "47709d9536b403f2e2c31bb6631be0989bcb928698dbfbd4e891ce992f7197c6",
+        "output_sha256": null,
+        "prompt_sha256": "48a70d43d73573ea4f0532603bc5b80cb5daf2302a8a29708bfc81655167f28b",
+        "prompt_version": "semantic-discovery-v1.3",
+        "proposals": [],
+        "status": "model_unavailable",
+        "structurally_valid_proposal_count": 0,
+        "verifications": []
+      },
+      "gated_correct": 0,
+      "gated_false_positives": 0,
+      "gated_missed": 0,
+      "gated_pairs": [],
+      "gated_unresolved": 0,
+      "ground_truth_relationships": [],
+      "input_context_sha256": "47709d9536b403f2e2c31bb6631be0989bcb928698dbfbd4e891ce992f7197c6",
+      "input_evidence_sha256": "f3acea83c491aea9262d3ffb359c47a2e23a498911d2d763eb64dace1e257ad6",
+      "kind": "unrelated_repeated_value",
+      "labelled_pairs": [],
+      "labelled_pairs_with_exact_handoff_support": [],
+      "latency_seconds": 0.0656,
+      "missed_labelled_pairs": [],
+      "missed_recovered": 0,
+      "mode": "ai_only",
+      "proposal_classifications": [],
+      "recovered_ground_truth_ids": []
+    },
+    {
+      "additional_correct": 0,
+      "additional_correct_with_exact_handoff_support": 0,
+      "additional_false_positives": 0,
+      "additional_pairs": [],
+      "additional_recovered_ground_truth_ids": [],
+      "ai_correct": 0,
+      "ai_false_positives": 0,
+      "ai_pairs": [],
+      "ambiguous_correlation_statuses": [],
+      "api_cost_usd": null,
+      "application_id": "synthetic-app-v1",
+      "baseline_correct": 0,
+      "case_id": "causal_unknown_context",
+      "combined_pairs": [],
+      "coverage": {
+        "ambiguous_relationships_available": 0,
+        "ambiguous_relationships_omitted": 0,
+        "context_truncated": false,
+        "observations_available": 2,
+        "observations_included": 2,
+        "observations_omitted": 0,
+        "operations_available": 2,
+        "operations_included": 2,
+        "truncation_reasons": {}
+      },
+      "deterministic_pairs": [],
+      "discovery": {
+        "config": {
+          "enabled": true,
+          "max_proposals": 12,
+          "max_tokens": 1600,
+          "model": "openai/gpt-oss-20b",
+          "prompt_version": "semantic-discovery-v1.3",
+          "provider": "groq",
+          "retries": 0,
+          "schema_version": 1,
+          "timeout_seconds": 120
+        },
+        "error_code": "transient_http_error",
+        "error_message": "Groq returned HTTP 429",
+        "evidence_supported_proposal_count": 0,
+        "input_schema_version": 1,
+        "input_sha256": "243eca153bf1ee399cec1c4413ff4d2dd3e4e214b00ff5b5f7790900467340e4",
+        "output_sha256": null,
+        "prompt_sha256": "e41a7b422ff480b701461ff1ecf15b74c8bb00028a37962a4f9313a6890a3422",
+        "prompt_version": "semantic-discovery-v1.3",
+        "proposals": [],
+        "status": "model_unavailable",
+        "structurally_valid_proposal_count": 0,
+        "verifications": []
+      },
+      "gated_correct": 0,
+      "gated_false_positives": 0,
+      "gated_missed": 1,
+      "gated_pairs": [],
+      "gated_unresolved": 0,
+      "ground_truth_relationships": [
+        {
+          "ground_truth_id": "GT-causal_unknown_context-0-1",
+          "operation_pair": [
+            "OP-2d1f306b92a38d13",
+            "OP-06ae0fd0a020bddf"
+          ]
+        }
+      ],
+      "input_context_sha256": "243eca153bf1ee399cec1c4413ff4d2dd3e4e214b00ff5b5f7790900467340e4",
+      "input_evidence_sha256": "ee39a1cfed3b146d86a428d004c67c78d417ac4349556c0657ced3435ffeee5c",
+      "kind": "documented_unknown_context",
+      "labelled_pairs": [
+        [
+          "OP-2d1f306b92a38d13",
+          "OP-06ae0fd0a020bddf"
+        ]
+      ],
+      "labelled_pairs_with_exact_handoff_support": [
+        [
+          "OP-2d1f306b92a38d13",
+          "OP-06ae0fd0a020bddf"
+        ]
+      ],
+      "latency_seconds": 0.0674,
+      "missed_labelled_pairs": [
+        [
+          "OP-2d1f306b92a38d13",
+          "OP-06ae0fd0a020bddf"
+        ]
+      ],
+      "missed_recovered": 0,
+      "mode": "ai_only",
+      "proposal_classifications": [],
+      "recovered_ground_truth_ids": []
+    },
+    {
+      "additional_correct": 0,
+      "additional_correct_with_exact_handoff_support": 0,
+      "additional_false_positives": 0,
+      "additional_pairs": [],
+      "additional_recovered_ground_truth_ids": [],
+      "ai_correct": 0,
+      "ai_false_positives": 0,
+      "ai_pairs": [],
+      "ambiguous_correlation_statuses": [
+        "capture_order_only"
+      ],
+      "api_cost_usd": null,
+      "application_id": "synthetic-app-v1",
+      "baseline_correct": 0,
+      "case_id": "causal_no_timing",
+      "combined_pairs": [],
+      "coverage": {
+        "ambiguous_relationships_available": 1,
+        "ambiguous_relationships_omitted": 0,
+        "context_truncated": false,
+        "observations_available": 2,
+        "observations_included": 2,
+        "observations_omitted": 0,
+        "operations_available": 2,
+        "operations_included": 2,
+        "truncation_reasons": {}
+      },
+      "deterministic_pairs": [],
+      "discovery": {
+        "config": {
+          "enabled": true,
+          "max_proposals": 12,
+          "max_tokens": 1600,
+          "model": "openai/gpt-oss-20b",
+          "prompt_version": "semantic-discovery-v1.3",
+          "provider": "groq",
+          "retries": 0,
+          "schema_version": 1,
+          "timeout_seconds": 120
+        },
+        "error_code": "transient_http_error",
+        "error_message": "Groq returned HTTP 429",
+        "evidence_supported_proposal_count": 0,
+        "input_schema_version": 1,
+        "input_sha256": "bfbe0b9e1e3f51cdbb6e23c72bca66ed5a68b1455475ea68b5646ecd77cd5b6d",
+        "output_sha256": null,
+        "prompt_sha256": "fb2021e9513762295d7a9a3fe170da436c52c9b09427bae78787b0d701d2ff56",
+        "prompt_version": "semantic-discovery-v1.3",
+        "proposals": [],
+        "status": "model_unavailable",
+        "structurally_valid_proposal_count": 0,
+        "verifications": []
+      },
+      "gated_correct": 0,
+      "gated_false_positives": 0,
+      "gated_missed": 0,
+      "gated_pairs": [],
+      "gated_unresolved": 0,
+      "ground_truth_relationships": [],
+      "input_context_sha256": "bfbe0b9e1e3f51cdbb6e23c72bca66ed5a68b1455475ea68b5646ecd77cd5b6d",
+      "input_evidence_sha256": "2eef814bd41bcc0a1271e23fcb7012ece02e713fcc9af2314492f068b97f2c7e",
+      "kind": "unknown_timing",
+      "labelled_pairs": [],
+      "labelled_pairs_with_exact_handoff_support": [],
+      "latency_seconds": 0.0656,
+      "missed_labelled_pairs": [],
+      "missed_recovered": 0,
+      "mode": "ai_only",
+      "proposal_classifications": [],
+      "recovered_ground_truth_ids": []
+    }
+  ],
+  "dataset_id": "ai-discovery-v1-4-causal-gate-synthetic",
+  "dataset_scope": "synthetic_holdout_frozen_before_provider_runs",
+  "label_manifest_sha256": "2d501171124c08c0dd819929ab64bdc8a2070cf117048dc82bcb4ac32973ed7e",
+  "metrics": {
+    "abstention_rate": null,
+    "additional_correct": 0,
+    "additional_correct_with_exact_handoff_support": 0,
+    "additional_false_positives": 0,
+    "ai_precision": null,
+    "ai_recall": 0.0,
+    "ambiguous_proposal_rate": null,
+    "api_cost_usd": null,
+    "case_count": 8,
+    "combined_precision": 0.5,
+    "combined_recall": 0.25,
+    "correct_abstention_count": 0,
+    "deterministic_precision": 0.5,
+    "deterministic_recall": 0.25,
+    "duplicate_proposal_rate": null,
+    "gated_correct": 0,
+    "gated_correct_abstention_count": 0,
+    "gated_false_positives": 0,
+    "gated_incorrect_abstention_count": 0,
+    "gated_precision": null,
+    "gated_recall": 0.0,
+    "gated_unresolved": 0,
+    "incorrect_abstention_count": 0,
+    "invalid_response_count": 4,
+    "labelled_pairs_not_proposed": 4,
+    "labelled_relationships": 4,
+    "latency_seconds": 4.0658,
+    "model_failure_count": 8,
+    "negative_case_false_positive_rate": 0.0,
+    "previously_missed_recovered": 0,
+    "provider_failure_count": 4,
+    "response_validity_rate": 0.0,
+    "true_proposals_filtered_by_gate": 0,
+    "true_proposals_retained_by_gate": 0,
+    "truncation_rate": 0.0,
+    "unsupported_proposal_rate": null,
+    "unsupported_reference_rate": null
+  },
+  "mode": "ai_only",
+  "model": "openai/gpt-oss-20b",
+  "prompt_version": "semantic-discovery-v1.3",
+  "provider": "groq",
+  "schema_version": 1,
+  "split": "causal_gate_holdout"
+}

@@ -1,0 +1,99 @@
+{
+  "case_count": 8,
+  "cases": [
+    {
+      "case_id": "causal_unique",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_competing",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_resolved",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_overlap",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_cross_principal",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/share",
+              "query/share"
+            ]
+          ],
+          "candidate_producer_count": 1,
+          "competing_explanation_count": 1,
+          "context_relation": "distinct",
+          "controlled_fixture_trace": null,
+          "evidence_level": "structural_dependency",
+          "evidence_provenance": "documented",
+          "operation_pair": [
+            "OP-d3e37c442428d942",
+            "OP-b60aa966d9cae3aa"
+          ],
+          "reason_codes": [
+            "EXACT_TEMPORAL_HANDOFF"
+          ],
+          "state": "supported",
+          "value_characterization": "uniqueness_unknown"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 1,
+      "retained_true_pairs": 1,
+      "status": "completed"
+    },
+    {
+      "case_id": "causal_unrelated",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_unknown_context",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/cursor",
+              "query/cursor"
+            ]
+          ],
+          "candidate_producer_count": 1,
+          "competing_explanation_count": 1,
+          "context_relation": "unknown",
+          "controlled_fixture_trace": null,
+          "evidence_level": "structural_dependency",
+          "evidence_provenance": "documented",
+          "operation_pair": [
+            "OP-2d1f306b92a38d13",
+            "OP-06ae0fd0a020bddf"
+          ],
+          "reason_codes": [
+            "EXACT_TEMPORAL_HANDOFF"
+          ],
+          "state": "supported",
+          "value_characterization": "uniqueness_unknown"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 1,
+      "retained_true_pairs": 1,
+      "status": "completed"
+    },
+    {
+      "case_id": "causal_no_timing",
+      "status": "no_valid_saved_proposal"
+    }
+  ],
+  "source": "saved_valid_proposals",
+  "split": "causal_gate_holdout",
+  "status_counts": {
+    "completed": 2,
+    "no_valid_saved_proposal": 6
+  }
+}

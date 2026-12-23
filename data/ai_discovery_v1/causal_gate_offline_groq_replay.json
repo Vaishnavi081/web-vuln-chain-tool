@@ -1,0 +1,42 @@
+{
+  "case_count": 8,
+  "cases": [
+    {
+      "case_id": "causal_unique",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_competing",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_resolved",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_overlap",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_cross_principal",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_unrelated",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_unknown_context",
+      "status": "no_valid_saved_proposal"
+    },
+    {
+      "case_id": "causal_no_timing",
+      "status": "no_valid_saved_proposal"
+    }
+  ],
+  "source": "saved_valid_proposals",
+  "split": "causal_gate_holdout",
+  "status_counts": {
+    "no_valid_saved_proposal": 8
+  }
+}

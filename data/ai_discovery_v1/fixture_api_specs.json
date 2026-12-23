@@ -1,0 +1,5 @@
+{
+  "fixture-spec-1": {"producer_route": "/v13/issue", "consumer_route": "/v13/redeem", "producer_location": "/ticket", "consumer_location": "json/ticket"},
+  "fixture-share-api-v1": {"producer_route": "/v14/share/create", "consumer_route": "/v14/share/open", "producer_location": "/share", "consumer_location": "query/share"},
+  "fixture-queue-api-v1": {"producer_route": "/v14/queue/start", "consumer_route": "/v14/queue/read", "producer_location": "/cursor", "consumer_location": "query/cursor"}
+}

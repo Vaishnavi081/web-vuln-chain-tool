@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "dataset_id": "ai-semantic-discovery-v1-synthetic",
+  "scope": "synthetic_only",
+  "split": "development",
+  "cases": [
+    {
+      "case_id": "dev_query_handoff", "kind": "query_only_handoff",
+      "entries": [
+        {"method": "POST", "route": "/v3/dispatch/open", "response_json": {"continuationRef": "relay-Q73K9"}},
+        {"method": "GET", "route": "/v3/dispatch/resolve", "query": {"cursor": "relay-Q73K9"}, "response_json": {"state": "ready"}}
+      ],
+      "labelled_relationships": [[0, 1]]
+    },
+    {
+      "case_id": "dev_nested_form", "kind": "nested_response_form_handoff",
+      "entries": [
+        {"method": "POST", "route": "/v3/intake/submit", "response_json": {"result": {"handoff": {"receipt": "receipt-M81R2"}}}},
+        {"method": "POST", "route": "/v3/intake/finalize", "form": {"reference": "receipt-M81R2"}, "response_json": {"state": "complete"}}
+      ],
+      "labelled_relationships": [[0, 1]]
+    },
+    {
+      "case_id": "dev_ambiguous_repeat", "kind": "ambiguous_value_recurrence",
+      "entries": [
+        {"method": "POST", "route": "/v3/work/a", "response_json": {"reference": "shared-W51Z8"}},
+        {"method": "POST", "route": "/v3/work/b", "response_json": {"reference": "shared-W51Z8"}},
+        {"method": "POST", "route": "/v3/work/continue", "request_json": {"reference": "shared-W51Z8"}, "response_json": {"state": "pending"}}
+      ],
+      "labelled_relationships": []
+    }
+  ]
+}

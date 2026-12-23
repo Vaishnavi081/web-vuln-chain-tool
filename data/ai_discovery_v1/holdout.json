@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "dataset_id": "ai-semantic-discovery-v1-synthetic",
+  "scope": "synthetic_only",
+  "split": "holdout",
+  "cases": [
+    {
+      "case_id": "holdout_three_stage", "kind": "multi_step_partial_extraction",
+      "entries": [
+        {"method": "POST", "route": "/v4/pipeline/start", "response_json": {"jobRef": "job-J38T7"}},
+        {"method": "POST", "route": "/v4/pipeline/advance", "request_json": {"jobRef": "job-J38T7"}, "response_json": {"nextMarker": "mark-R46P2"}},
+        {"method": "GET", "route": "/v4/pipeline/status", "query": {"cursor": "mark-R46P2"}, "response_json": {"state": "ready"}}
+      ],
+      "labelled_relationships": [[0, 1], [1, 2]]
+    },
+    {
+      "case_id": "holdout_unrelated", "kind": "similar_unrelated_operations",
+      "entries": [
+        {"method": "POST", "route": "/v4/catalog/create", "response_json": {"recordRef": "catalog-C27V8"}},
+        {"method": "GET", "route": "/v4/catalog/review", "query": {"reference": "different-N65L3"}, "response_json": {"state": "ready"}}
+      ],
+      "labelled_relationships": []
+    },
+    {
+      "case_id": "holdout_missing_stage", "kind": "missing_intermediate_evidence",
+      "entries": [
+        {"method": "POST", "route": "/v4/approval/submit", "response_json": {"trackingRef": "track-D19Y4"}},
+        {"method": "GET", "route": "/v4/approval/result", "query": {"receipt": "unseen-K57Q1"}, "response_json": {"state": "unknown"}}
+      ],
+      "labelled_relationships": []
+    }
+  ]
+}

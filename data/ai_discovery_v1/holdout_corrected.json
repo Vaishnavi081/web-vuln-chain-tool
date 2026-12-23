@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "dataset_id": "ai-semantic-discovery-v1-corrected-holdout",
+  "scope": "synthetic_only",
+  "split": "holdout_corrected",
+  "cases": [
+    {"case_id":"hc_known_json","kind":"familiar_dependency","entries":[
+      {"method":"POST","route":"/v7/jobs/enqueue","response_json":{"jobId":"queued-Z41R8"}},
+      {"method":"POST","route":"/v7/jobs/check","request_json":{"jobId":"queued-Z41R8"},"response_json":{"state":"ready"}}],"labelled_relationships":[[0,1]]},
+    {"case_id":"hc_query_link","kind":"unfamiliar_query_handoff","entries":[
+      {"method":"POST","route":"/v7/sequences/issue","response_json":{"continuation":{"marker":"mark-H64S9"}}},
+      {"method":"GET","route":"/v7/sequences/poll","query":{"cursor":"mark-H64S9"},"response_json":{"state":"ready"}}],"labelled_relationships":[[0,1]]},
+    {"case_id":"hc_form_link","kind":"unfamiliar_form_handoff","entries":[
+      {"method":"POST","route":"/v7/tickets/open","response_json":{"handoff":{"receipt":"receipt-P28F6"}}},
+      {"method":"POST","route":"/v7/tickets/confirm","form":{"reference":"receipt-P28F6"},"response_json":{"state":"done"}}],"labelled_relationships":[[0,1]]},
+    {"case_id":"hc_three_stage","kind":"nested_multi_operation","entries":[
+      {"method":"POST","route":"/v7/exports/start","response_json":{"job":{"id":"export-V73N4"}}},
+      {"method":"POST","route":"/v7/exports/advance","request_json":{"handle":"export-V73N4"},"response_json":{"receipt":"ready-B29C5"}},
+      {"method":"GET","route":"/v7/exports/result","query":{"ref":"ready-B29C5"},"response_json":{"state":"complete"}}],"labelled_relationships":[[0,1],[1,2]]},
+    {"case_id":"hc_ambiguous_repeat","kind":"coincidental_reuse","entries":[
+      {"method":"POST","route":"/v7/cache/a","response_json":{"reference":"shared-C61M8"}},
+      {"method":"POST","route":"/v7/cache/b","response_json":{"reference":"shared-C61M8"}},
+      {"method":"POST","route":"/v7/cache/use","request_json":{"reference":"shared-C61M8"},"response_json":{"state":"unknown"}}],"labelled_relationships":[]},
+    {"case_id":"hc_unrelated","kind":"similar_unrelated_operations","entries":[
+      {"method":"POST","route":"/v7/catalog/create","response_json":{"recordRef":"record-A17Q5"}},
+      {"method":"GET","route":"/v7/catalog/review","query":{"recordRef":"other-D82K4"},"response_json":{"state":"ready"}}],"labelled_relationships":[]},
+    {"case_id":"hc_missing_middle","kind":"missing_intermediate_operation","entries":[
+      {"method":"POST","route":"/v7/approvals/request","response_json":{"tracking":"track-U49L2"}},
+      {"method":"GET","route":"/v7/approvals/result","query":{"receipt":"receipt-X38W7"},"response_json":{"state":"unknown"}}],"labelled_relationships":[]},
+    {"case_id":"hc_timing_overlap","kind":"ambiguous_temporal_evidence","timing":[[0,2000],[1,5]],"entries":[
+      {"method":"POST","route":"/v7/ledger/prepare","response_json":{"marker":"overlap-E57T3"}},
+      {"method":"POST","route":"/v7/ledger/finish","request_json":{"marker":"overlap-E57T3"},"response_json":{"state":"unknown"}}],"labelled_relationships":[]}
+  ]
+}

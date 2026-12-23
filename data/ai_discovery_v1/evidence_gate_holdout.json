@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "dataset_id": "ai-discovery-v1-3-evidence-gate-synthetic",
+  "scope": "synthetic_holdout_frozen_before_provider_runs",
+  "split": "evidence_gate_holdout",
+  "cases": [
+    {"case_id":"gate_unique","kind":"unique_temporal_handoff","entries":[
+      {"method":"POST","route":"/v13/issue","response_json":{"ticket":"G13-unique-71"}},
+      {"method":"POST","route":"/v13/redeem","request_json":{"ticket":"G13-unique-71"}}],"labelled_relationships":[[0,1]]},
+    {"case_id":"gate_competing","kind":"indistinguishable_producers","entries":[
+      {"method":"POST","route":"/v13/a/issue","response_json":{"ticket":"G13-shared-72"}},
+      {"method":"POST","route":"/v13/b/issue","response_json":{"ticket":"G13-shared-72"}},
+      {"method":"POST","route":"/v13/redeem","request_json":{"ticket":"G13-shared-72"}}],"labelled_relationships":[]},
+    {"case_id":"gate_resolved","kind":"context_resolved_producers","contexts":[
+      {"principal_ref":"P-alpha","session_ref":"S-alpha"},
+      {"principal_ref":"P-beta","session_ref":"S-beta"},
+      {"principal_ref":"P-alpha","session_ref":"S-alpha"}],"entries":[
+      {"method":"POST","route":"/v13/a/open","response_json":{"token":"G13-shared-73"}},
+      {"method":"POST","route":"/v13/b/open","response_json":{"token":"G13-shared-73"}},
+      {"method":"POST","route":"/v13/a/close","request_json":{"token":"G13-shared-73"}}],"labelled_relationships":[[0,2]]},
+    {"case_id":"gate_overlap","kind":"overlapping_requests","timing":[[0,2400],[1,5]],"entries":[
+      {"method":"POST","route":"/v13/prepare","response_json":{"token":"G13-overlap-74"}},
+      {"method":"POST","route":"/v13/finish","request_json":{"token":"G13-overlap-74"}}],"labelled_relationships":[]},
+    {"case_id":"gate_cross_principal","kind":"legitimate_cross_principal","contexts":[
+      {"principal_ref":"P-owner","session_ref":"S-owner"},
+      {"principal_ref":"P-guest","session_ref":"S-guest"}],"entries":[
+      {"method":"POST","route":"/v13/share","response_json":{"share":"G13-handoff-75"}},
+      {"method":"GET","route":"/v13/accept","query":{"share":"G13-handoff-75"}}],"labelled_relationships":[[0,1]]},
+    {"case_id":"gate_repeated_unrelated","kind":"repeated_value_without_dependency","entries":[
+      {"method":"POST","route":"/v13/status","response_json":{"status":"G13-common-76"}},
+      {"method":"POST","route":"/v13/search","request_json":{"status":"G13-common-76"}}],"labelled_relationships":[]},
+    {"case_id":"gate_unknown_context","kind":"unknown_context","contexts":[{},{}],"entries":[
+      {"method":"POST","route":"/v13/queue/start","response_json":{"cursor":"G13-cursor-77"}},
+      {"method":"GET","route":"/v13/queue/read","query":{"cursor":"G13-cursor-77"}}],"labelled_relationships":[[0,1]]},
+    {"case_id":"gate_missing_timing","kind":"timing_unknown","omit_timing":[0],"entries":[
+      {"method":"POST","route":"/v13/archive","response_json":{"ref":"G13-archive-78"}},
+      {"method":"POST","route":"/v13/fetch","request_json":{"ref":"G13-archive-78"}}],"labelled_relationships":[]}
+  ]
+}

@@ -1,0 +1,284 @@
+{
+  "case_count": 8,
+  "cases": [
+    {
+      "case_id": "causal_unique",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/key",
+              "json/key"
+            ]
+          ],
+          "candidate_producer_count": 1,
+          "competing_explanation_count": 1,
+          "context_relation": "unknown",
+          "controlled_fixture_trace": {
+            "baseline_observation": {
+              "ok": true
+            },
+            "fixture": "resource_lookup",
+            "input_varied": true,
+            "varied_observation": {
+              "ok": false
+            }
+          },
+          "evidence_level": "causal_dependency",
+          "evidence_provenance": "controlled",
+          "operation_pair": [
+            "OP-21352dd65325fcdb",
+            "OP-789b96ae211cc012"
+          ],
+          "reason_codes": [
+            "EXACT_TEMPORAL_HANDOFF"
+          ],
+          "state": "supported",
+          "value_characterization": "uniqueness_unknown"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 1,
+      "retained_true_pairs": 1,
+      "status": "completed"
+    },
+    {
+      "case_id": "causal_competing",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/ref",
+              "json/ref"
+            ]
+          ],
+          "candidate_producer_count": 2,
+          "competing_explanation_count": 1,
+          "context_relation": "unknown",
+          "controlled_fixture_trace": null,
+          "evidence_level": "temporal_handoff",
+          "evidence_provenance": null,
+          "operation_pair": [
+            "OP-d3c8d8e93237d96f",
+            "OP-9c412222d9516b06"
+          ],
+          "reason_codes": [
+            "COMPETING_PRODUCERS"
+          ],
+          "state": "unresolved",
+          "value_characterization": "repeated_in_capture"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 0,
+      "retained_true_pairs": 0,
+      "status": "completed"
+    },
+    {
+      "case_id": "causal_resolved",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/ref",
+              "json/ref"
+            ]
+          ],
+          "candidate_producer_count": 2,
+          "competing_explanation_count": 1,
+          "context_relation": "shared",
+          "controlled_fixture_trace": {
+            "baseline_observation": {
+              "ok": true
+            },
+            "fixture": "resource_lookup",
+            "input_varied": true,
+            "varied_observation": {
+              "ok": false
+            }
+          },
+          "evidence_level": "causal_dependency",
+          "evidence_provenance": "controlled",
+          "operation_pair": [
+            "OP-d3c8d8e93237d96f",
+            "OP-7273c157691dd8ed"
+          ],
+          "reason_codes": [
+            "EXACT_TEMPORAL_HANDOFF"
+          ],
+          "state": "supported",
+          "value_characterization": "repeated_in_capture"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 1,
+      "retained_true_pairs": 1,
+      "status": "completed"
+    },
+    {
+      "case_id": "causal_overlap",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/ref",
+              "json/ref"
+            ]
+          ],
+          "candidate_producer_count": 1,
+          "competing_explanation_count": 1,
+          "context_relation": "unknown",
+          "controlled_fixture_trace": null,
+          "evidence_level": "value_recurrence",
+          "evidence_provenance": null,
+          "operation_pair": [
+            "OP-fe7c0ff79224001a",
+            "OP-edefc9453a71a144"
+          ],
+          "reason_codes": [
+            "TEMPORAL_OVERLAP_OR_REVERSE"
+          ],
+          "state": "unresolved",
+          "value_characterization": "uniqueness_unknown"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 0,
+      "retained_true_pairs": 0,
+      "status": "completed"
+    },
+    {
+      "case_id": "causal_cross_principal",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/share",
+              "query/share"
+            ]
+          ],
+          "candidate_producer_count": 1,
+          "competing_explanation_count": 1,
+          "context_relation": "distinct",
+          "controlled_fixture_trace": null,
+          "evidence_level": "structural_dependency",
+          "evidence_provenance": "documented",
+          "operation_pair": [
+            "OP-d3e37c442428d942",
+            "OP-b60aa966d9cae3aa"
+          ],
+          "reason_codes": [
+            "EXACT_TEMPORAL_HANDOFF"
+          ],
+          "state": "supported",
+          "value_characterization": "uniqueness_unknown"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 1,
+      "retained_true_pairs": 1,
+      "status": "completed"
+    },
+    {
+      "case_id": "causal_unrelated",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/status",
+              "json/status"
+            ]
+          ],
+          "candidate_producer_count": 1,
+          "competing_explanation_count": 1,
+          "context_relation": "unknown",
+          "controlled_fixture_trace": null,
+          "evidence_level": "temporal_handoff",
+          "evidence_provenance": null,
+          "operation_pair": [
+            "OP-0891f48078512968",
+            "OP-8d2e57f1e4bdb087"
+          ],
+          "reason_codes": [
+            "NO_INDEPENDENT_DEPENDENCY_EVIDENCE"
+          ],
+          "state": "unresolved",
+          "value_characterization": "uniqueness_unknown"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 0,
+      "retained_true_pairs": 0,
+      "status": "completed"
+    },
+    {
+      "case_id": "causal_unknown_context",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/cursor",
+              "query/cursor"
+            ]
+          ],
+          "candidate_producer_count": 1,
+          "competing_explanation_count": 1,
+          "context_relation": "unknown",
+          "controlled_fixture_trace": null,
+          "evidence_level": "structural_dependency",
+          "evidence_provenance": "documented",
+          "operation_pair": [
+            "OP-2d1f306b92a38d13",
+            "OP-06ae0fd0a020bddf"
+          ],
+          "reason_codes": [
+            "EXACT_TEMPORAL_HANDOFF"
+          ],
+          "state": "supported",
+          "value_characterization": "uniqueness_unknown"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 1,
+      "retained_true_pairs": 1,
+      "status": "completed"
+    },
+    {
+      "case_id": "causal_no_timing",
+      "decisions": [
+        {
+          "candidate_location_pairs": [
+            [
+              "/ref",
+              "json/ref"
+            ]
+          ],
+          "candidate_producer_count": 1,
+          "competing_explanation_count": 1,
+          "context_relation": "unknown",
+          "controlled_fixture_trace": null,
+          "evidence_level": "value_recurrence",
+          "evidence_provenance": null,
+          "operation_pair": [
+            "OP-08b815d6cb02f7b1",
+            "OP-5e7d1519b712086a"
+          ],
+          "reason_codes": [
+            "TIMING_UNKNOWN"
+          ],
+          "state": "unresolved",
+          "value_characterization": "uniqueness_unknown"
+        }
+      ],
+      "false_positives": 0,
+      "labelled_pairs": 0,
+      "retained_true_pairs": 0,
+      "status": "completed"
+    }
+  ],
+  "source": "fixed_fixture_proposals",
+  "split": "causal_gate_holdout",
+  "status_counts": {
+    "completed": 8
+  }
+}

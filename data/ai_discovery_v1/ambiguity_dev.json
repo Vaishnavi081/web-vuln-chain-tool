@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "dataset_id": "ai-discovery-v1-2-ambiguity-synthetic",
+  "scope": "synthetic_only",
+  "split": "ambiguity_dev",
+  "cases": [
+    {"case_id":"amb_two_producers","kind":"ambiguous_reuse","entries":[
+      {"method":"POST","route":"/v8/a/issue","response_json":{"ref":"shared-Q54B7"}},
+      {"method":"POST","route":"/v8/b/issue","response_json":{"ref":"shared-Q54B7"}},
+      {"method":"POST","route":"/v8/consume","request_json":{"ref":"shared-Q54B7"}}],"labelled_relationships":[]},
+    {"case_id":"amb_overlap","kind":"temporal_overlap","timing":[[0,2000],[1,5]],"entries":[
+      {"method":"POST","route":"/v8/work/prepare","response_json":{"ref":"overlap-M73J5"}},
+      {"method":"POST","route":"/v8/work/finish","request_json":{"ref":"overlap-M73J5"}}],"labelled_relationships":[]},
+    {"case_id":"amb_missing_timing","kind":"capture_order_only","timing":[[0,5],[1,5]],"omit_timing":[0],"entries":[
+      {"method":"POST","route":"/v8/reports/create","response_json":{"ref":"report-K29S6"}},
+      {"method":"POST","route":"/v8/reports/read","request_json":{"ref":"report-K29S6"}}],"labelled_relationships":[]},
+    {"case_id":"amb_distinct_context","kind":"cross_principal_legitimate_handoff","contexts":[
+      {"principal_ref":"P-owner","session_ref":"S-owner"},
+      {"principal_ref":"P-reader","session_ref":"S-reader"}],"entries":[
+      {"method":"POST","route":"/v8/shares/create","response_json":{"shareRef":"share-R84T2"}},
+      {"method":"GET","route":"/v8/shares/open","query":{"ref":"share-R84T2"}}],"labelled_relationships":[[0,1]]},
+    {"case_id":"amb_unknown_context","kind":"unknown_principal_handoff","contexts":[
+      {},{}],"entries":[
+      {"method":"POST","route":"/v8/queues/start","response_json":{"cursor":"queue-Z62W3"}},
+      {"method":"GET","route":"/v8/queues/status","query":{"cursor":"queue-Z62W3"}}],"labelled_relationships":[[0,1]]},
+    {"case_id":"amb_negative_context","kind":"distinct_principal_unrelated","contexts":[
+      {"principal_ref":"P-a","session_ref":"S-a"},
+      {"principal_ref":"P-b","session_ref":"S-b"}],"entries":[
+      {"method":"POST","route":"/v8/items/create","response_json":{"ref":"item-A91H4"}},
+      {"method":"GET","route":"/v8/items/review","query":{"ref":"other-B38F7"}}],"labelled_relationships":[]}
+  ]
+}

@@ -23,6 +23,20 @@ schema version.
 | [research/case-studies/](research/case-studies/) | Maine, Massachusetts, Swagger and ReDoc. Each case keeps its scripts, inputs and resulting evidence together. |
 | [research/experiments/](research/experiments/) | Blinded comparisons and evidence-fusion experiments, grouped by run. |
 | [reports/scans/](reports/scans/), [reports/literature/](reports/literature/), [reports/report_contents/](reports/report_contents/) | Standalone CLI reports, literature surveys, and project report and presentation sources. |
+| [ai/](ai/) | Opt-in Phase 10 Gemini/Groq semantic discovery over sanitized operation evidence. See [docs/ai-integration-v1.md](docs/ai-integration-v1.md). |
+
+The separate Phase 11 synthetic discovery comparison is documented in
+[docs/ai-semantic-discovery-v1.md](docs/ai-semantic-discovery-v1.md).
+The corrected input holdout is summarized in
+[docs/ai-discovery-v1-1-evaluation.md](docs/ai-discovery-v1-1-evaluation.md).
+The ambiguity and abstention experiment is in
+[docs/ai-discovery-v1-2-ambiguity.md](docs/ai-discovery-v1-2-ambiguity.md).
+The Phase 11.3 evidence gate and frozen holdout are in
+[docs/ai-discovery-v1-3-evidence-gate.md](docs/ai-discovery-v1-3-evidence-gate.md).
+The Phase 11.4 evidence levels, local causal fixture, and fresh holdout are in
+[docs/ai-discovery-v1-4-causal-gate.md](docs/ai-discovery-v1-4-causal-gate.md).
+The Phase 11.5 provider failure diagnosis and offline evidence-gate replay are in
+[docs/ai-discovery-v1-5-reliability-diagnosis.md](docs/ai-discovery-v1-5-reliability-diagnosis.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 
