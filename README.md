@@ -73,6 +73,9 @@ fixture, is documented in
 [docs/live-candidate-discovery-evaluation-v2.md](docs/live-candidate-discovery-evaluation-v2.md).
 The follow-up directional ground-truth design and its separate scorer are in
 [docs/privilege-semantic-directional-evaluation-v3.md](docs/privilege-semantic-directional-evaluation-v3.md).
+V3 reports both ordered-direction and per-case metrics. Its paired Gemini
+AI-only/RAG runner and sanitized, hash-locked review bundle are linked from the
+same document. The bundle is prepared, with no new Gemini request sent yet.
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

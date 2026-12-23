@@ -244,12 +244,12 @@
           "evidence_refs": [],
           "from_route": "/workspaces/records",
           "label": "unknown",
-          "to_route": "/vault/records/{record_key}"
+          "to_route": "/vault/records/sample"
         },
         {
           "basis": "scanner observed route and form metadata, but no recorded producer-consumer dependency in this direction",
           "evidence_refs": [],
-          "from_route": "/vault/records/{record_key}",
+          "from_route": "/vault/records/sample",
           "label": "unknown",
           "to_route": "/workspaces/records"
         }
