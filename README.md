@@ -99,9 +99,12 @@ The earlier candidate replay remains available as historical evidence in
 [docs/generic-interaction-evidence-candidate-replay-v1.md](docs/generic-interaction-evidence-candidate-replay-v1.md).
 The standard `--har` CLI input now also runs profile-independent passive
 candidate analysis and includes provenance, typed value-flow links, unresolved
-evidence, and a no-dispatch boundary in the regular JSON report. The report
-integration is described in
-[docs/passive-har-cli-report-v1.md](docs/passive-har-cli-report-v1.md).
+evidence, and a no-dispatch boundary in the regular JSON report. Exported
+reports replace matching concrete HAR paths with normalized route templates,
+including matching request-ledger paths. The report integration is described in
+[docs/passive-har-cli-report-v1.md](docs/passive-har-cli-report-v1.md). A bounded
+loopback run with scanner, HAR, and profile-driven validation is recorded in
+[docs/passive-har-live-cli-integration-v1.md](docs/passive-har-live-cli-integration-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 
@@ -1046,7 +1049,9 @@ The current layer mapping and claim boundaries are documented in
 HAR and OpenAPI files can add passive route hints. HAR entries from a different
 origin are ignored, and request values, cookies, authorization headers, and
 bodies are not retained. Imported artifacts do not cause requests by
-themselves. For example:
+themselves. Exported reports template identifier-shaped HAR path segments when
+matching route evidence is available. This reduces accidental disclosure, but
+it cannot recognize every arbitrary secret value. For example:
 
     ./.venv/bin/python main.py http://127.0.0.1:3000 --profile juice-shop \
       --openapi api.yaml --har browser-traffic.har --output scan-report.json

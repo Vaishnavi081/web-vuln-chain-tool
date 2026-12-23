@@ -5,7 +5,9 @@ import json
 
 import main
 from main import build_parser, write_private_report
+from normalize.imported_specs import import_har
 from web_chain_cli.passive_har_discovery import analyze_har_inputs
+from web_chain_cli.passive_har_discovery import redact_har_routes_in_report
 
 
 def test_cli_har_input_report_explains_value_flow_and_unresolved_evidence(tmp_path):
@@ -62,7 +64,12 @@ def test_cli_har_input_report_explains_value_flow_and_unresolved_evidence(tmp_pa
     full_report = {
         "mode": "automated_live_pipeline",
         "passive_har_candidate_discovery": report,
+        "request_ledger_preview": [
+            f"GET {target}/exports/download/ticket-Z91B9876"
+        ],
     }
+    route_hints, _ = import_har(artifact, target)
+    full_report = redact_har_routes_in_report(full_report, route_hints, report)
     write_private_report(str(destination), full_report)
     persisted = json.loads(destination.read_text())
     report = persisted["passive_har_candidate_discovery"]
@@ -99,6 +106,10 @@ def test_cli_har_input_report_explains_value_flow_and_unresolved_evidence(tmp_pa
     assert source["interaction_links"][0]["evidence_kind"] == "observed_value_flow"
     assert all(item["source"] == "har" for item in source["observations"])
     assert reference not in json.dumps(report, sort_keys=True)
+    assert "ticket-Z91B9876" not in json.dumps(persisted, sort_keys=True)
+    assert persisted["request_ledger_preview"] == [
+        f"GET {target}/exports/download/{{opaque}}"
+    ]
 
 
 def test_main_cli_embeds_passive_har_report_without_sending_candidate_to_validator(
@@ -219,4 +230,9 @@ def test_main_cli_embeds_passive_har_report_without_sending_candidate_to_validat
     assert passive["validation_requests_dispatched"] == 0
     assert validator_inputs == []
     assert report["validation_control"]["events"] == []
-    assert reference not in json.dumps(passive)
+    serialized_report = json.dumps(report)
+    assert reference not in serialized_report
+    assert any(
+        item["source"] == "har" and "/exports/download/{opaque}" in item["value"]
+        for item in report["findings"]
+    )

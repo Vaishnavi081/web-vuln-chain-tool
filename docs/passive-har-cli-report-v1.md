@@ -12,8 +12,15 @@ The section contains the source file name and SHA-256, normalized observation
 and operation provenance, typed interaction links, candidate role bindings,
 trigger evidence, reason codes, unresolved prerequisites, resource-identity
 assessment, and validation eligibility. Raw request and response bodies and
-matched values are not copied into this section. The existing general route
-hint section may retain concrete path segments from an imported HAR.
+matched values are not copied into this section. In the exported report,
+concrete HAR routes are replaced with their normalized route templates when
+normalization identifies dynamic path segments. The in-memory route hints
+remain unchanged for the live pipeline. The report sanitizer also applies a
+normalized HAR route template to matching concrete paths elsewhere in the
+report, including request-ledger routes. Redaction depends on usable template
+evidence or identifier-shaped segments and cannot identify every possible
+secret string. A combined scanner, HAR, and profile run is recorded in
+[passive-har-live-cli-integration-v1.md](passive-har-live-cli-integration-v1.md).
 
 Each HAR is analyzed independently. Interactions are not correlated across
 separate input files. Candidate analysis does not consume application
@@ -52,8 +59,8 @@ separate from validation.
 [`tests/test_cli_passive_har_report.py`](../tests/test_cli_passive_har_report.py)
 checks the parser's ordinary `--har` input, `main` report assembly, shared
 passive candidate API, JSON report writer, provenance and uncertainty fields,
-and the zero-dispatch boundary. The passive candidate section does not include
-the matched ticket value.
+the zero-dispatch boundary, and replacement of a correlated ticket path in the
+normal report.
 
 This is product-path integration for a supplied HAR. It does not make the
 existing scanner CLI execute application workflows, authenticate principals,

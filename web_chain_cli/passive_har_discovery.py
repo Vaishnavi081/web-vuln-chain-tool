@@ -5,9 +5,30 @@ from __future__ import annotations
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
+import re
+from urllib.parse import urlsplit, urlunsplit
 
 from evidence.candidates import CandidateProposal, analyze_passive_candidates
 from evidence.passive_dependencies import infer_passive_dependencies_from_har
+
+
+_VALUE_LIKE_SEGMENT = re.compile(r"(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9_-]{8,}\Z")
+_TEMPLATE_VARIABLE = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}")
+
+
+def _safe_report_route(route: str) -> str:
+    """Keep route structure while templating identifier-shaped path values."""
+    segments = route.split("/")
+    return "/".join(
+        "{redacted}"
+        if (
+            len(segment) >= 24
+            or (segment.isdigit() and len(segment) >= 5)
+            or _VALUE_LIKE_SEGMENT.fullmatch(segment)
+        )
+        else segment
+        for segment in segments
+    )
 
 
 def _candidate_report(candidate: CandidateProposal, inventory) -> dict:
@@ -20,7 +41,7 @@ def _candidate_report(candidate: CandidateProposal, inventory) -> dict:
                 "role": role,
                 "operation_id": operation_id,
                 "method": operation.method,
-                "route_template": operation.route_template,
+                "route_template": _safe_report_route(operation.route_template),
                 "origin": operation.origin,
             }
         )
@@ -70,13 +91,18 @@ def analyze_har_inputs(paths, target_url: str) -> dict:
                 "origin_filter": "exact_target_origin",
                 "observation_count": len(passive.inventory.observations),
                 "operation_count": len(passive.inventory.operations),
+                "route_templates_by_source_reference": {
+                    item.source_reference: _safe_report_route(item.route_template)
+                    for item in passive.inventory.observations
+                    if item.source_reference and item.route_template
+                },
                 "observations": [
                     {
                         "observation_id": item.observation_id,
                         "source_reference": item.source_reference,
                         "source": item.source,
                         "observation_mode": item.observation_mode,
-                        "route_template": item.route_template,
+                        "route_template": _safe_report_route(item.route_template),
                         "method": item.method,
                         "request_fields": list(item.request_fields),
                         "response_fields": list(item.response_fields),
@@ -116,3 +142,71 @@ def analyze_har_inputs(paths, target_url: str) -> dict:
         "validation_requests_dispatched": 0,
         "validation_boundary": "passive_har_candidates_are_not_connected_to_validation",
     }
+
+
+def redact_har_routes_in_report(report: dict, route_hints, passive_report: dict) -> dict:
+    """Replace concrete HAR routes with normalized templates in report output.
+
+    The live in-memory findings stay untouched. Report strings that contain an
+    imported concrete HAR URL are rewritten only when the normalized HAR
+    observation supplies a different route template.
+    """
+    templates_by_reference = {
+        reference: template
+        for artifact in passive_report.get("artifacts", [])
+        for reference, template in artifact.get(
+            "route_templates_by_source_reference", {}
+        ).items()
+        if isinstance(reference, str) and isinstance(template, str)
+    }
+    replacements = {}
+    route_patterns = []
+    for finding in route_hints:
+        reference = finding.get("finding_id")
+        template = templates_by_reference.get(reference)
+        concrete = finding.get("value")
+        if not template or not isinstance(concrete, str):
+            continue
+        parsed = urlsplit(concrete)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.path == template:
+            continue
+        safe = urlunsplit((parsed.scheme, parsed.netloc, template, "", ""))
+        replacements[concrete] = safe
+        replacements[parsed.path] = template
+        route_parts = []
+        cursor = 0
+        for variable in _TEMPLATE_VARIABLE.finditer(template):
+            route_parts.append(re.escape(template[cursor:variable.start()]))
+            route_parts.append(r"[^/?#\s\"'<>]+")
+            cursor = variable.end()
+        route_parts.append(re.escape(template[cursor:]))
+        route_pattern = "".join(route_parts)
+        # Match both the imported route and other concrete identifiers at the
+        # same templated route, including URLs recorded by later validation.
+        origin_pattern = re.escape(f"{parsed.scheme}://{parsed.netloc}")
+        route_patterns.append((re.compile(
+            rf"(?<![A-Za-z0-9._~:/-])(?P<origin>{origin_pattern})?"
+            rf"(?P<route>{route_pattern})(?=$|[/?#\s\"'<>])"
+        ), template))
+    ordered = sorted(replacements.items(), key=lambda item: len(item[0]), reverse=True)
+    unique_route_patterns = list(dict.fromkeys(route_patterns))
+
+    def sanitize(value):
+        if isinstance(value, str):
+            for concrete, safe in ordered:
+                value = value.replace(concrete, safe)
+            for pattern, template in unique_route_patterns:
+                value = pattern.sub(
+                    lambda match: (match.group("origin") or "") + template,
+                    value,
+                )
+            return value
+        if isinstance(value, list):
+            return [sanitize(item) for item in value]
+        if isinstance(value, tuple):
+            return tuple(sanitize(item) for item in value)
+        if isinstance(value, dict):
+            return {sanitize(key): sanitize(item) for key, item in value.items()}
+        return value
+
+    return sanitize(report)

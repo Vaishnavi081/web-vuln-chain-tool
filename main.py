@@ -51,7 +51,10 @@ from web_chain_cli.live_review import (
 )
 from reasoning.guidance import retrieve_guidance
 from reasoning.proposals import finding_first_proposals, attach_planner_context
-from web_chain_cli.passive_har_discovery import analyze_har_inputs
+from web_chain_cli.passive_har_discovery import (
+    analyze_har_inputs,
+    redact_har_routes_in_report,
+)
 
 DISCLAIMER_BANNER = """
 ======================================================================
@@ -1368,6 +1371,10 @@ def main(argv=None):
                     for c in confirmed
                 ],
             })
+        if passive_har_candidate_discovery is not None:
+            report_data = redact_har_routes_in_report(
+                report_data, imported_route_hints, passive_har_candidate_discovery
+            )
         try:
             write_private_report(args.output, report_data)
             print(f"\n[✓] Exported JSON report to: {args.output}")
