@@ -126,6 +126,11 @@ def _reference_value(value: object) -> str | None:
     return value
 
 
+def reference_value_eligibility(value: object) -> str:
+    """Report whether the current reference-shape filter accepts a value."""
+    return "supported" if _reference_value(value) is not None else "excluded"
+
+
 def _json_pointer_part(value: str) -> str:
     return value.replace("~", "~0").replace("/", "~1")
 

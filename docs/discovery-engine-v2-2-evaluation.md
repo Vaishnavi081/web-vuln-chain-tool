@@ -26,4 +26,12 @@ Positive dependencies use HAR `startedDateTime` and `time` under the trust bound
 
 The report is an exploratory result on synthetic cases. It must not be described as independently collected application performance, vulnerability accuracy, or proof that a workflow is security-relevant.
 
+## v2.2 result and observed coverage gap
+
+The development split recovered 3 of 3 labelled dependencies with no false positives. The synthetic holdout recovered 8 of 9 labelled dependencies with no false positives. Fourteen of fifteen holdout correlation-status and workflow-length labels matched. The single missed edge is the five-digit numeric handoff from a JSON integer response to a URL path.
+
+The format probes found an input-type inconsistency. A five-digit JSON integer is accepted by the integer branch of the current filter, while the same five digits as a string fail the six-character string pattern. The holdout path therefore remains uncorrelated. This result is recorded without broadening the matcher.
+
+The traces also confirm current extraction gaps for values carried only in query parameters, URL-encoded bodies, XML responses, and plain-text responses. These are coverage findings, separate from candidate precision and ambiguity handling.
+
 The syntax probes are a separate frozen inventory in `data/discovery_engine_v2_2/identifier_format_probes.json`. They measure acceptance by the existing value-shape filter without adding accepted formats. Their expected classifications include five-digit numeric strings so the evaluation can check consistency with the filter's five-digit numeric-integer behavior. Trace-level outcomes separately show when an accepted shape is ambiguous or occurs in a location the extractor does not inspect.

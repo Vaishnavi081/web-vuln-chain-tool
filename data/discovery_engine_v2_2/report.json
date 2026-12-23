@@ -1,0 +1,956 @@
+{
+  "dataset_id": "discovery-engine-v2.2-synthetic-workflow-suite",
+  "dataset_scope": "synthetic_only",
+  "holdout_protocol": "cases_and_labels_frozen_before_v2_2_evaluator",
+  "identifier_format_coverage": {
+    "ambiguous_trace_formats": [
+      "mixed_alphanumeric"
+    ],
+    "excluded_probe_formats": [
+      "letters_only_short",
+      "letters_only_uuid",
+      "numeric_integer_four_digits",
+      "numeric_string_five_digits",
+      "numeric_string_four_digits",
+      "over_length_mixed",
+      "punctuated_mixed",
+      "short_opaque"
+    ],
+    "input_location_outcomes": {
+      "json_body": {
+        "actual_correlation_status_counts": {
+          "ambiguous_multiple_consumers": 1,
+          "ambiguous_multiple_producers": 1,
+          "no_correlation": 2,
+          "unique_temporal_recurrence": 6
+        },
+        "case_count": 8
+      },
+      "nested_json": {
+        "actual_correlation_status_counts": {
+          "unique_temporal_recurrence": 1
+        },
+        "case_count": 1
+      },
+      "path_segment": {
+        "actual_correlation_status_counts": {
+          "ambiguous_multiple_producers_and_consumers": 1,
+          "no_correlation": 3,
+          "unique_temporal_recurrence": 6
+        },
+        "case_count": 7
+      },
+      "plain_text_response_to_path": {
+        "actual_correlation_status_counts": {
+          "no_correlation": 1
+        },
+        "case_count": 1
+      },
+      "query_parameter": {
+        "actual_correlation_status_counts": {
+          "no_correlation": 1
+        },
+        "case_count": 1
+      },
+      "urlencoded_form": {
+        "actual_correlation_status_counts": {
+          "no_correlation": 1
+        },
+        "case_count": 1
+      },
+      "xml_response": {
+        "actual_correlation_status_counts": {
+          "no_correlation": 1
+        },
+        "case_count": 1
+      }
+    },
+    "no_correlation_trace_formats": [
+      "letters_only_hex_uuid",
+      "mixed_alphanumeric",
+      "numeric_five_plus",
+      "numeric_four",
+      "punctuated_mixed",
+      "short_opaque"
+    ],
+    "probe_count": 13,
+    "probe_match_count": 12,
+    "probe_mismatches": [
+      {
+        "actual_syntax": "excluded",
+        "expected_syntax": "supported",
+        "format": "numeric_string_five_digits"
+      }
+    ],
+    "probe_results": [
+      {
+        "actual_syntax": "supported",
+        "expected_syntax": "supported",
+        "format": "minimum_length_mixed",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "supported",
+        "expected_syntax": "supported",
+        "format": "uppercase_mixed",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "supported",
+        "expected_syntax": "supported",
+        "format": "standard_uuid_with_hex_digits",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "excluded",
+        "expected_syntax": "supported",
+        "format": "numeric_string_five_digits",
+        "matches_expected": false
+      },
+      {
+        "actual_syntax": "supported",
+        "expected_syntax": "supported",
+        "format": "numeric_integer_five_digits",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "supported",
+        "expected_syntax": "supported",
+        "format": "underscore_mixed",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "excluded",
+        "expected_syntax": "excluded",
+        "format": "short_opaque",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "excluded",
+        "expected_syntax": "excluded",
+        "format": "letters_only_short",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "excluded",
+        "expected_syntax": "excluded",
+        "format": "letters_only_uuid",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "excluded",
+        "expected_syntax": "excluded",
+        "format": "numeric_string_four_digits",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "excluded",
+        "expected_syntax": "excluded",
+        "format": "numeric_integer_four_digits",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "excluded",
+        "expected_syntax": "excluded",
+        "format": "punctuated_mixed",
+        "matches_expected": true
+      },
+      {
+        "actual_syntax": "excluded",
+        "expected_syntax": "excluded",
+        "format": "over_length_mixed",
+        "matches_expected": true
+      }
+    ],
+    "probe_set_id": "discovery-engine-v2.2-reference-format-probes",
+    "supported_probe_formats": [
+      "minimum_length_mixed",
+      "numeric_integer_five_digits",
+      "standard_uuid_with_hex_digits",
+      "underscore_mixed",
+      "uppercase_mixed"
+    ],
+    "trace_format_outcomes": {
+      "letters_only_hex_uuid": {
+        "actual_correlation_status_counts": {
+          "no_correlation": 1
+        },
+        "case_count": 1,
+        "expected_syntax_classes": [
+          "excluded"
+        ],
+        "input_locations": [
+          "json_body"
+        ]
+      },
+      "mixed_alphanumeric": {
+        "actual_correlation_status_counts": {
+          "ambiguous_multiple_consumers": 1,
+          "ambiguous_multiple_producers": 1,
+          "ambiguous_multiple_producers_and_consumers": 1,
+          "no_correlation": 4,
+          "unique_temporal_recurrence": 12
+        },
+        "case_count": 14,
+        "expected_syntax_classes": [
+          "supported"
+        ],
+        "input_locations": [
+          "json_body",
+          "nested_json",
+          "path_segment",
+          "plain_text_response_to_path",
+          "query_parameter",
+          "urlencoded_form",
+          "xml_response"
+        ]
+      },
+      "numeric_five_plus": {
+        "actual_correlation_status_counts": {
+          "no_correlation": 1
+        },
+        "case_count": 1,
+        "expected_syntax_classes": [
+          "supported"
+        ],
+        "input_locations": [
+          "path_segment"
+        ]
+      },
+      "numeric_four": {
+        "actual_correlation_status_counts": {
+          "no_correlation": 1
+        },
+        "case_count": 1,
+        "expected_syntax_classes": [
+          "excluded"
+        ],
+        "input_locations": [
+          "path_segment"
+        ]
+      },
+      "punctuated_mixed": {
+        "actual_correlation_status_counts": {
+          "no_correlation": 1
+        },
+        "case_count": 1,
+        "expected_syntax_classes": [
+          "excluded"
+        ],
+        "input_locations": [
+          "path_segment"
+        ]
+      },
+      "short_opaque": {
+        "actual_correlation_status_counts": {
+          "no_correlation": 1
+        },
+        "case_count": 1,
+        "expected_syntax_classes": [
+          "excluded"
+        ],
+        "input_locations": [
+          "json_body"
+        ]
+      },
+      "standard_uuid_mixed_hex": {
+        "actual_correlation_status_counts": {
+          "unique_temporal_recurrence": 1
+        },
+        "case_count": 1,
+        "expected_syntax_classes": [
+          "supported"
+        ],
+        "input_locations": [
+          "json_body"
+        ]
+      }
+    }
+  },
+  "independently_collected_authorized_traces": 0,
+  "interpretation": "This synthetic suite measures selected workflow and extraction behaviors. It does not estimate performance on deployed applications or establish security impact.",
+  "report_id": "discovery-engine-v2.2-synthetic-passive-workflow-evaluation",
+  "schema_version": 1,
+  "splits": {
+    "development": {
+      "all_resource_identity_claims_absent": true,
+      "case_count": 4,
+      "cases": [
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence",
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 3,
+          "case_id": "nested_json_chain_with_background",
+          "correct_dependency_candidate_count": 2,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0002",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "DC-616b9050095cec99",
+              "interpretation": "producer_consumer_dependency_candidate",
+              "producer_finding_id": "HAR-0000",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-4d6ca535535cbb32"
+            },
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0003",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "DC-fc1de9744415d94e",
+              "interpretation": "resource_reference_candidate",
+              "producer_finding_id": "HAR-0002",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-75b1f3d8c6aebdb5"
+            }
+          ],
+          "dimensions": [
+            "background_request",
+            "nested_json",
+            "three_operation_chain"
+          ],
+          "expected_correlation_statuses": [
+            "unique_temporal_recurrence",
+            "unique_temporal_recurrence"
+          ],
+          "expected_dependency_candidate_count": 2,
+          "expected_max_workflow_nodes": 3,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 4,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 2,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "short_opaque_identifier",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "identifier_format_boundary"
+          ],
+          "expected_correlation_statuses": [],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 0,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "case_id": "standard_uuid_json_handoff",
+          "correct_dependency_candidate_count": 1,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0001",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "DC-7660e074afc7408d",
+              "interpretation": "producer_consumer_dependency_candidate",
+              "producer_finding_id": "HAR-0000",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-59fe13d899f444ba"
+            }
+          ],
+          "dimensions": [
+            "standard_uuid",
+            "mixed_json"
+          ],
+          "expected_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "expected_dependency_candidate_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 2,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 1,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "urlencoded_form_handoff",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "mixed_content_type",
+            "unsupported_input_location"
+          ],
+          "expected_correlation_statuses": [],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 0,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        }
+      ],
+      "correct_dependency_candidate_count": 3,
+      "correlation_status_match_count": 4,
+      "expected_dependency_candidate_count": 3,
+      "false_positive_dependency_candidate_count": 0,
+      "ground_truth_sha256": "19df481ae7766009f0a825dfc8b2fe136ac0e1b13eeaa96c70f5602f061c23b7",
+      "matched_values_absent_from_output": true,
+      "missed_dependency_candidate_count": 0,
+      "precision": 1.0,
+      "predicted_dependency_candidate_count": 3,
+      "recall": 1.0,
+      "workflow_length_match_count": 4
+    },
+    "holdout": {
+      "all_resource_identity_claims_absent": true,
+      "case_count": 15,
+      "cases": [
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence",
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "case_id": "branching_multiple_resources",
+          "correct_dependency_candidate_count": 2,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0001",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "DC-1a9688db7e8ff883",
+              "interpretation": "resource_reference_candidate",
+              "producer_finding_id": "HAR-0000",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-072588779d684712"
+            },
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0002",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "DC-e9cee465cf5453f8",
+              "interpretation": "resource_reference_candidate",
+              "producer_finding_id": "HAR-0000",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-0c69da842db9e1f9"
+            }
+          ],
+          "dimensions": [
+            "multiple_resources",
+            "branching_workflow",
+            "array_response"
+          ],
+          "expected_correlation_statuses": [
+            "unique_temporal_recurrence",
+            "unique_temporal_recurrence"
+          ],
+          "expected_dependency_candidate_count": 2,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 4,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 2,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "letters_only_uuid",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "uuid_format_boundary"
+          ],
+          "expected_correlation_statuses": [],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 0,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence",
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 3,
+          "case_id": "long_background_heavy_chain",
+          "correct_dependency_candidate_count": 2,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0015",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "DC-52f2bceb3403d3a2",
+              "interpretation": "resource_reference_candidate",
+              "producer_finding_id": "HAR-0013",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-2f0e2a2b080cca74"
+            },
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0013",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "DC-6deb0d6c5ab95e6b",
+              "interpretation": "producer_consumer_dependency_candidate",
+              "producer_finding_id": "HAR-0000",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-349b52d94e5dcbd6"
+            }
+          ],
+          "dimensions": [
+            "long_capture",
+            "background_traffic",
+            "three_operation_chain"
+          ],
+          "expected_correlation_statuses": [
+            "unique_temporal_recurrence",
+            "unique_temporal_recurrence"
+          ],
+          "expected_dependency_candidate_count": 2,
+          "expected_max_workflow_nodes": 3,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 4,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 2,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "case_id": "missing_mime_json_response",
+          "correct_dependency_candidate_count": 1,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0001",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "DC-7d658c65e1bf0e30",
+              "interpretation": "producer_consumer_dependency_candidate",
+              "producer_finding_id": "HAR-0000",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-7f9906b587de9954"
+            }
+          ],
+          "dimensions": [
+            "missing_mime_type",
+            "json_shape_detection"
+          ],
+          "expected_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "expected_dependency_candidate_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 2,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 1,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "case_id": "nested_array_json_consumer",
+          "correct_dependency_candidate_count": 1,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0001",
+              "correlation_kind": "response_to_json_body",
+              "dependency_id": "DC-3b73605a89c787b9",
+              "interpretation": "producer_consumer_dependency_candidate",
+              "producer_finding_id": "HAR-0000",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-32997ed14bc3aeb6"
+            }
+          ],
+          "dimensions": [
+            "nested_json",
+            "producer_consumer"
+          ],
+          "expected_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "expected_dependency_candidate_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 2,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 1,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "numeric_five_digits",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": false,
+          "dependency_candidates": [],
+          "dimensions": [
+            "numeric_identifier"
+          ],
+          "expected_correlation_statuses": [
+            "unique_temporal_recurrence"
+          ],
+          "expected_dependency_candidate_count": 1,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 1,
+          "participant_count": 0,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": false
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "numeric_four_digits",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "numeric_identifier_boundary"
+          ],
+          "expected_correlation_statuses": [],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 0,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "pagination_query_cursor",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "pagination",
+            "unsupported_input_location"
+          ],
+          "expected_correlation_statuses": [],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 0,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "plain_text_response_to_path",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "mixed_content_type",
+            "unsupported_response_location"
+          ],
+          "expected_correlation_statuses": [],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 0,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "punctuated_identifier",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "identifier_character_boundary"
+          ],
+          "expected_correlation_statuses": [],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 0,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "ambiguous_multiple_consumers"
+          ],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "repeated_poll_consumers",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "background_polling",
+            "multiple_consumers"
+          ],
+          "expected_correlation_statuses": [
+            "ambiguous_multiple_consumers"
+          ],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 3,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "ambiguous_multiple_producers"
+          ],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "retry_duplicate_producer",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "retry",
+            "multiple_producers"
+          ],
+          "expected_correlation_statuses": [
+            "ambiguous_multiple_producers"
+          ],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 3,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "ambiguous_multiple_producers_and_consumers"
+          ],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "same_identifier_across_users",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "multiple_users",
+            "same_identifier_reuse",
+            "ambiguous"
+          ],
+          "expected_correlation_statuses": [
+            "ambiguous_multiple_producers_and_consumers"
+          ],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 4,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [
+            "unique_temporal_recurrence",
+            "unique_temporal_recurrence"
+          ],
+          "actual_max_workflow_nodes": 2,
+          "case_id": "two_users_distinct_resources",
+          "correct_dependency_candidate_count": 2,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0003",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "DC-be2efaf61bfa13e7",
+              "interpretation": "resource_reference_candidate",
+              "producer_finding_id": "HAR-0001",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-f84960f204ebc93b"
+            },
+            {
+              "capture_order_relation": "producer_before_consumer",
+              "consumer_finding_id": "HAR-0002",
+              "correlation_kind": "response_to_path",
+              "dependency_id": "DC-decff645ba0c0369",
+              "interpretation": "resource_reference_candidate",
+              "producer_finding_id": "HAR-0000",
+              "resource_identity_status": "not_established",
+              "temporal_basis": "producer_response_completed_before_consumer_request",
+              "timing_source": "har_startedDateTime_plus_time",
+              "value_correlation_id": "VC-eaaa9dc4324f2683"
+            }
+          ],
+          "dimensions": [
+            "multiple_users",
+            "multiple_resources",
+            "separate_workflows"
+          ],
+          "expected_correlation_statuses": [
+            "unique_temporal_recurrence",
+            "unique_temporal_recurrence"
+          ],
+          "expected_dependency_candidate_count": 2,
+          "expected_max_workflow_nodes": 2,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 4,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 2,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        },
+        {
+          "actual_correlation_statuses": [],
+          "actual_max_workflow_nodes": 1,
+          "case_id": "xml_response_handoff",
+          "correct_dependency_candidate_count": 0,
+          "correlation_statuses_match": true,
+          "dependency_candidates": [],
+          "dimensions": [
+            "mixed_content_type",
+            "unsupported_response_location"
+          ],
+          "expected_correlation_statuses": [],
+          "expected_dependency_candidate_count": 0,
+          "expected_max_workflow_nodes": 1,
+          "false_positive_dependency_candidate_count": 0,
+          "matched_values_absent_from_output": true,
+          "missed_dependency_candidate_count": 0,
+          "participant_count": 0,
+          "participant_provenance_complete": true,
+          "predicted_dependency_candidate_count": 0,
+          "repeat_run_deterministic": true,
+          "resource_identity_claim_count": 0,
+          "workflow_length_matches_ground_truth": true
+        }
+      ],
+      "correct_dependency_candidate_count": 8,
+      "correlation_status_match_count": 14,
+      "expected_dependency_candidate_count": 9,
+      "false_positive_dependency_candidate_count": 0,
+      "ground_truth_sha256": "756b2ad6280e7dcd2e93b7898a85ccccedc36b998053037f3fc84584c50753a6",
+      "matched_values_absent_from_output": true,
+      "missed_dependency_candidate_count": 1,
+      "precision": 1.0,
+      "predicted_dependency_candidate_count": 8,
+      "recall": 0.8888888888888888,
+      "workflow_length_match_count": 14
+    }
+  },
+  "timing_trust_boundary": "HAR startedDateTime and time are assumed to be trustworthy capture-tool values. Clock quality and cross-capture comparability are not independently verified."
+}
