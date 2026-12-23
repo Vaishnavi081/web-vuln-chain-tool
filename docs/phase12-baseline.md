@@ -22,14 +22,14 @@ This matrix records differences without equating changed names with independent 
 
 ## Read-only assessment tool
 
-[phase12_operational_coverage.py](../benchmarking/phase12_operational_coverage.py) accepts recorded run summaries. It compares declared operations with supplied scanner and Python observations, checks that component request counts sum to the run total, validates supplied per-event ledger fields and totals, accepts only the two family IDs and stable `ABS_*`/`VAL_*` codes, counts failure stages, and hashes its input. It makes no network requests. If per-route observations are absent, it reports `unknown_no_route_observations` rather than falsely reporting zero missing routes. If per-event records are absent, it reports `unknown_no_event_ledger`. The companion [tests](../tests/test_phase12_operational_coverage.py) check those boundaries.
+[phase12_operational_coverage.py](../benchmarking/phase12_operational_coverage.py) accepts recorded run summaries. It maps concrete paths to declared route templates with method and segment matching, preserves observed paths, and leaves equally specific matches ambiguous. It requires a run-level target fingerprint for event ledgers and checks request lifecycle IDs, duplicate dispatches, and supplied component totals. It accepts only the two family IDs and stable `ABS_*`/`VAL_*` codes, counts failure stages, and hashes its input. It makes no network requests. Absent declarations, route observations, and event records produce explicit unknown states. A reconciled ledger means the **supplied records are arithmetically consistent**; it cannot prove that every request was captured. The companion [tests](../tests/test_phase12_operational_coverage.py) cover those boundaries.
 
 ## F1–F7 status
 
 | Criterion | Current status | Gap |
 | --- | --- | --- |
 | F1 Independent fixtures | Incomplete | Design-axis independence has not been demonstrated for two applications per family. |
-| F2 Scenario coverage | Incomplete | Positive and negative tests exist; each design lacks a full positive, negative, incomplete and ambiguous matrix. |
+| F2 Scenario coverage | Incomplete | Positive and negative tests exist; family-level positive, negative, incomplete and ambiguous coverage and justified per-fixture omissions are not documented. |
 | F3 Route coverage | Incomplete | Per-operation observations are not available in existing run reports. |
 | F4 Unified ledger | Partial | Shared counters are tested; the requested per-event run ledger and stop-before-dispatch evidence are not yet in a Phase 12 report pack. |
 | F5 Kill switch | Incomplete | No measured stop-latency distribution or in-flight note. |

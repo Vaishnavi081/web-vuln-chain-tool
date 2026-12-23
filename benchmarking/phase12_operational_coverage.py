@@ -7,6 +7,7 @@ from collections import Counter
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 from urllib.parse import urlsplit
 
 
@@ -28,34 +29,75 @@ STAGES = frozenset({
 LEDGER_OUTCOMES = frozenset({
     "ok", "scope_denied", "budget_stop", "rate_limited", "error", "cancelled",
 })
+LIFECYCLE = ("attempted", "dispatched", "completed")
+_PARAMETER = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}\Z")
 
 
-def _operation(item: dict) -> tuple[str, str]:
+def _operation(item: dict, *, template: bool = False) -> tuple[str, str]:
     method = item.get("method")
     route = item.get("route")
     if (not isinstance(method, str) or not isinstance(route, str)
             or not method.isalpha() or not route.startswith("/")
-            or urlsplit(route).query or urlsplit(route).fragment):
+            or urlsplit(route).query or urlsplit(route).fragment
+            or "//" in route or (not template and ("{" in route or "}" in route))):
         raise ValueError("operations require a method and query-free route path")
+    if template and any(("{" in part or "}" in part) and not _PARAMETER.fullmatch(part)
+                        for part in route.strip("/").split("/")):
+        raise ValueError("route parameters must occupy a complete path segment")
     return method.upper(), route
 
 
-def _ledger_status(record: dict, counts: dict | None, total: int | None) -> str:
+def _route_match(declared: tuple[str, str], observed: tuple[str, str]) -> bool:
+    if declared[0] != observed[0]:
+        return False
+    left = declared[1].strip("/").split("/")
+    right = observed[1].strip("/").split("/")
+    return len(left) == len(right) and all(
+        _PARAMETER.fullmatch(a) or a == b for a, b in zip(left, right)
+    )
+
+
+def _route_specificity(operation: tuple[str, str]) -> int:
+    return sum(not _PARAMETER.fullmatch(part)
+               for part in operation[1].strip("/").split("/"))
+
+
+def _map_observation(operation: tuple[str, str], declared: set[tuple[str, str]]):
+    matches = [candidate for candidate in declared if _route_match(candidate, operation)]
+    if not matches:
+        return "extra", None
+    strongest = max(_route_specificity(candidate) for candidate in matches)
+    best = [candidate for candidate in matches if _route_specificity(candidate) == strongest]
+    return ("matched", best[0]) if len(best) == 1 else ("ambiguous", None)
+
+
+def _ledger_status(record: dict, counts: dict | None, total: int | None) -> dict:
     events = record.get("ledger_events")
     if events is None:
-        return "unknown_no_event_ledger"
+        return {"status": "unknown_no_event_ledger", "attempted": None,
+                "dispatched": None, "completed": None, "in_flight": None}
     if not isinstance(events, list):
         raise ValueError("ledger_events must be a list")
-    started = Counter()
+    fingerprint = record.get("target_fingerprint")
+    if not isinstance(fingerprint, str) or not fingerprint.strip():
+        raise ValueError("event ledger requires a run-level target fingerprint")
+    requests = {}
     for event in events:
         if not isinstance(event, dict):
             raise ValueError("ledger event must be an object")
-        required = {"run_id", "target_fingerprint", "actor", "method", "url_or_route",
-                    "outcome", "bytes_in", "bytes_out", "ts", "counts_toward_budget"}
+        required = {"run_id", "target_fingerprint", "request_id", "lifecycle",
+                    "actor", "method", "url_or_route", "outcome", "bytes_in",
+                    "bytes_out", "ts", "counts_toward_budget"}
         if not required <= set(event):
             raise ValueError("ledger event lacks required fields")
-        if event["run_id"] != record.get("run_id") or not event["target_fingerprint"]:
+        if event["run_id"] != record.get("run_id") or event["target_fingerprint"] != fingerprint:
             raise ValueError("ledger event has wrong run or target")
+        request_id = event["request_id"]
+        if not isinstance(request_id, str) or not request_id:
+            raise ValueError("ledger request_id is required")
+        lifecycle = event["lifecycle"]
+        if lifecycle not in LIFECYCLE:
+            raise ValueError("ledger lifecycle is invalid")
         actor = event["actor"]
         if not isinstance(actor, str) or not (actor == "python" or actor.startswith("scanner:")):
             raise ValueError("ledger actor is invalid")
@@ -67,31 +109,61 @@ def _ledger_status(record: dict, counts: dict | None, total: int | None) -> str:
             raise ValueError("ledger byte counts must be nonnegative integers")
         if type(event["counts_toward_budget"]) is not bool:
             raise ValueError("ledger budget flag must be boolean")
+        if event["counts_toward_budget"] != (lifecycle == "dispatched"):
+            raise ValueError("only a dispatch consumes the request budget")
         if actor.startswith("scanner:") and type(event.get("scanner_child_pid")) is not int:
             raise ValueError("scanner ledger event requires a child PID")
-        if event["counts_toward_budget"]:
-            started[actor] += 1
+        identity = (actor, event["method"], event["url_or_route"],
+                    event.get("scanner_child_pid"))
+        prior = requests.setdefault(request_id, {"identity": identity, "stages": []})
+        if prior["identity"] != identity:
+            raise ValueError("request lifecycle changed actor, method, or route")
+        stages = prior["stages"]
+        if lifecycle in stages or (stages and LIFECYCLE.index(lifecycle) <= LIFECYCLE.index(stages[-1])):
+            raise ValueError("duplicate or out-of-order request lifecycle event")
+        if lifecycle == "dispatched" and stages != ["attempted"]:
+            raise ValueError("dispatch requires one prior attempt")
+        if lifecycle == "completed" and stages != ["attempted", "dispatched"]:
+            raise ValueError("completion requires one prior dispatch")
+        stages.append(lifecycle)
+    dispatched = Counter(item["identity"][0] for item in requests.values()
+                         if "dispatched" in item["stages"])
+    counts_out = {"attempted": len(requests), "dispatched": sum(dispatched.values()),
+                  "completed": sum("completed" in item["stages"] for item in requests.values()),
+                  "in_flight": sum(item["stages"] == ["attempted", "dispatched"]
+                                   for item in requests.values())}
     if (not isinstance(counts, dict) or type(total) is not int
             or not all(type(value) is int and value >= 0 for value in counts.values())):
-        return "unknown_missing_counts"
+        return {"status": "unknown_missing_counts", **counts_out}
     # Existing scope summaries can use names such as validator and recon for
     # Python components; collapse them only for this reconciliation.
     expected = Counter({"python": sum(value for key, value in counts.items()
                                        if not key.startswith("scanner:"))})
     expected.update({key: value for key, value in counts.items()
                      if key.startswith("scanner:")})
-    return "reconciled" if started == expected and sum(started.values()) == total else "mismatch"
+    return {"status": ("reconciled_reported_dispatches"
+                       if dispatched == expected and sum(dispatched.values()) == total
+                       else "mismatch"), **counts_out}
 
 
 def assess(record: dict) -> dict:
     """Assess supplied observations; absent per-route evidence stays unknown."""
     if record.get("family") not in FAMILIES:
         raise ValueError("Phase 12 accepts only the two unattended families")
-    declared = {_operation(item) for item in record.get("declared_operations", [])}
+    declared_items = record.get("declared_operations")
+    if declared_items is not None and not isinstance(declared_items, list):
+        raise ValueError("declared_operations must be a list")
+    declared = {_operation(item, template=True) for item in (declared_items or [])}
     observed = record.get("observed_operations")
-    route_status = "unknown_no_route_observations" if observed is None else "measured"
+    if observed is not None and not isinstance(observed, list):
+        raise ValueError("observed_operations must be a list")
+    route_status = ("unknown_no_declared_operations" if not declared
+                    else "unknown_no_route_observations" if observed is None else "measured")
     scanner = set()
     python = set()
+    covered = set()
+    extra = set()
+    ambiguous = set()
     if observed is not None:
         for item in observed:
             operation = _operation(item)
@@ -102,6 +174,16 @@ def assess(record: dict) -> dict:
                 python.add(operation)
             else:
                 raise ValueError("observation actor must be python or scanner:<name>")
+            if declared:
+                status, matched = _map_observation(operation, declared)
+                if status == "matched":
+                    covered.add(matched)
+                elif status == "extra":
+                    extra.add(operation)
+                else:
+                    ambiguous.add(operation)
+        if ambiguous and declared:
+            route_status = "ambiguous_route_mapping"
     summary = record.get("scope_summary") or {}
     counts = summary.get("request_counts_by_component")
     total = summary.get("total_http_requests")
@@ -110,7 +192,7 @@ def assess(record: dict) -> dict:
         accounting_status = "reconciled" if sum(counts.values()) == total else "mismatch"
     else:
         accounting_status = "unknown_missing_counts"
-    ledger_status = _ledger_status(record, counts, total)
+    ledger = _ledger_status(record, counts, total)
     outcome = record.get("outcome") or {}
     code = outcome.get("reason_code")
     stage = outcome.get("primary_stage")
@@ -125,12 +207,16 @@ def assess(record: dict) -> dict:
         "declared_operations": [list(item) for item in sorted(declared)],
         "observed_scanner": [list(item) for item in sorted(scanner)] if observed is not None else None,
         "observed_python": [list(item) for item in sorted(python)] if observed is not None else None,
-        "missing_declared": [list(item) for item in sorted(declared - scanner - python)]
-        if observed is not None else None,
-        "extra_observed": [list(item) for item in sorted((scanner | python) - declared)]
-        if observed is not None else None,
+        "covered_declared": [list(item) for item in sorted(covered)] if route_status == "measured" else None,
+        "missing_declared": [list(item) for item in sorted(declared - covered)]
+        if route_status == "measured" else None,
+        "extra_observed": [list(item) for item in sorted(extra)]
+        if route_status == "measured" else None,
+        "ambiguous_observed": [list(item) for item in sorted(ambiguous)],
         "request_accounting_status": accounting_status,
-        "event_ledger_status": ledger_status,
+        "event_ledger_status": ledger["status"],
+        "event_lifecycle_counts": {key: value for key, value in ledger.items() if key != "status"},
+        "accounting_claim": "supplied_records_consistent_only",
         "total_http_requests": total,
         "request_counts_by_component": counts,
         "reason_code": code, "primary_stage": stage,

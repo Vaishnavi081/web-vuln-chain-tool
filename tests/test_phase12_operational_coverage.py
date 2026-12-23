@@ -53,15 +53,74 @@ def test_unknown_family_or_reason_code_cannot_be_scored():
 
 def test_event_ledger_reconciles_python_and_scanner_requests():
     record = _record()
+    record["target_fingerprint"] = "fixture-target"
     base = {"run_id": "fixture-run-1", "target_fingerprint": "fixture-target",
             "method": "GET", "url_or_route": "/health", "outcome": "ok",
             "bytes_in": 12, "bytes_out": 0, "ts": "2026-01-01T00:00:00Z",
-            "counts_toward_budget": True}
+            "counts_toward_budget": False}
     record["ledger_events"] = [
-        {**base, "actor": "python"},
-        {**base, "actor": "scanner:katana", "scanner_child_pid": 42},
+        {**base, "actor": "python", "request_id": "r1", "lifecycle": "attempted"},
+        {**base, "actor": "python", "request_id": "r1", "lifecycle": "dispatched",
+         "counts_toward_budget": True},
+        {**base, "actor": "python", "request_id": "r1", "lifecycle": "completed"},
+        {**base, "actor": "scanner:katana", "scanner_child_pid": 42,
+         "request_id": "r2", "lifecycle": "attempted"},
+        {**base, "actor": "scanner:katana", "scanner_child_pid": 42,
+         "request_id": "r2", "lifecycle": "dispatched", "counts_toward_budget": True},
     ]
-    assert assess(record)["event_ledger_status"] == "reconciled"
+    row = assess(record)
+    assert row["event_ledger_status"] == "reconciled_reported_dispatches"
+    assert row["event_lifecycle_counts"] == {"attempted": 2, "dispatched": 2,
+                                            "completed": 1, "in_flight": 1}
     record["ledger_events"][1]["url_or_route"] = "/health?token=private"
     with pytest.raises(ValueError):
         assess(record)
+
+
+def test_mixed_target_and_duplicate_dispatch_are_rejected():
+    record = _record()
+    record["target_fingerprint"] = "target-a"
+    base = {"run_id": record["run_id"], "target_fingerprint": "target-a",
+            "request_id": "r1", "actor": "python", "method": "GET",
+            "url_or_route": "/health", "outcome": "ok", "bytes_in": 0,
+            "bytes_out": 0, "ts": "2026-01-01T00:00:00Z"}
+    record["ledger_events"] = [
+        {**base, "lifecycle": "attempted", "counts_toward_budget": False},
+        {**base, "lifecycle": "dispatched", "counts_toward_budget": True},
+    ]
+    record["ledger_events"][1]["target_fingerprint"] = "target-b"
+    with pytest.raises(ValueError, match="wrong run or target"):
+        assess(record)
+    record["ledger_events"][1]["target_fingerprint"] = "target-a"
+    record["ledger_events"].append(dict(record["ledger_events"][1]))
+    with pytest.raises(ValueError, match="duplicate"):
+        assess(record)
+
+
+def test_route_templates_match_concrete_paths_and_empty_manifest_is_unknown():
+    record = _record()
+    record["declared_operations"] = [{"method": "GET", "route": "/users/{id}"}]
+    record["observed_operations"] = [{"actor": "scanner:katana", "method": "GET",
+                                      "route": "/users/123"}]
+    row = assess(record)
+    assert row["route_coverage_status"] == "measured"
+    assert row["covered_declared"] == [["GET", "/users/{id}"]]
+    assert row["observed_scanner"] == [["GET", "/users/123"]]
+    assert row["missing_declared"] == []
+    record["declared_operations"] = []
+    row = assess(record)
+    assert row["route_coverage_status"] == "unknown_no_declared_operations"
+    assert row["missing_declared"] is None
+
+
+def test_equal_specificity_ambiguous_template_mapping_is_unknown():
+    record = _record()
+    record["declared_operations"] = [
+        {"method": "GET", "route": "/users/{id}/records"},
+        {"method": "GET", "route": "/users/me/{record}"},
+    ]
+    record["observed_operations"] = [{"actor": "python", "method": "GET",
+                                      "route": "/users/me/records"}]
+    row = assess(record)
+    assert row["route_coverage_status"] == "ambiguous_route_mapping"
+    assert row["missing_declared"] is None

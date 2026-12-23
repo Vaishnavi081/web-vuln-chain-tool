@@ -45,10 +45,12 @@ No other `CHAIN_DEFINITIONS` entries are enabled or scored as Phase 12 pass/fail
 
 ### 4.1 Minimum set
 
-| Family | Minimum independent fixtures | Required scenario types (each fixture) |
+| Family | Minimum independent fixtures | Scenario coverage across evaluation set |
 |--------|------------------------------|----------------------------------------|
 | Mass assignment → privilege | **2** | Positive, negative, incomplete, ambiguous |
 | Cross-account object read | **2** | Positive, negative, incomplete, ambiguous |
+
+Each fixture covers scenarios meaningful to its contract. Omitted categories require a recorded justification; the four categories remain required across each family's evaluation set.
 
 **Independent** means different design axes (below), not reskins of the same registration/ownership schema.
 
@@ -188,7 +190,7 @@ Every non-success scenario is tagged with **exactly one primary stage** (optiona
 | ID | Criterion | Pass condition |
 |----|-----------|----------------|
 | **F1** | Independent fixtures | ≥2 designs per family with documented axis diversity |
-| **F2** | Scenario coverage | Each fixture has positive, negative, incomplete, ambiguous cases with expected outcomes |
+| **F2** | Scenario coverage | Each family evaluation set covers positive, negative, incomplete and ambiguous cases; each fixture documents applicable scenarios, expected outcomes and justified omissions |
 | **F3** | Route coverage | Declared vs observed tables produced for every scored run |
 | **F4** | Unified ledger | Python + scanner events in one budget model; unsupported accounting blocks unattended dispatch |
 | **F5** | Kill switch | Stop-latency and in-flight behaviour measured and documented |
