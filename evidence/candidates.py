@@ -158,6 +158,18 @@ def _proposal(family: str, contract_id: str, roles: tuple[tuple[str, Application
                 "the observed read violates the application's intended access policy",
             )
             reason = "OBSERVED_CROSS_PRINCIPAL_RESOURCE_REFERENCE"
+        elif (relationship.status == "inferred"
+                and relationship.principal_context_relation == "distinct_references"):
+            assumptions = (
+                "multiple recorded signals suggest that the create and read concern the same resource",
+                "the linked operation contexts refer to distinct principals",
+            )
+            missing_semantic = (
+                "the inferred repeated reference uniquely identifies the same protected resource",
+                "the consuming principal is outside that resource's authorization boundary",
+                "the observed read violates the application's intended access policy",
+            )
+            reason = "INFERRED_CROSS_PRINCIPAL_RESOURCE_RELATIONSHIP"
         else:
             assumptions = ("object and owner fields refer to the same resource",
                            "the two operations form a create and read workflow")
@@ -310,8 +322,14 @@ def analyze_offline_candidates(inventory: OperationInventory,
             and relationship.status == "observed"
             and relationship.principal_context_relation == "distinct_references"
         )
-        has_observed_dependency_for_candidate = (
-            observed_cross_principal_resource or observed_value_flow_candidate
+        inferred_cross_principal_resource = (
+            family == "multi_session_idor_read"
+            and relationship.status == "inferred"
+            and relationship.principal_context_relation == "distinct_references"
+        )
+        has_dependency_evidence_for_candidate = (
+            observed_cross_principal_resource or inferred_cross_principal_resource
+            or observed_value_flow_candidate
         )
         actual = [_declared_roles(operation, observations) for _, operation in roles]
         conflicting = any(len(found) > 1 or (found and expected not in found)
@@ -322,7 +340,7 @@ def analyze_offline_candidates(inventory: OperationInventory,
         if conflicting:
             reasons.append("CONFLICTING_OPERATION_ROLE")
         for signals, code in zip(requirements, missing_codes):
-            if not signals and not has_observed_dependency_for_candidate:
+            if not signals and not has_dependency_evidence_for_candidate:
                 reasons.append(code)
         if not reasons and family_counts.get(family, 0) >= _MAX_PER_FAMILY:
             reasons.append("PROPOSAL_LIMIT_REACHED")
@@ -379,6 +397,22 @@ def analyze_offline_candidates(inventory: OperationInventory,
                                          relationship.principal_context_relation,
                                          relationship.observation_ids))
             missing_prereqs = (
+                "relationship.authorization_boundary",
+                "effect.authorization_impact",
+            )
+        elif inferred_cross_principal_resource:
+            signal_set.update(
+                TriggerSignal("inferred_same_resource", evidence_id,
+                              relationship.observation_ids)
+                for evidence_id in relationship.supporting_evidence_ids
+            )
+            signal_set.add(TriggerSignal(
+                "distinct_principal_contexts",
+                relationship.principal_context_relation,
+                relationship.observation_ids,
+            ))
+            missing_prereqs = (
+                "relationship.resource_identity_confirmation",
                 "relationship.authorization_boundary",
                 "effect.authorization_impact",
             )

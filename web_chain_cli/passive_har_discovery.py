@@ -63,6 +63,9 @@ def _candidate_report(candidate: CandidateProposal, inventory) -> dict:
             "supporting_evidence_ids": list(
                 candidate.resource_relationship.supporting_evidence_ids
             ),
+            "evidence_basis": sorted({
+                item.basis for item in candidate.resource_relationship.claim_evidence
+            }),
         },
         "assumptions": list(candidate.assumptions),
         "missing_prerequisites": list(candidate.missing_prerequisites),
@@ -114,6 +117,9 @@ def analyze_har_inputs(paths, target_url: str) -> dict:
                 ],
                 "principal_context_evidence": [
                     asdict(item) for item in passive.principal_context_evidence
+                ],
+                "resource_identity_inferences": [
+                    asdict(item) for item in passive.resource_identity_inferences
                 ],
                 "interaction_links": [
                     asdict(item) for item in passive.interaction_links

@@ -4,9 +4,13 @@
 
 An exact response-to-path recurrence establishes an observed value flow when
 the producer transaction completes before the consumer transaction begins.
-It does not establish that the repeated value identifies the same
-application resource. The interaction extractor therefore emits typed
-`observed_value_flow` links and leaves resource-identity evidence empty.
+It does not by itself establish that the repeated value identifies the same
+application resource. A separate multi-signal rule can add an explicitly
+`inferred` resource relationship when response structure, operation semantics,
+route shape, timing, and a repeated response value also align. The inferred
+relationship remains distinct from observed or confirmed identity. Details
+are in
+[`passive-har-resource-identity-inference-v1.md`](passive-har-resource-identity-inference-v1.md).
 
 The earlier
 [`generic-interaction-evidence-candidate-replay-v1.md`](generic-interaction-evidence-candidate-replay-v1.md)
@@ -18,9 +22,11 @@ changes the current interpretation without rewriting those records.
 The deterministic candidate layer can use a value-flow link when both linked
 observations have known, distinct principal references. It emits an incomplete
 `multi_session_idor_read` hypothesis with reason
-`OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW`. Its semantic assessment remains
-`unknown`, its resource relationship remains `unknown`, and it is ineligible
-for validation.
+`OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW`. When the evidence meets the separate
+resource inference rule, the candidate instead records an inferred resource
+relationship and an `INFERRED_CROSS_PRINCIPAL_RESOURCE_RELATIONSHIP` reason.
+In either case its semantic assessment remains `unknown`, it remains
+incomplete, and it is ineligible for validation.
 
 The candidate explicitly leaves these questions open
 
@@ -30,9 +36,10 @@ The candidate explicitly leaves these questions open
   boundary
 - Whether the observed response violates the application's intended policy
 
-No resource claim is synthesized from a value-flow link. Existing explicit
-resource-identity evidence continues to use the separate resource-relationship
-model.
+No resource claim is synthesized from a value-flow link alone. The separate
+resource-relationship model records the multi-signal inference with basis
+`inferred`, while observed and documented claims retain their own evidence
+bases.
 
 ## Normal passive evidence path
 

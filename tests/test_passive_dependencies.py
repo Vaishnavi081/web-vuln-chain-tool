@@ -109,6 +109,7 @@ def test_export_ticket_value_flow_does_not_infer_authenticated_principals(tmp_pa
     assert "relationship.resource_identity" in candidate.missing_prerequisites
     assert "relationship.distinct_principals" in candidate.missing_prerequisites
     assert "the shared value identifies a protected application resource" in candidate.missing_semantic_evidence
+    assert passive.resource_identity_inferences == ()
     assert ticket not in json.dumps(asdict(passive), sort_keys=True)
 
 
@@ -158,7 +159,9 @@ def test_whole_second_timestamp_precision_does_not_prove_one_second_gap(tmp_path
     assert result.dependency_candidates == ()
 
 
-def _capture_authenticated_membership_workflow(enforce_workspace_membership, tmp_path):
+def _capture_authenticated_membership_workflow(
+    enforce_workspace_membership, tmp_path, *, omit_read_response_body=True,
+):
     server = TenantMembershipIdorServer(
         ("127.0.0.1", 0),
         enforce_workspace_membership=enforce_workspace_membership,
@@ -257,7 +260,8 @@ def _capture_authenticated_membership_workflow(enforce_workspace_membership, tmp
 
         # The in-memory fixture assertions retain the effect result. The HAR
         # omits the final response body so it cannot create a second producer.
-        entries[-1]["response"]["content"].pop("text", None)
+        if omit_read_response_body:
+            entries[-1]["response"]["content"].pop("text", None)
         path = tmp_path / (
             "membership-secure-control.har" if enforce_workspace_membership
             else "membership-vulnerable-workflow.har"
@@ -316,6 +320,7 @@ def test_authenticated_cross_principal_context_uses_login_subject_evidence(tmp_p
     assert positive_candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
     assert positive_candidate.validation_eligible is False
     assert positive_candidate.resource_relationship.status == "unknown"
+    assert vulnerable["passive"].resource_identity_inferences == ()
     positive_context_by_finding_id = {
         item.source_reference: item.principal_ref
         for item in vulnerable["passive"].inventory.observations
@@ -328,7 +333,36 @@ def test_authenticated_cross_principal_context_uses_login_subject_evidence(tmp_p
     assert secure_control["same_record_read"] is False
     assert control_candidate.reason_codes[0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
     assert control_candidate.validation_eligible is False
+    assert secure_control["passive"].resource_identity_inferences == ()
     assert vulnerable["owner_create_finding_id"] != vulnerable["actor_read_finding_id"]
+
+
+def test_resource_identity_is_inferred_from_structural_and_workflow_signals(tmp_path):
+    result = _capture_authenticated_membership_workflow(
+        False, tmp_path, omit_read_response_body=False,
+    )
+    passive = result["passive"]
+    candidate, = result["analysis"].proposals
+    (inference,) = passive.resource_identity_inferences
+
+    assert result["same_record_read"] is True
+    assert passive.correlations[0].status == "ambiguous_multiple_producers"
+    assert passive.dependency_candidates == ()
+    assert inference.status == "inferred"
+    assert inference.create_response_location == "response_json:/record/key"
+    assert inference.read_response_location == "response_json:/record/key"
+    assert inference.resource_collection_segment == "records"
+    assert "same_value_in_create_response" in inference.supporting_signals
+    assert "same_value_in_read_request_path" in inference.supporting_signals
+    assert "same_value_in_read_response" in inference.supporting_signals
+    assert "matching_response_json_pointer" in inference.supporting_signals
+    assert "post_to_get_same_named_resource_collection" in inference.supporting_signals
+    assert candidate.reason_codes[0] == "INFERRED_CROSS_PRINCIPAL_RESOURCE_RELATIONSHIP"
+    assert candidate.resource_relationship.status == "inferred"
+    assert candidate.lifecycle.semantic_assessment == "unknown"
+    assert "relationship.resource_identity_confirmation" in candidate.missing_prerequisites
+    assert "relationship.authorization_boundary" in candidate.missing_prerequisites
+    assert candidate.validation_eligible is False
 
 
 def test_unique_response_to_json_body_is_a_generic_dependency_candidate():

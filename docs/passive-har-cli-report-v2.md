@@ -13,8 +13,12 @@ and operation provenance, typed interaction links, candidate role bindings,
 trigger evidence, reason codes, unresolved prerequisites, resource-identity
 assessment, and validation eligibility. Schema version 2 also contains opaque
 principal and session references with their authentication-response evidence
-and matched request finding IDs. Raw request and response bodies, token values,
-subject values, and matched values are not copied into this section. In the exported report,
+and matched request finding IDs. `resource_identity_inferences` lists qualifying
+multi-signal inferences, their observation and JSON/path locations, supporting
+signals, and an opaque per-analysis resource reference. Candidate relationship
+evidence includes its basis, such as `inferred`. Raw request and response
+bodies, token values, subject values, and matched values are not copied into
+this section. In the exported report,
 concrete HAR routes are replaced with their normalized route templates when
 normalization identifies dynamic path segments. The in-memory route hints
 remain unchanged for the live pipeline. The report sanitizer also applies a
@@ -50,8 +54,12 @@ Where principal context remains absent, the candidate uses
 `OBSERVED_VALUE_FLOW_CONTEXT_UNRESOLVED`, retains unknown semantic and resource
 relationship assessments, and lists principal distinction, resource identity,
 authorization boundary, and impact as missing evidence. Where distinct
-principal references are supported, resource identity, authorization boundary,
-and impact remain unresolved.
+principal references are supported, authorization boundary and impact remain
+unresolved. Resource identity remains unknown unless the separate conservative
+multi-signal inference rule described in
+[passive-har-resource-identity-inference-v1.md](passive-har-resource-identity-inference-v1.md)
+is satisfied. Even then, identity is labelled inferred and confirmation remains
+a missing prerequisite.
 
 ## Reproduction and tests
 

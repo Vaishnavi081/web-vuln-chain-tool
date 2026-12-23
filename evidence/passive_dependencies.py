@@ -13,13 +13,19 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from hashlib import sha256
+import hmac
 import json
 from pathlib import Path
 import re
+import secrets
 from urllib.parse import unquote, urlsplit
 
 from evidence.records import OperationInventory, build_operation_inventory, observation_from_finding
-from evidence.relationships import ResourceRelationshipModel, build_resource_relationship_model
+from evidence.relationships import (
+    ResourceRelationshipClaim,
+    ResourceRelationshipModel,
+    build_resource_relationship_model,
+)
 from evidence.interaction_links import InteractionLink
 from evidence.principal_context import (
     PrincipalContextEvidence,
@@ -36,6 +42,7 @@ _MAX_OCCURRENCES_PER_VALUE = 16
 _MAX_DEPENDENCIES = 5000
 _REFERENCE_VALUE = re.compile(r"[A-Za-z0-9_-]{6,128}\Z")
 _PATH_LOCATION = re.compile(r"request_path_segment\[(\d+)\]\Z")
+_ROUTE_VARIABLE = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}\Z")
 _SENSITIVE_KEY = re.compile(
     r"(?:auth|cookie|password|passwd|secret|token|csrf|email|phone|session|credential|api[_-]?key)",
     re.IGNORECASE,
@@ -61,6 +68,20 @@ class PassiveValueCorrelation:
     producer_started_at: str | None = None
     producer_completed_at: str | None = None
     consumer_started_at: str | None = None
+
+
+@dataclass(frozen=True)
+class ResourceIdentityInference:
+    hypothesis_id: str
+    resource_ref: str
+    create_observation_id: str
+    read_observation_id: str
+    create_response_location: str
+    read_request_location: str
+    read_response_location: str
+    resource_collection_segment: str
+    status: str
+    supporting_signals: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -95,6 +116,7 @@ class PassiveDependencyResult:
     diagnostics: dict
     interaction_links: tuple[InteractionLink, ...] = ()
     principal_context_evidence: tuple[PrincipalContextEvidence, ...] = ()
+    resource_identity_inferences: tuple[ResourceIdentityInference, ...] = ()
 
     @property
     def dependencies(self) -> tuple[OperationDependencyCandidate, ...]:
@@ -310,6 +332,152 @@ def _correlation_status(producer: _Occurrence, consumer: _Occurrence,
     return "entry_order_conflict", order
 
 
+def _shared_resource_collection(create_route: str, read_route: str) -> str | None:
+    create_parts = [item for item in create_route.rstrip("/").split("/") if item]
+    read_parts = [item for item in read_route.rstrip("/").split("/") if item]
+    if (not create_parts or len(read_parts) < 2
+            or _ROUTE_VARIABLE.fullmatch(create_parts[-1])
+            or not _ROUTE_VARIABLE.fullmatch(read_parts[-1])):
+        return None
+    create_collection = create_parts[-1].casefold()
+    read_collection = read_parts[-2].casefold()
+    return create_collection if create_collection == read_collection else None
+
+
+def _collection_forms(value: str) -> set[str]:
+    forms = {value}
+    if value.endswith("ies") and len(value) > 3:
+        forms.add(value[:-3] + "y")
+    elif value.endswith("s") and len(value) > 1:
+        forms.add(value[:-1])
+    return forms
+
+
+def _resource_response_parent(location: str) -> str | None:
+    if not location.startswith("response_json:/"):
+        return None
+    components = location.removeprefix("response_json:/").split("/")
+    if len(components) < 2 or components[-1].casefold() not in {"id", "key"}:
+        return None
+    return components[-2].casefold()
+
+
+def _infer_resource_identity(
+    correlation_work: list[dict],
+    timing_by_index: dict[int, _EntryTiming],
+    entry_by_index: dict[int, object],
+    observation_by_reference: dict[str, object],
+    operation_by_observation: dict[str, str],
+    operation_by_id: dict[str, object],
+    resource_salt: bytes,
+) -> tuple[tuple[ResourceIdentityInference, ...], tuple[ResourceRelationshipClaim, ...]]:
+    hypotheses = []
+    claims = []
+    for item in correlation_work:
+        if len(item["producers"]) != 2 or len(item["consumers"]) != 1:
+            continue
+        producer_events = {occurrence.entry_index for occurrence in item["producers"]}
+        consumer = item["consumers"][0]
+        if len(producer_events) != 2 or consumer.entry_index not in producer_events:
+            continue
+        create_producer = next(
+            occurrence for occurrence in item["producers"]
+            if occurrence.entry_index != consumer.entry_index
+        )
+        read_response = next(
+            occurrence for occurrence in item["producers"]
+            if occurrence.entry_index == consumer.entry_index
+        )
+        create_observation = observation_by_reference.get(create_producer.finding_id)
+        read_observation = observation_by_reference.get(consumer.finding_id)
+        if create_observation is None or read_observation is None:
+            continue
+        create_operation_id = operation_by_observation.get(create_observation.observation_id)
+        read_operation_id = operation_by_observation.get(read_observation.observation_id)
+        if create_operation_id is None or read_operation_id is None:
+            continue
+        create_operation = operation_by_id[create_operation_id]
+        read_operation = operation_by_id[read_operation_id]
+        if create_operation.method != "POST" or read_operation.method != "GET":
+            continue
+        if create_operation.origin != read_operation.origin:
+            continue
+        if create_producer.location != read_response.location:
+            continue
+        response_parent = _resource_response_parent(create_producer.location)
+        collection = _shared_resource_collection(
+            create_operation.route_template, read_operation.route_template
+        )
+        if (collection is None or response_parent is None
+                or response_parent not in _collection_forms(collection)):
+            continue
+        create_entry = entry_by_index.get(create_producer.entry_index)
+        read_entry = entry_by_index.get(consumer.entry_index)
+        create_response = create_entry.get("response") if isinstance(create_entry, dict) else None
+        read_response_body = read_entry.get("response") if isinstance(read_entry, dict) else None
+        create_status = create_response.get("status") if isinstance(create_response, dict) else None
+        read_status = read_response_body.get("status") if isinstance(read_response_body, dict) else None
+        if (type(create_status) is not int or not 200 <= create_status < 300
+                or type(read_status) is not int or not 200 <= read_status < 300):
+            continue
+        create_timing = timing_by_index.get(
+            create_producer.entry_index, _EntryTiming(None, None, None, None)
+        )
+        read_timing = timing_by_index.get(
+            consumer.entry_index, _EntryTiming(None, None, None, None)
+        )
+        temporal_status, _order = _correlation_status(
+            create_producer, consumer, create_timing, read_timing
+        )
+        if temporal_status not in {
+            "unique_temporal_recurrence", "timestamp_supported_array_order_conflict"
+        }:
+            continue
+
+        resource_ref = "R-" + hmac.new(
+            resource_salt, item["value"].encode("utf-8"), "sha256"
+        ).hexdigest()[:20]
+        identity_record = [
+            create_producer.finding_id,
+            consumer.finding_id,
+            create_producer.location,
+            consumer.location,
+            read_response.location,
+            collection,
+        ]
+        hypothesis_id = "RI-" + sha256(
+            json.dumps(identity_record, separators=(",", ":")).encode()
+        ).hexdigest()[:16]
+        hypotheses.append(ResourceIdentityInference(
+            hypothesis_id,
+            resource_ref,
+            create_observation.observation_id,
+            read_observation.observation_id,
+            create_producer.location,
+            consumer.location,
+            read_response.location,
+            collection,
+            "inferred",
+            (
+                "same_value_in_create_response",
+                "same_value_in_read_request_path",
+                "same_value_in_read_response",
+                "matching_response_json_pointer",
+                "post_to_get_same_named_resource_collection",
+                "create_response_precedes_read_request",
+            ),
+        ))
+        claims.append(ResourceRelationshipClaim(
+            create_observation.observation_id,
+            read_observation.observation_id,
+            resource_ref,
+            resource_ref,
+            "same_resource",
+            "inferred",
+        ))
+    return tuple(hypotheses), tuple(claims)
+
+
 def _append_limited(target: dict[str, list[_Occurrence]], occurrence: _Occurrence) -> None:
     values = target.setdefault(occurrence.value, [])
     if len(values) <= _MAX_OCCURRENCES_PER_VALUE:
@@ -510,6 +678,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         for item in observations
     ]
     inventory = build_operation_inventory(observations)
+    resource_salt = secrets.token_bytes(32)
     observation_by_reference = {
         item.source_reference: item for item in inventory.observations
         if item.source_reference is not None
@@ -519,6 +688,16 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         for operation in inventory.operations
         for observation_id in operation.observation_ids
     }
+    operation_by_id = {item.operation_id: item for item in inventory.operations}
+    resource_identity_inferences, inferred_resource_claims = _infer_resource_identity(
+        correlation_work,
+        timing_by_index,
+        {index: entry for index, entry in enumerate(entries)},
+        observation_by_reference,
+        operation_by_observation,
+        operation_by_id,
+        resource_salt,
+    )
 
     correlations = []
     candidates = []
@@ -613,7 +792,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
                 consumer_started_at=consumer_timing.started_text,
             ))
 
-    relationship_model = build_resource_relationship_model(inventory, [])
+    relationship_model = build_resource_relationship_model(inventory, inferred_resource_claims)
     interaction_links = tuple(
         InteractionLink(
             link_id=item.dependency_id,
@@ -651,7 +830,8 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         "correlation_occurrence_limit_count": overflow_count,
         "dependency_candidate_count": len(candidates),
         "dependency_count": len(candidates),
-        "inferred_resource_claim_count": 0,
+        "resource_identity_inference_count": len(resource_identity_inferences),
+        "inferred_resource_claim_count": len(inferred_resource_claims),
         "matched_reference_values_retained": False,
     }
     return PassiveDependencyResult(
@@ -662,6 +842,7 @@ def infer_passive_dependencies_from_har(path: str | Path, target_url: str) -> Pa
         diagnostics,
         interaction_links,
         principal_context.evidence,
+        resource_identity_inferences,
     )
 
 

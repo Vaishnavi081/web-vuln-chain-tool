@@ -117,6 +117,13 @@ The revised timing metrics are saved in
 Automatic principal-context reconstruction from explicit HAR login responses
 is described in
 [docs/passive-har-principal-context-reconstruction-v1.md](docs/passive-har-principal-context-reconstruction-v1.md).
+Passive HAR analysis also has a conservative resource-identity inference rule
+combining repeated response values, resource-shaped JSON locations, matching
+create/read route structure, and transaction timing. Its result stays labelled
+`inferred`, and candidates remain ineligible for validation while identity
+confirmation, authorization-boundary evidence, and a demonstrated effect are
+missing. Details are in
+[docs/passive-har-resource-identity-inference-v1.md](docs/passive-har-resource-identity-inference-v1.md).
 
 Run examples from the project root. Use a fresh filename under `reports/scans/` with `-o` to keep new reports in the same place. Historical runs retain their original evidence and filenames. Some replay scripts also require the original external capture files.
 

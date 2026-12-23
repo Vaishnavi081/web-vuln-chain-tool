@@ -30,7 +30,15 @@ The report contains no credential or subject values. References are randomized f
 
 The focused tests cover a successful login-to-request binding, different session tokens for one subject, conflicting identities for a reused token, failed authentication, and cookie-only requests. A loopback run against the tenant-membership fixture also exercises two registered users, successful login responses, a vulnerable `200` read, and a membership-enforcing `403` control.
 
-The ordinary CLI integration test supplies a HAR with two successful session responses and the corresponding authenticated create and read requests. It reports two distinct principal contexts and an incomplete `OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW` candidate. The candidate remains validation-ineligible, and the CLI dispatches no validator request from this passive path.
+The ordinary CLI integration test supplies a HAR with two successful session
+responses and the corresponding authenticated create and read requests. It
+reports two distinct principal contexts. When the read response repeats the
+same resource-shaped value at the matching JSON location, the separate
+multi-signal resource inference described in
+[passive-har-resource-identity-inference-v1.md](passive-har-resource-identity-inference-v1.md)
+produces an incomplete `INFERRED_CROSS_PRINCIPAL_RESOURCE_RELATIONSHIP`
+candidate. The candidate remains validation-ineligible, and the CLI dispatches
+no validator request from this passive path.
 
 The secure-control fixture also produces an incomplete cross-principal value-flow candidate. This confirms that principal reconstruction identifies different authenticated subjects while leaving authorization-policy evaluation unresolved.
 
@@ -44,4 +52,7 @@ Run the focused suite with
 
 The supported input is intentionally narrow. Cookie and `Set-Cookie` session association, OAuth response shapes outside the recognized containers and fields, Basic authentication, non-JSON login responses, and subject identifiers outside the supported paths remain unresolved. A matched login response associates a credential with an explicit subject. It does not prove that the application continued to accept that session on every later request. The current implementation does not verify the capture's origin authenticity or distinguish an application-generated subject from an attacker-controlled response body. HAR evidence should be interpreted within the application's authorized capture and provenance boundary.
 
-Automatic principal-context reconstruction does not make the candidate a verified IDOR. Resource identity and authorization-boundary evidence remain unresolved, and no candidate produced by this path is eligible for deterministic validation.
+Automatic principal-context reconstruction does not make the candidate a
+verified IDOR. Any inferred resource identity remains unconfirmed, and
+authorization-boundary evidence remains unresolved. No candidate produced by
+this passive path is eligible for deterministic validation.

@@ -37,7 +37,7 @@ def _authenticated_value_flow_har(target, object_id, owner_token, actor_token):
         entry("2026-12-23T10:00:02.000000Z", "POST", "/records", 201,
               {"record": {"key": object_id}}, owner_token),
         entry("2026-12-23T10:00:03.000000Z", "GET", f"/records/{object_id}", 200,
-              {"record": {"caption": "returned"}}, actor_token),
+              {"record": {"key": object_id, "caption": "returned"}}, actor_token),
     ]}}
 
 
@@ -129,6 +129,7 @@ def test_cli_har_input_report_explains_value_flow_and_unresolved_evidence(tmp_pa
         "status": "unknown",
         "principal_context_relation": "unknown",
         "supporting_evidence_ids": [],
+        "evidence_basis": [],
     }
     assert candidate["validation_eligible"] is False
     assert candidate["validation_dispatched"] is False
@@ -220,12 +221,19 @@ def test_main_cli_embeds_passive_har_report_without_sending_candidate_to_validat
     assert passive["candidate_count"] == 1
     assert candidate["status"] == "incomplete"
     assert candidate["semantic_assessment"] == "unknown"
-    assert candidate["resource_relationship"]["status"] == "unknown"
-    assert candidate["reason_codes"][0] == "OBSERVED_CROSS_PRINCIPAL_VALUE_FLOW"
+    assert candidate["reason_codes"][0] == "INFERRED_CROSS_PRINCIPAL_RESOURCE_RELATIONSHIP"
     assert candidate["validation_eligible"] is False
     assert candidate["validation_dispatched"] is False
-    assert "relationship.resource_identity" in candidate["missing_prerequisites"]
+    assert "relationship.resource_identity_confirmation" in candidate["missing_prerequisites"]
     assert "relationship.authorization_boundary" in candidate["missing_prerequisites"]
+    assert candidate["resource_relationship"]["status"] == "inferred"
+    assert candidate["resource_relationship"]["evidence_basis"] == ["inferred"]
+    assert len(source["resource_identity_inferences"]) == 1
+    assert source["resource_identity_inferences"][0]["status"] == "inferred"
+    assert source["resource_identity_inferences"][0]["resource_ref"].startswith("R-")
+    assert source["resource_identity_inferences"][0]["read_request_location"] == (
+        "request_path_segment[2]"
+    )
     assert passive["validation_requests_dispatched"] == 0
     assert validator_inputs == []
     assert report["validation_control"]["events"] == []
@@ -248,6 +256,7 @@ def test_main_cli_embeds_passive_har_report_without_sending_candidate_to_validat
     assert actor_token not in serialized_report
     assert owner_subject not in serialized_report
     assert actor_subject not in serialized_report
+    assert source["resource_identity_inferences"][0]["resource_ref"] in serialized_report
     assert any(
         item["source"] == "har" and "/records/{opaque}" in item["value"]
         for item in report["findings"]
