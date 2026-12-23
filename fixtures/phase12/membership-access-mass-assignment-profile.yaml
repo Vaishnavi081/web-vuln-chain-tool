@@ -1,0 +1,37 @@
+adapter: phase12-nested-workspace-membership
+registration_domain: example.test
+register_path: /members/enroll
+register_method: POST
+register_content_type: application/json
+registration_identity_field: handle
+registration_password_field: passphrase
+registration_fields:
+  - handle
+  - passphrase
+  - membership.access
+registration_repeat_field: null
+privilege_fields:
+  - membership.access
+privilege_values:
+  membership.access: operations-admin
+registration_assertion:
+  data.membership.workspace: operations
+login_path: /identity/sessions
+login_method: POST
+login_content_type: application/json
+login_fields:
+  - handle
+  - passphrase
+login_identity_field: handle
+login_password_field: passphrase
+token_paths:
+  - session.credentials.token
+protected_path: /workspace/operations/overview
+protected_method: GET
+auth_header: Authorization
+auth_prefix: "Session "
+admin_confirmation:
+  json_equals:
+    mode: operations_admin
+    scope: workspace:operations
+  body_differs_from_unauthenticated: true

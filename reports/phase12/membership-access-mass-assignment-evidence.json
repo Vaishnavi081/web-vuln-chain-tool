@@ -1,0 +1,118 @@
+{
+  "authorization_design": "The request carries membership.access as a dotted attribute; the application maps it into a nested workspace membership record whose effective access controls an operations overview.",
+  "evaluation_results": [
+    {
+      "chain_evidence_grade": "E2",
+      "declared_operation_coverage": "3/3",
+      "earliest_failure_stage": "none_success",
+      "evaluation_mode": "live_cli",
+      "hypothesis_count": 1,
+      "id": "positive",
+      "openapi_import_used": false,
+      "reason_code": "VAL_VERIFIED",
+      "reason_code_source": "Phase 12 evaluation classification",
+      "report_path": "reports/phase12/membership-access-mass-assignment-positive-report.json",
+      "report_sha256": "8a195ab6f4374bd13ff118b4374dac7c0c81eb87bc47ceb4207bceaaddd71e64",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 2,
+        "validator": 3,
+        "validator_unauthenticated_baseline": 1
+      },
+      "request_lifecycle_completeness": "unknown; complete attempted/dispatched/completed ledger not captured",
+      "route_source": "katana_html_and_katana",
+      "scanner_observed_operations": [
+        "GET /workspace/operations/overview",
+        "POST /identity/sessions",
+        "POST /members/enroll"
+      ],
+      "status": "confirmed",
+      "validation_reason": "Explicit final-effect assertions passed"
+    },
+    {
+      "chain_evidence_grade": "E1",
+      "declared_operation_coverage": "3/3",
+      "earliest_failure_stage": "validation",
+      "evaluation_mode": "live_cli",
+      "hypothesis_count": 1,
+      "id": "negative",
+      "openapi_import_used": false,
+      "reason_code": "VAL_NEGATIVE_CONTROL",
+      "reason_code_source": "Phase 12 evaluation classification",
+      "report_path": "reports/phase12/membership-access-mass-assignment-negative-report.json",
+      "report_sha256": "2dc4662c36f32705b5c7dc32d0658ed212a779c257f383d5b29ba2740c61dfc3",
+      "request_counts_by_component": {
+        "preflight": 1,
+        "scanner:katana": 2,
+        "validator": 3,
+        "validator_unauthenticated_baseline": 1
+      },
+      "request_lifecycle_completeness": "unknown; complete attempted/dispatched/completed ledger not captured",
+      "route_source": "katana_html_and_katana",
+      "scanner_observed_operations": [
+        "GET /workspace/operations/overview",
+        "POST /identity/sessions",
+        "POST /members/enroll"
+      ],
+      "status": "failed",
+      "validation_reason": "Step assertions failed"
+    },
+    {
+      "earliest_failure_stage": "route_discovery",
+      "evaluation_mode": "focused_contract_test",
+      "evidence": "POST /members/enroll omitted from imported operations; no hypothesis constructed.",
+      "id": "incomplete_missing_registration_route",
+      "reason_code": "ABS_NO_ROUTE",
+      "status": "abstained"
+    },
+    {
+      "earliest_failure_stage": "profile_binding",
+      "evaluation_mode": "focused_contract_test",
+      "evidence": "Profile identity field does not match observed registration inputs; no hypothesis constructed.",
+      "id": "incomplete_identity_mapping",
+      "reason_code": "ABS_INCOMPLETE_CONTRACT",
+      "status": "abstained"
+    },
+    {
+      "earliest_failure_stage": "profile_binding",
+      "evaluation_mode": "focused_contract_test",
+      "evidence": "Profile privilege-field mapping is absent and structural OpenAPI supplies no privilege semantics; no hypothesis constructed.",
+      "id": "incomplete_privilege_semantics",
+      "reason_code": "ABS_INCOMPLETE_CONTRACT",
+      "status": "abstained"
+    },
+    {
+      "earliest_failure_stage": "normalization",
+      "evaluation_mode": "focused_contract_test",
+      "evidence": "Same registration POST has conflicting role metadata in two imported records; no hypothesis constructed.",
+      "id": "ambiguous_conflicting_registration_roles",
+      "reason_code": "ABS_CONFLICTING_IMPORT",
+      "status": "abstained"
+    }
+  ],
+  "frozen_contract_baseline": {
+    "commit": "e9dccda",
+    "files": {
+      "config/profiles.py": "7ca961623475280540736ee0b8f949ab0dd9787f2587fa02098da7be285eac68",
+      "reasoning/chain_contracts.py": "7a874c736f99e3e58ddbd71de72145de318a7852ac6a79e80906728af46e992c",
+      "reasoning/react_loop.py": "8cd62c8e7283b036d2c16d6f898b73fe0cfd9419cb1ed63d98cc57dcdb48f880",
+      "validation/evidence.py": "fc4fe8cb668bff608987472400c8e1c88211ab48717e1be6ad99b353f0494816",
+      "validation/validator.py": "fdf53c6f47a6336e1fac670c44d0cc626a3d9ef0f518a3fbf3fd1bb9e54da8c3"
+    },
+    "shared_logic_changed_for_evaluation": false
+  },
+  "input_sha256": {
+    "fixture": "2e977aa9bac051a497cb9dc736e49b771dc7858350c2bbde3052a7cf9ee8ab46",
+    "focused_tests": "456ac918357eb4ee431e8544db91d7253316c9c181b13a56c800e7419e054790",
+    "openapi": "5c98e9d5cd299f877fdac907d33459cbeabb459deff109781868122c4838588a",
+    "profile": "4ffa29809ee73a72789a87040cfb489fee43c266435c10207f2c0140adfdb73f"
+  },
+  "limitations": [
+    "A reviewed application profile explicitly supplies the membership.access privilege mapping and expected effect.",
+    "Positive and negative controls are full CLI runs; incomplete and ambiguous cases are focused contract tests.",
+    "Katana observed the routes because reachable HTML forms and a protected-route link expose them.",
+    "Request totals are recorded, but the full attempted/dispatched/completed lifecycle ledger and kill-switch latency were not measured."
+  ],
+  "phase": "12-independent-mass-assignment-generalization",
+  "schema_version": 1
+}

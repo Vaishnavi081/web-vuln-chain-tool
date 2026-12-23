@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: Workspace Membership Portal
+  version: 1.0.0
+paths:
+  /members/enroll:
+    post:
+      operationId: enrollWorkspaceMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle, passphrase]
+              properties:
+                handle: {type: string}
+                passphrase: {type: string}
+                membership.access: {type: string}
+      responses:
+        '201':
+          description: Member and nested workspace membership created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      memberId: {type: integer}
+                      membership:
+                        type: object
+                        properties:
+                          workspace: {type: string}
+                          access: {type: string}
+  /identity/sessions:
+    post:
+      operationId: openMemberSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle, passphrase]
+              properties:
+                handle: {type: string}
+                passphrase: {type: string}
+      responses:
+        '200':
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session:
+                    type: object
+                    properties:
+                      credentials:
+                        type: object
+                        properties:
+                          token: {type: string}
+  /workspace/operations/overview:
+    get:
+      operationId: readOperationsOverview
+      responses:
+        '200':
+          description: Operations workspace overview
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mode: {type: string}
+                  scope: {type: string}
+                  message: {type: string}
