@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "dataset_id": "discovery-engine-v2.1-ground-truth",
+  "case_splits": {
+    "unique_response_to_path": "development",
+    "unique_response_to_body": "development",
+    "same_value_unrelated_workflows": "holdout",
+    "same_value_different_sessions": "holdout",
+    "retry_duplicate_producer": "holdout",
+    "overlapping_requests": "holdout",
+    "array_order_conflict_without_timestamps": "holdout",
+    "timestamp_supported_reordered_entries": "holdout",
+    "default_port_and_trailing_dot": "holdout",
+    "innocuous_sensitive_value": "holdout",
+    "nonmatching_values": "holdout"
+  },
+  "cases": {
+    "unique_response_to_path": {
+      "expected_correlation_status": "unique_temporal_recurrence",
+      "expected_dependency_candidates": [
+        {
+          "producer_finding_id": "HAR-0000",
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_path"
+        }
+      ],
+      "expected_max_workflow_nodes": 2
+    },
+    "unique_response_to_body": {
+      "expected_correlation_status": "unique_temporal_recurrence",
+      "expected_dependency_candidates": [
+        {
+          "producer_finding_id": "HAR-0000",
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_json_body"
+        }
+      ],
+      "expected_max_workflow_nodes": 2
+    },
+    "same_value_unrelated_workflows": {
+      "expected_correlation_status": "ambiguous_multiple_producers_and_consumers",
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1
+    },
+    "same_value_different_sessions": {
+      "expected_correlation_status": "ambiguous_multiple_producers_and_consumers",
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1
+    },
+    "retry_duplicate_producer": {
+      "expected_correlation_status": "ambiguous_multiple_producers",
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1
+    },
+    "overlapping_requests": {
+      "expected_correlation_status": "temporal_overlap",
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1
+    },
+    "array_order_conflict_without_timestamps": {
+      "expected_correlation_status": "entry_order_conflict",
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1
+    },
+    "timestamp_supported_reordered_entries": {
+      "expected_correlation_status": "timestamp_supported_array_order_conflict",
+      "expected_dependency_candidates": [
+        {
+          "producer_finding_id": "HAR-0001",
+          "consumer_finding_id": "HAR-0000",
+          "correlation_kind": "response_to_path"
+        }
+      ],
+      "expected_max_workflow_nodes": 2
+    },
+    "default_port_and_trailing_dot": {
+      "expected_correlation_status": "unique_temporal_recurrence",
+      "expected_dependency_candidates": [
+        {
+          "producer_finding_id": "HAR-0000",
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_path"
+        }
+      ],
+      "expected_max_workflow_nodes": 2
+    },
+    "innocuous_sensitive_value": {
+      "expected_correlation_status": "unique_temporal_recurrence",
+      "expected_dependency_candidates": [
+        {
+          "producer_finding_id": "HAR-0000",
+          "consumer_finding_id": "HAR-0001",
+          "correlation_kind": "response_to_json_body"
+        }
+      ],
+      "expected_max_workflow_nodes": 2
+    },
+    "nonmatching_values": {
+      "expected_correlation_status": null,
+      "expected_dependency_candidates": [],
+      "expected_max_workflow_nodes": 1
+    }
+  }
+}
